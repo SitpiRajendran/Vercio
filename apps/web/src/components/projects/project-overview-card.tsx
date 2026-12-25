@@ -10,13 +10,15 @@ import {
   RefreshCcw,
   Rocket,
   RotateCw,
+  ShieldAlert,
   Square,
 } from 'lucide-react'
-import type {
-  ContainerUsage,
-  EnvironmentUpdateCheck,
-  OverviewEnvironment,
-  OverviewProject,
+import {
+  emptyCounts,
+  type ContainerUsage,
+  type EnvironmentUpdateCheck,
+  type OverviewEnvironment,
+  type OverviewProject,
 } from '@vercio/shared'
 import { useContainerActions } from '@/components/containers/container-actions'
 import { ContainerList } from '@/components/containers/container-list'
@@ -25,6 +27,8 @@ import { ProjectAvatar } from '@/components/projects/project-avatar'
 import { Button } from '@/components/ui/button'
 import { useWorkbench, type EnvTarget } from '@/components/workbench/workbench'
 import { api } from '@/lib/api'
+import { ImageSnoozeMenu, newerLabel } from './image-snooze-menu'
+import { countsLabel } from '@/components/security/vulnerability-parts'
 import { formatDateTime, formatRelative } from '@/lib/format'
 import { environmentStatus, TONE_DOT, TONE_TEXT } from '@/lib/overview'
 import { cn } from '@/lib/utils'
@@ -155,14 +159,15 @@ export function EnvironmentActions({
   const stopped = hasContainers && !anyRunning
   const whole = actions.pending && !actions.pending.service ? actions.pending.action : null
   const disabled = actions.busy || deploying
-  const available = update.data?.status === 'available'
+  const rebuilt = rebuiltImages(update.data)
+  const available = update.data?.status === 'available' || rebuilt.length > 0
 
   const deploy =
     deploying || !hasContainers || available ? (
       <Button
         size="sm"
         variant={stopped && !available ? 'outline' : 'default'}
-        title={available ? `Nouvelle version : ${update.data!.tags.join(', ')}` : undefined}
+        title={available ? availableTitle(update.data!) : undefined}
         onClick={() => workbench.openDeploy(target)}
       >
         {deploying ? <Loader2 className="animate-spin" /> : <Rocket />}
@@ -221,6 +226,99 @@ export function EnvironmentActions({
         </>
       )}
     </div>
+  )
+}
+
+/** Images tierces reconstruites pour le même tag (postgres:16…) : un redéploiement les télécharge. */
+function rebuiltImages(check: EnvironmentUpdateCheck | undefined): string[] {
+  return (check?.images ?? []).filter((item) => item.status === 'rebuilt').map((item) => item.image)
+}
+
+function availableTitle(check: EnvironmentUpdateCheck): string {
+  const parts: string[] = []
+  if (check.status === 'available') parts.push(`Nouvelle version : ${check.tags.join(', ')}`)
+  const rebuilt = rebuiltImages(check)
+  if (rebuilt.length) parts.push(`Nouvelle image : ${rebuilt.join(', ')}`)
+  return parts.join(' · ')
+}
+
+/**
+ * Images tierces de l'environnement : nouvelle image pour le même tag (mise à jour par un
+ * redéploiement) ou version plus récente à choisir dans le fichier Compose.
+ */
+export function ImageUpdatesLine({ target, env }: { target: EnvTarget; env: OverviewEnvironment }) {
+  const workbench = useWorkbench()
+  const update = useUpdateCheck(
+    target,
+    env.current?.id ?? null,
+    workbench.canDeploy &&
+      env.containers.length > 0 &&
+      env.lastDeployment?.status !== 'queued' &&
+      env.lastDeployment?.status !== 'running',
+  )
+  const images = update.data?.images ?? []
+  const rebuilt = images.filter((item) => item.status === 'rebuilt')
+  // Versions plus récentes en sourdine : plus affichées sur le projet (Paramètres → Mises à jour).
+  const newer = images.filter(
+    (item) => (item.newer.minor || item.newer.major) && !item.newerSnoozedUntil,
+  )
+  if (!rebuilt.length && !newer.length) return null
+  return (
+    <>
+      {rebuilt.length > 0 && (
+        <span
+          className="text-brand font-medium"
+          title="Le même tag a été reconstruit (correctifs) : « Mettre à jour » télécharge la nouvelle image"
+        >
+          Nouvelle image : {rebuilt.map((item) => item.image).join(', ')}
+        </span>
+      )}
+      {newer.map((item) => (
+        <ImageSnoozeMenu key={item.image} item={item}>
+          {item.image} → {newerLabel(item)} disponible
+        </ImageSnoozeMenu>
+      ))}
+    </>
+  )
+}
+
+/** Failles critiques ou hautes corrigeables des images en service : lien vers l'onglet Sécurité. */
+export function VulnerabilityLine({
+  target,
+  env,
+  projectSlug,
+}: {
+  target: EnvTarget
+  env: OverviewEnvironment
+  projectSlug: string
+}) {
+  const summary = useQuery({
+    queryKey: ['vulnerability-summary', target.envId],
+    queryFn: () => api.vulnerabilities.summary(target.projectId, target.envId),
+    enabled: env.containers.length > 0,
+    staleTime: 60_000,
+    refetchInterval: 300_000,
+    retry: false,
+  })
+  const data = summary.data?.summary
+  if (!data) return null
+  const critical = data.fixable.critical
+  const high = data.fixable.high
+  if (!critical && !high) return null
+  return (
+    <Link
+      to="/projets/$slug"
+      params={{ slug: projectSlug }}
+      search={{ onglet: 'securite', env: env.slug }}
+      className={cn(
+        'flex items-center gap-1 font-medium underline-offset-4 hover:underline',
+        critical ? 'text-destructive' : 'text-warning',
+      )}
+      title="Failles corrigeables dans les images en service"
+    >
+      <ShieldAlert className="size-3.5" />
+      {countsLabel({ ...emptyCounts(), critical, high }, true)}
+    </Link>
   )
 }
 
@@ -362,6 +460,8 @@ function CardBody({
             </span>
             <VersionLine env={env} />
             <BackupLine env={env} projectSlug={project.slug} />
+            <ImageUpdatesLine target={target} env={env} />
+            <VulnerabilityLine target={target} env={env} projectSlug={project.slug} />
           </p>
         </div>
         <div className="w-full sm:w-auto">

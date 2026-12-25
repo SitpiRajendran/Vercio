@@ -22,6 +22,9 @@ export const NOTIFICATION_EVENTS = [
   'disk.critical',
   'disk.recovered',
   'backup.failed',
+  'image.update_available',
+  'docker.update_available',
+  'vulnerability.critical',
   'notification.channel_failing',
   'notification.channel_recovered',
   'test',
@@ -85,6 +88,16 @@ export const NOTIFICATION_GROUPS = {
     label: 'Sauvegarde échouée ou incomplète',
     events: ['backup.failed'],
   },
+  'security.vulnerabilities': {
+    section: 'Sécurité',
+    label: 'Faille critique corrigeable dans une image en service',
+    events: ['vulnerability.critical'],
+  },
+  'updates.available': {
+    section: 'Mises à jour',
+    label: 'Nouvelle image d’un service (postgres, redis…) ou nouvelle version de Docker',
+    events: ['image.update_available', 'docker.update_available'],
+  },
 } as const satisfies Record<
   string,
   { section: string; label: string; events: readonly NotificationEvent[] }
@@ -100,6 +113,8 @@ export const DEFAULT_NOTIFICATION_GROUPS: NotificationGroup[] = [
   'container.resources',
   'disk.low',
   'backup.failed',
+  'security.vulnerabilities',
+  'updates.available',
 ]
 
 /** Case qui couvre un évènement (null : évènement toujours envoyé, ex. canal en échec). */
@@ -112,7 +127,11 @@ export function notificationGroupOf(event: NotificationEvent): NotificationGroup
 
 /** Évènements de l'hôte : livrés quel que soit le filtre de projets du canal. */
 export function isHostEvent(event: NotificationEvent): boolean {
-  return event.startsWith('disk.') || event.startsWith('notification.')
+  return (
+    event.startsWith('disk.') ||
+    event.startsWith('notification.') ||
+    event === 'docker.update_available'
+  )
 }
 
 // --- Canaux ----------------------------------------------------------------------------

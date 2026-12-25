@@ -42,6 +42,17 @@ const envSchema = z
       .enum(['true', 'false'])
       .default('true')
       .transform((value) => value === 'true'),
+    /** Analyse des failles des images en service (Trivy) ; `false` : jamais. */
+    VERCIO_VULN_SCAN: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((value) => value === 'true'),
+    /** Miroir interne de la base des failles de Trivy (sinon mirror.gcr.io, puis ghcr.io). */
+    VERCIO_TRIVY_DB_REPOSITORY: z
+      .string()
+      .trim()
+      .optional()
+      .transform((value) => value || undefined),
     VERCIO_LOCAL_AUTH: z
       .enum(['true', 'false'])
       .default('true')

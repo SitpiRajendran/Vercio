@@ -4,6 +4,7 @@ import { Box, Copy, Database, HardDrive, Server, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import type { SystemInfo } from '@vercio/shared'
 import { useUpdateStatus } from '@/components/layout/vercio-update'
+import { useImageUpdates } from './image-updates'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -28,6 +29,7 @@ export function SystemInfoTab() {
     refetchInterval: 10_000,
   })
   const update = useUpdateStatus()
+  const engine = useImageUpdates().data?.docker
   // Durée de fonctionnement qui avance entre deux relectures.
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -115,7 +117,11 @@ export function SystemInfoTab() {
             <p className="text-destructive text-sm">{data.docker.error}</p>
           ) : (
             <>
-              <Row label="Version">{data.docker.serverVersion}</Row>
+              <Row label="Version">
+                {data.docker.serverVersion}
+                {engine?.status === 'available' && ` · ${engine.latest} disponible`}
+                {engine?.status === 'up_to_date' && ' · à jour'}
+              </Row>
               <Row label="Système">
                 {data.docker.operatingSystem} ({data.docker.architecture})
               </Row>

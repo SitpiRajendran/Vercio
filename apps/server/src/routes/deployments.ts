@@ -17,6 +17,7 @@ import {
   users,
 } from '../db/schema.js'
 import { toSummary, type DeploymentEngine } from '../deploy/engine.js'
+import type { ImageUpdateChecker } from '../updates/images.js'
 import { auditAction, parseInput } from './helpers.js'
 
 const FINAL = new Set(['succeeded', 'failed', 'rolled_back', 'interrupted'])
@@ -25,7 +26,9 @@ const FINAL = new Set(['succeeded', 'failed', 'rolled_back', 'interrupted'])
 export const deploymentRoutes: FastifyPluginAsync<{
   db: Database
   engine: DeploymentEngine
-}> = async (app, { db, engine }) => {
+  /** Images tierces (postgres, redis…) : nouvelle image pour le même tag, versions récentes. */
+  images?: ImageUpdateChecker
+}> = async (app, { db, engine, images }) => {
   const viewer = { preHandler: app.requireRole('vercio-viewer') }
   const deployer = { preHandler: app.requireRole('vercio-deployer') }
   const envParams = z.object({ id: z.uuid(), envId: z.uuid() })
@@ -73,7 +76,9 @@ export const deploymentRoutes: FastifyPluginAsync<{
     if (!(await findEnvironment(params.id, params.envId))) {
       return reply.code(404).send({ error: 'Environnement introuvable' })
     }
-    return engine.updateCheck(params.envId)
+    const check = await engine.updateCheck(params.envId)
+    if (!images) return check
+    return { ...check, images: await images.environment(params.envId) }
   })
 
   app.post('/projects/:id/environments/:envId/deployments', deployer, async (request, reply) => {

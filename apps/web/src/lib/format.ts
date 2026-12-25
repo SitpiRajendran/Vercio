@@ -32,3 +32,8 @@ export function formatRelative(date: string | Date, now = Date.now()): string {
 export function formatDateTime(date: string | Date): string {
   return new Date(date).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
 }
+
+/** « 20 nov. 2026 » */
+export function formatDate(date: string | Date): string {
+  return new Date(date).toLocaleDateString('fr-FR', { dateStyle: 'medium' })
+}

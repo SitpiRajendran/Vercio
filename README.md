@@ -130,7 +130,7 @@ To update by hand instead:
 docker compose pull && docker compose up -d
 ```
 
-Images are published to `ghcr.io/sitpirajendran/vercio` (amd64 and arm64). To stay on a given version, set for example `VERCIO_TAG=v0.2.5` in `.env`. What changed in each version is listed in the [changelog](CHANGELOG.md) and on the [releases page](https://github.com/SitpiRajendran/Vercio/releases).
+Images are published to `ghcr.io/sitpirajendran/vercio` (amd64 and arm64). To stay on a given version, set for example `VERCIO_TAG=v0.2.6` in `.env`. What changed in each version is listed in the [changelog](CHANGELOG.md) and on the [releases page](https://github.com/SitpiRajendran/Vercio/releases).
 
 ## Configuration
 
@@ -151,6 +151,8 @@ Installation settings are in the `.env` file next to `docker-compose.yml`. After
 | `VERCIO_LOCAL_AUTH`                                   | `false` to allow SSO only                                               |
 | `VERCIO_TAG`                                          | Image version to run (`latest` by default)                              |
 | `VERCIO_UPDATE_CHECK`                                 | `false` to stop checking GitHub for new versions                        |
+| `VERCIO_VULN_SCAN`                                    | `false` to turn off vulnerability scanning of running images (Trivy)    |
+| `VERCIO_TRIVY_DB_REPOSITORY`                          | Internal mirror of Trivy's vulnerability database, without internet     |
 | `VERCIO_PORT`                                         | Local port Vercio listens on (`9000` by default)                        |
 
 ## Usage
@@ -159,6 +161,8 @@ Installation settings are in the `.env` file next to `docker-compose.yml`. After
 2. **Nouveau projet** (New project): pick the repository and the Compose file, or paste it. Vercio finds the images built by your CI.
 3. **Mettre à jour** (Update) deploys the chosen version. The deployment log is shown live, then the container logs.
 4. For automatic updates, add the webhook shown in the project's **Webhooks** tab (Vercio can create it for you on GitLab or GitHub). If GitLab or GitHub cannot reach Vercio (behind a VPN, on an internal network), turn on **Surveillance du registry** (registry watch) in the same tab instead: Vercio checks the followed images itself every 2 to 60 minutes and deploys new ones, with the same rules as a webhook.
+5. Images Vercio does not build (postgres, redis, adminer…) are checked against their registry every 6 hours: when the same tag gets a new image (security fixes), the project shows **Nouvelle image** and **Mettre à jour** downloads it. Newer versions (postgres 16 → 18) are listed in **Paramètres → Mises à jour**, along with the Docker engine version of the host. When Docker comes from Docker's official packages (apt or dnf, with systemd), **Mettre à jour Docker** upgrades it from there: the previous versions are reinstalled automatically if Docker or Vercio does not restart, and **Revenir à Docker X** rolls back later on demand.
+6. **Sécurité** (project tab): Trivy scans every running image after each deployment and every day with the day's vulnerability database (system packages and application dependencies: npm, pip, Go, Java…). Each image says plainly what is known: no known vulnerability, the list with the fixed versions, _code not visible_ (a compiled front served by nginx: only its system is scanned), or _scan impossible_ with the reason. Risks can be accepted per vulnerability for 1 to 12 months, critical fixable vulnerabilities are notified, and an environment can refuse to deploy an image that has one. Trivy runs in its own short-lived container (`aquasec/trivy`, pinned by digest) and downloads its database from mirror.gcr.io or ghcr.io.
 
 ### Accounts and roles
 

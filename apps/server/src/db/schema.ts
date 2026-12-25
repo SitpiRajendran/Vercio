@@ -289,6 +289,10 @@ export const environments = pgTable(
      * images suivies et déploie les nouvelles, quand les webhooks ne peuvent pas l'atteindre.
      */
     registryWatchMinutes: integer('registry_watch_minutes'),
+    /** Refuser de déployer une image qui a une faille critique corrigeable (analyse Trivy). */
+    blockCriticalVulnerabilities: boolean('block_critical_vulnerabilities')
+      .notNull()
+      .default(false),
     /** Liste d'IP / CIDR autorisées pour les webhooks (vide = liste globale). */
     webhookIpAllowlist: text('webhook_ip_allowlist')
       .array()
@@ -661,4 +665,36 @@ export const backupRestores = pgTable(
     finishedAt: timestamp('finished_at', { withTimezone: true }),
   },
   (t) => [index('backup_restores_backup_idx').on(t.backupId, t.startedAt)],
+)
+
+// --- Failles des images (analyse Trivy) ---------------------------------------------------
+
+/** Dernière analyse d'une image, par identifiant Docker : son contenu ne change jamais. */
+export const imageScans = pgTable('image_scans', {
+  imageId: text('image_id').primaryKey(),
+  image: text('image').notNull(),
+  status: text('status').$type<'done' | 'failed'>().notNull(),
+  scannedAt: timestamp('scanned_at', { withTimezone: true }).notNull().defaultNow(),
+  /** Date de la base des failles utilisée : plus récente → nouvelle analyse. */
+  databaseUpdatedAt: timestamp('database_updated_at', { withTimezone: true }),
+  coverage: jsonb('coverage'),
+  vulnerabilities: jsonb('vulnerabilities').notNull().default([]),
+  error: text('error'),
+  durationMs: integer('duration_ms'),
+})
+
+/** Risques acceptés : une faille d'un dépôt d'images, jusqu'à une date. */
+export const vulnerabilityIgnores = pgTable(
+  'vulnerability_ignores',
+  {
+    id: id(),
+    repository: text('repository').notNull(),
+    vulnerabilityId: text('vulnerability_id').notNull(),
+    reason: text('reason').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    username: text('username'),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('vulnerability_ignores_key').on(t.repository, t.vulnerabilityId)],
 )

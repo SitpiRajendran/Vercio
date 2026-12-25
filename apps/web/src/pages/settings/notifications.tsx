@@ -168,6 +168,8 @@ const GROUP_SHORT_LABELS: Record<NotificationGroup, string> = {
   'container.resources': 'CPU ou mémoire saturés',
   'disk.low': 'disque',
   'backup.failed': 'sauvegardes en échec',
+  'security.vulnerabilities': 'failles critiques',
+  'updates.available': 'mises à jour d’images et de Docker',
 }
 
 function groupSummary(groups: NotificationGroup[]): string {

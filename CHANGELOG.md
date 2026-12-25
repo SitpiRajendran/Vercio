@@ -4,6 +4,22 @@ All notable changes to Vercio are listed here. Versions follow [semantic version
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-25
+
+### Added
+
+- « Sécurité » tab on projects: every running image is scanned with Trivy (0.76.2, pinned by digest, in its own short-lived container) after each deployment and every day with the day's vulnerability database. System packages and application dependencies (npm `node_modules`, pip, Go, Java…) are covered; packages shipped with the base image (npm, corepack, yarn) are listed apart and never alert. Each image states what is known: « Aucune faille connue », the vulnerabilities with installed and fixed versions and a link, « code non visible » when only the system could be scanned (compiled front served by nginx: tip to keep the lockfile in the image), « Analyse impossible » with the reason, or an end-of-life system. Fixable-only filter, « Accepter le risque » for 1 to 12 months with a reason (audited), « Analyser maintenant ».
+- Settings → « Sécurité »: every environment ranked by fixable critical and high vulnerabilities, with images not scanned or not visible.
+- Notification type « Faille critique corrigeable », on by default for new channels: one message per environment and per new vulnerability.
+- Optional per environment (off by default): refuse to deploy an image with a fixable critical vulnerability. Accepted risks and base-image tools do not block, nor does a scan that cannot run (noted in the deployment log).
+- Behind a corporate proxy, Trivy gets the proxy settings and the internal certificate authority (`NODE_EXTRA_CA_CERTS`); `VERCIO_TRIVY_DB_REPOSITORY` points to an internal mirror of its database. `VERCIO_VULN_SCAN=false` turns scanning off.
+- Updates for the images Vercio does not build (postgres, redis, adminer, Drizzle Gateway…): every 6 hours, or on demand in Settings → « Mises à jour », Vercio compares the image each service runs with its tag on the registry (a HEAD request, not counted by Docker Hub's pull limit; saved registry credentials are used for private ones). When the same tag was rebuilt (security fixes), the project shows « Nouvelle image » and « Mettre à jour » downloads it. Newer versions of the same shape are listed too (`postgres:16-alpine` → `18-alpine`, `16.4` → `16.16` or `18.7`, never betas), to choose by changing the tag in the Compose file.
+- Newer versions of an image can be muted for 1 week, 1 month, 3 months, 6 months or 1 year (menu on the version, in the project and in « Mises à jour »): no longer shown on the project nor notified until then, and can be turned back on at any time. New images for the same tag are still reported.
+- Docker engine version check: the host's version is compared with the latest stable Docker release (download.docker.com), shown in « Mises à jour » and « Pour les nerds ».
+- « Mettre à jour Docker » in Settings → « Mises à jour », for Docker installed from Docker's official packages (apt or dnf) on a host with systemd. Vercio hands the upgrade to systemd on the host (`systemd-run`, through a short-lived privileged helper container), so it survives the restart of Docker and of Vercio itself. The exact installed package versions are recorded first; if Docker or Vercio is not back within 3 minutes, they are reinstalled automatically. « Revenir à Docker X » reinstalls them later on demand, for a problem found after the upgrade. Progress, the host's log on failure, the audit log and a notification follow each operation.
+- « Activer live-restore » adds `"live-restore": true` to /etc/docker/daemon.json (backup kept, original restored if Docker refuses) and reloads Docker without stopping containers, so they keep running while Docker restarts.
+- New notification type « Mises à jour » (new image of a service, new Docker version): one message per environment and per novelty, never repeated.
+
 ## [0.2.5] - 2026-11-12
 
 ### Added

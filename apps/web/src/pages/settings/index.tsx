@@ -8,8 +8,10 @@ import { useCurrentUser } from '@/lib/auth'
 import { CodeToImageFlow } from '@/components/projects/code-to-image-flow'
 import { BackupsSettingsTab } from './backups'
 import { GitProvidersTab } from './git-providers'
+import { ImageUpdatesTab } from './image-updates'
 import { NotificationsSettingsTab } from './notifications'
 import { RegistriesTab } from './registries'
+import { SecuritySettingsTab } from './security'
 import { SsoSettingsTab } from './sso'
 import { SystemInfoTab } from './system-info'
 import { EmptyState } from './resource-list'
@@ -23,6 +25,8 @@ const TABS = [
   'webhooks',
   'notifications',
   'sauvegardes',
+  'mises-a-jour',
+  'securite',
   'infos',
 ] as const
 /** Anciens onglets, réunis dans « Code et images ». */
@@ -54,7 +58,7 @@ export function SettingsPage() {
     <>
       <PageHeader
         title="Paramètres"
-        description="Utilisateurs, connexion SSO, code et images (GitLab, GitHub, registries), webhooks, notifications et sauvegardes"
+        description="Utilisateurs, connexion SSO, code et images (GitLab, GitHub, registries), webhooks, notifications, sauvegardes et mises à jour"
       />
       <div className="p-4 md:p-6">
         {isAdmin ? (
@@ -66,6 +70,8 @@ export function SettingsPage() {
               <TabsTrigger value="webhooks">Webhooks</TabsTrigger>
               <TabsTrigger value="notifications">Notifications</TabsTrigger>
               <TabsTrigger value="sauvegardes">Sauvegardes</TabsTrigger>
+              <TabsTrigger value="mises-a-jour">Mises à jour</TabsTrigger>
+              <TabsTrigger value="securite">Sécurité</TabsTrigger>
               <TabsTrigger value="infos">Pour les nerds</TabsTrigger>
             </StickyTabsList>
             <TabsContent value="users" className="pt-4">
@@ -93,6 +99,12 @@ export function SettingsPage() {
             </TabsContent>
             <TabsContent value="sauvegardes" className="pt-4">
               <BackupsSettingsTab />
+            </TabsContent>
+            <TabsContent value="mises-a-jour" className="pt-4">
+              <ImageUpdatesTab />
+            </TabsContent>
+            <TabsContent value="securite" className="pt-4">
+              <SecuritySettingsTab />
             </TabsContent>
             <TabsContent value="infos" className="pt-4">
               <SystemInfoTab />

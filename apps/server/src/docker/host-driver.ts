@@ -131,6 +131,8 @@ export interface HostDriver {
   composeInventory(): Promise<ComposeContainer[]>
   /** Tous les conteneurs de l'hôte, gérés ou non par Vercio. */
   hostContainers(): Promise<HostContainerView[]>
+  /** Image en service de chaque conteneur déployé par Vercio (vérification des mises à jour). */
+  runningImages(): Promise<RunningImage[]>
   /** Espace récupérable par type de nettoyage (`docker system df`). */
   cleanupPreview(): Promise<CleanupPreview>
   /** Nettoyage d'un type : éléments supprimés et octets récupérés. */
@@ -159,6 +161,17 @@ export interface HostDriver {
   runDetached(options: DetachedRun): Promise<string>
 }
 
+export interface RunningImage {
+  containerId: string
+  service: string
+  labels: Record<string, string>
+  /** Référence demandée (`postgres:16`), même si le tag désigne depuis une autre image. */
+  image: string
+  imageId: string
+  /** Digests de registry de l'image en service (`postgres@sha256:…`) ; vide si construite ici. */
+  repoDigests: string[]
+}
+
 export interface SelfContainer {
   id: string
   image: string
@@ -174,6 +187,8 @@ export interface DetachedRun {
   /** `hôte:conteneur[:ro]` */
   binds: string[]
   labels: Record<string, string>
+  /** Accès complet à l'hôte (mise à jour du moteur Docker) : privilégié, PID de l'hôte. */
+  hostAccess?: boolean
 }
 
 export interface NetworkState {

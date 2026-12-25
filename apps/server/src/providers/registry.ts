@@ -96,6 +96,63 @@ export class OciRegistryClient {
   }
 
   /**
+   * Tous les tags d'un dépôt, page après page (en-tête `Link`), jusqu'à `maxPages` pages de
+   * 1000 : postgres en compte plusieurs milliers. `null` si le dépôt n'existe pas.
+   */
+  async allTags(path: string, maxPages = 30): Promise<string[] | null> {
+    const authorization = await this.authorize(`repository:${path}:pull`)
+    const headers: Record<string, string> = authorization ? { Authorization: authorization } : {}
+    const tags: string[] = []
+    let next: string | null = `${this.baseUrl}/v2/${path}/tags/list?n=1000`
+    for (let page = 0; next && page < maxPages; page++) {
+      const response = await httpRequest(next, { headers }, this.settings)
+      if (response.status === 404) return page === 0 ? null : tags
+      if (response.status === 401 || response.status === 403) {
+        throw new RegistryError(`Accès refusé à l’image ${path}`)
+      }
+      if (!response.ok) {
+        throw new RegistryError(`Le registry a répondu ${response.status} pour ${path}`)
+      }
+      const body = (await response.json()) as { tags?: string[] | null }
+      tags.push(...(body.tags ?? []))
+      const link = /<([^>]+)>\s*;\s*rel="?next"?/.exec(response.headers.get('link') ?? '')?.[1]
+      const url: URL | null = link ? new URL(link, this.baseUrl) : null
+      // Page suivante sur le même registry uniquement (le jeton n'est envoyé qu'à lui).
+      next = url && url.origin === new URL(this.baseUrl).origin ? url.href : null
+    }
+    return tags
+  }
+
+  /**
+   * Digest actuel d'un tag, par une requête HEAD : Docker Hub ne la décompte pas de sa limite
+   * de téléchargements. `null` si le tag n'existe pas.
+   */
+  async tagDigest(path: string, tag: string): Promise<string | null> {
+    const authorization = await this.authorize(`repository:${path}:pull`)
+    const headers: Record<string, string> = { Accept: MANIFEST_TYPES }
+    if (authorization) headers.Authorization = authorization
+    const url = `${this.baseUrl}/v2/${path}/manifests/${encodeURIComponent(tag)}`
+    let response = await httpRequest(url, { method: 'HEAD', headers }, this.settings)
+    // Quelques registries ne renvoient pas le digest sur HEAD : relecture par GET.
+    if (response.ok && !response.headers.get('docker-content-digest')) {
+      response = await httpRequest(url, { headers }, this.settings)
+    }
+    if (response.status === 404) return null
+    if (response.status === 401 || response.status === 403) {
+      throw new RegistryError(`Accès refusé à l’image ${path}`)
+    }
+    if (response.status === 429) {
+      throw new RegistryError('Limite de requêtes du registry atteinte : nouvel essai plus tard')
+    }
+    if (!response.ok) {
+      throw new RegistryError(`Le registry a répondu ${response.status} pour ${path}:${tag}`)
+    }
+    const digest = response.headers.get('docker-content-digest')
+    if (!digest) throw new RegistryError('Le registry n’a pas renvoyé le digest de l’image')
+    return digest
+  }
+
+  /**
    * Tag d'une image : digest et date de création, ou `null` si le tag n'existe pas.
    * `path` est le chemin de l'image dans le registry (groupe/projet/front).
    */

@@ -1,3 +1,4 @@
+import type { ImageUpdate } from './image-updates.js'
 import { z } from 'zod'
 import { environmentMigrationSchema } from './imports.js'
 import type { DeploymentStatus } from './domain.js'
@@ -596,6 +597,8 @@ export interface EnvironmentUpdateCheck {
   tags: string[]
   message: string | null
   checkedAt: string
+  /** Images tierces des services (postgres, redis…) : nouvelle image ou version plus récente. */
+  images?: ImageUpdate[]
 }
 
 /** Fichier Compose d'un environnement, en lecture seule (secrets masqués). */

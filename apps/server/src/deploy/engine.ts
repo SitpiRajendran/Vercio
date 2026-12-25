@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { and, desc, eq, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import { parse as parseYaml } from 'yaml'
+import type { VulnerabilityScanner } from '../security/scanner.js'
 import type { FastifyBaseLogger } from 'fastify'
 import {
   composeProjectName,
@@ -116,6 +117,13 @@ export class DeploymentEngine {
   readonly #active = new Set<string>()
   readonly #finishedAt = new Map<string, number>()
   /** Vérifications « nouvelle version ? », par environnement et dernier déploiement. */
+  #scanner: Pick<VulnerabilityScanner, 'blockingFindings'> | null = null
+
+  /** Analyse des failles : bloque les déploiements si l'environnement le demande. */
+  useScanner(scanner: Pick<VulnerabilityScanner, 'blockingFindings'>): void {
+    this.#scanner = scanner
+  }
+
   readonly #updateChecks = new Map<
     string,
     { key: string; value: EnvironmentUpdateCheck; expiresAt: number }
@@ -717,6 +725,9 @@ export class DeploymentEngine {
         'Téléchargement des images',
       )
       for (const network of networking) await this.ensureNetwork(network.name, workDir, env, log)
+      if (environment.blockCriticalVulnerabilities && this.#scanner) {
+        await this.checkVulnerabilities(name, workDir, env, analysis, log)
+      }
       if (environment.migratingFrom) {
         replaced = await this.stopReplacedProject(environment.migratingFrom, workDir, env, log)
       }
@@ -1107,6 +1118,65 @@ export class DeploymentEngine {
       elapsed += 1000
     }
     return { ok: false, reason: `la nouvelle version n’est pas prête après ${timeoutSeconds} s` }
+  }
+
+  /**
+   * Blocage des failles critiques : images finales (fichier Compose résolu, variables
+   * comprises), identifiants Docker après téléchargement, puis analyse au besoin.
+   */
+  private async checkVulnerabilities(
+    name: string,
+    cwd: string,
+    env: Record<string, string>,
+    analysis: ComposeAnalysis,
+    log: (line: string, stream?: DeploymentLogLine['stream']) => Promise<void>,
+  ): Promise<void> {
+    await log('▶ Analyse des failles (blocage des failles critiques activé)')
+    const config = await this.docker(
+      [
+        'compose',
+        '--project-name',
+        name,
+        '--file',
+        'compose.yml',
+        '--file',
+        'compose.vercio.yml',
+        'config',
+        '--format',
+        'json',
+      ],
+      cwd,
+      env,
+    )
+    let services: Record<string, { image?: string }> = {}
+    try {
+      services =
+        (JSON.parse(config.out.join('\n')) as { services?: typeof services }).services ?? {}
+    } catch {
+      await log('⚠ Fichier Compose résolu illisible : analyse des failles ignorée', 'stderr')
+      return
+    }
+    const images: { service: string; image: string; imageId: string }[] = []
+    for (const service of analysis.services) {
+      const image = services[service.name]?.image
+      if (!image) continue
+      const inspect = await this.docker(
+        ['image', 'inspect', '--format', '{{.Id}}', image],
+        cwd,
+        env,
+      )
+      if (inspect.code === 0 && inspect.out[0]) {
+        images.push({ service: service.name, image, imageId: inspect.out[0] })
+      }
+    }
+    const findings = await this.#scanner!.blockingFindings(images, (line) => log(line))
+    if (findings.length) {
+      for (const finding of findings) await log(`  ✖ ${finding}`, 'stderr')
+      throw new DeployError(
+        `Déploiement refusé : ${findings.length > 1 ? `${findings.length} failles critiques corrigeables` : 'faille critique corrigeable'} (${findings[0]}). ` +
+          'Mettez à jour le paquet ou l’image, acceptez le risque dans l’onglet Sécurité, ou désactivez le blocage.',
+      )
+    }
   }
 
   /** Commande docker dont on lit la sortie (identifiants de conteneurs, réseaux). */

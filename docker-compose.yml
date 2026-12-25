@@ -14,6 +14,10 @@ services:
       VERCIO_ADMIN_USERNAME: ${VERCIO_ADMIN_USERNAME:-admin}
       VERCIO_ADMIN_PASSWORD: ${VERCIO_ADMIN_PASSWORD:-}
       VERCIO_LOCAL_AUTH: ${VERCIO_LOCAL_AUTH:-true}
+      VERCIO_UPDATE_CHECK: ${VERCIO_UPDATE_CHECK:-true}
+      # Failles des images en service (Trivy) ; miroir interne de sa base si pas d'accès sortant.
+      VERCIO_VULN_SCAN: ${VERCIO_VULN_SCAN:-true}
+      VERCIO_TRIVY_DB_REPOSITORY: ${VERCIO_TRIVY_DB_REPOSITORY:-}
       # Nombre de reverse proxys devant Vercio (adresse réelle des webhooks et de l'audit).
       TRUST_PROXY: ${TRUST_PROXY:-1}
       # Fuseau horaire des sauvegardes planifiées (« chaque jour à 03:00 »).

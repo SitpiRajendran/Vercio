@@ -21,6 +21,7 @@ import type {
   HostDriver,
   LogLine,
   LogOptions,
+  RunningImage,
   SelfContainer,
   StatsOptions,
 } from '../src/docker/host-driver.js'
@@ -138,6 +139,13 @@ export class FakeHost implements HostDriver {
     return structuredClone(this.hostList)
   }
 
+  /** Images en service des conteneurs déployés (vérification des mises à jour). */
+  running: RunningImage[] = []
+
+  async runningImages() {
+    return structuredClone(this.running)
+  }
+
   async cleanupPreview() {
     const empty = { count: 0, bytes: 0 }
     return {
@@ -216,8 +224,11 @@ export class FakeHost implements HostDriver {
 
   /** Conteneurs lancés à part (mise à jour de Vercio). */
   detached: DetachedRun[] = []
+  /** Tests : ce que « l'hôte » fait du conteneur lancé (fichiers d'échange…). */
+  onDetached: ((options: DetachedRun) => Promise<void> | void) | null = null
   async runDetached(options: DetachedRun) {
     this.detached.push(structuredClone(options))
+    await this.onDetached?.(options)
     return `detache-${this.detached.length}`
   }
 

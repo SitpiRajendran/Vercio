@@ -24,6 +24,7 @@ import type {
   LogLine,
   NetworkState,
   LogOptions,
+  RunningImage,
   SelfContainer,
   StatsOptions,
 } from './host-driver.js'
@@ -59,6 +60,7 @@ export class LocalSocketDriver implements HostDriver {
         stopped: info.ContainersStopped,
       },
       images: info.Images,
+      liveRestore: Boolean(info.LiveRestoreEnabled),
     }
   }
 
@@ -180,6 +182,47 @@ export class LocalSocketDriver implements HostDriver {
         ),
       ],
     }))
+  }
+
+  async runningImages(): Promise<RunningImage[]> {
+    const containers = await this.#docker.listContainers({
+      all: true,
+      filters: { label: ['vercio.managed=true'] },
+    })
+    const digests = new Map<string, Promise<string[]>>()
+    const repoDigests = (imageId: string) => {
+      let pending = digests.get(imageId)
+      if (!pending) {
+        pending = this.#docker
+          .getImage(imageId)
+          .inspect()
+          .then(
+            (image) => image.RepoDigests ?? [],
+            () => [],
+          )
+        digests.set(imageId, pending)
+      }
+      return pending
+    }
+    const rows = await Promise.all(
+      containers.map(async (container): Promise<RunningImage | null> => {
+        const info = await this.#docker
+          .getContainer(container.Id)
+          .inspect()
+          .catch(() => null)
+        if (!info) return null
+        const labels = info.Config.Labels ?? {}
+        return {
+          containerId: info.Id,
+          service: labels['com.docker.compose.service'] ?? '',
+          labels,
+          image: info.Config.Image,
+          imageId: info.Image,
+          repoDigests: await repoDigests(info.Image),
+        }
+      }),
+    )
+    return rows.filter((row): row is RunningImage => row !== null)
   }
 
   async hostContainers(): Promise<HostContainerView[]> {
@@ -594,6 +637,7 @@ export class LocalSocketDriver implements HostDriver {
         AutoRemove: true,
         // Le conteneur ne parle qu'au démon Docker (socket) : pas besoin de réseau.
         NetworkMode: 'none',
+        ...(options.hostAccess ? { Privileged: true, PidMode: 'host' } : {}),
       },
     })
     await container.start()

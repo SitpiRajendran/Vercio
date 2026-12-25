@@ -1,8 +1,10 @@
-import type { FastifyPluginAsync } from 'fastify'
+import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { clockStatus } from '../lib/clock.js'
 import { sql } from 'drizzle-orm'
 import {
   cleanupInputSchema,
+  IMAGE_SNOOZE_DURATIONS,
+  imageSnoozeSchema,
   updateStartSchema,
   type CleanupResult,
   type Health,
@@ -11,6 +13,8 @@ import {
 import type { Database } from '../db/client.js'
 import type { HostDriver } from '../docker/host-driver.js'
 import type { DiskWatcher } from '../notifications/disk.js'
+import { DockerEngineError, type DockerEngineUpdater } from '../updates/docker-engine.js'
+import type { ImageUpdateChecker } from '../updates/images.js'
 import { UpdateError, type UpdateService } from '../updates/service.js'
 import { VERCIO_VERSION } from '../version.js'
 import { auditAction, parseInput } from './helpers.js'
@@ -22,6 +26,8 @@ export const systemRoutes: FastifyPluginAsync<{
   host: HostDriver
   disk: DiskWatcher
   updates: UpdateService
+  images: ImageUpdateChecker
+  dockerEngine: DockerEngineUpdater
   /** Réglages montrés dans les infos techniques (jamais de secret). */
   settings: {
     publicUrl: string
@@ -31,7 +37,7 @@ export const systemRoutes: FastifyPluginAsync<{
     sso: () => boolean
     updateCheck: boolean
   }
-}> = async (app, { db, host, disk, updates, settings }) => {
+}> = async (app, { db, host, disk, updates, images, dockerEngine, settings }) => {
   app.get('/health', async (_request, reply): Promise<Health> => {
     const [database, docker] = await Promise.all([
       db.execute(sql`select 1`).then(
@@ -61,6 +67,70 @@ export const systemRoutes: FastifyPluginAsync<{
   app.get('/system/update', viewer, async () => updates.status())
 
   app.post('/system/update/check', adminOnly, async () => updates.check())
+
+  // --- Images tierces (postgres, redis…) et moteur Docker -----------------------------------
+
+  app.get('/system/image-updates', viewer, async () => images.view())
+
+  /** Vérifie tout de suite (sinon toutes les 6 h). */
+  app.post(
+    '/system/image-updates/check',
+    { preHandler: app.requireRole('vercio-deployer') },
+    async () => images.check(),
+  )
+
+  /** Versions plus récentes d'une image : sourdine de 1 semaine à 1 an, ou levée. */
+  app.put(
+    '/system/image-updates/snooze',
+    { preHandler: app.requireRole('vercio-deployer') },
+    async (request, reply) => {
+      const input = parseInput(imageSnoozeSchema, request.body, reply)
+      if (!input) return
+      const item = await images.snooze(
+        input.environmentId,
+        input.image,
+        input.duration ? IMAGE_SNOOZE_DURATIONS[input.duration].days : null,
+      )
+      if (!item) return reply.code(404).send({ error: 'Image introuvable' })
+      await auditAction(
+        db,
+        request,
+        input.duration ? 'image.snooze' : 'image.unsnooze',
+        `${item.projectSlug}/${item.environmentSlug} · ${item.image}`,
+        input.duration ? { until: item.newerSnoozedUntil } : {},
+      )
+      return item
+    },
+  )
+
+  // --- Mise à jour du moteur Docker (sur l'hôte, par systemd) -------------------------------
+
+  const engineAction =
+    (action: 'upgrade' | 'rollback' | 'live-restore') =>
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        const user = request.user!
+        const status =
+          action === 'upgrade'
+            ? await dockerEngine.upgrade(user, request.ip)
+            : action === 'rollback'
+              ? await dockerEngine.rollback(user, request.ip)
+              : await dockerEngine.enableLiveRestore(user, request.ip)
+        return reply.code(action === 'live-restore' ? 200 : 202).send(status)
+      } catch (error) {
+        if (error instanceof DockerEngineError) {
+          return reply.code(400).send({ error: error.message })
+        }
+        throw error
+      }
+    }
+
+  app.get('/system/docker-engine', adminOnly, async (request) =>
+    dockerEngine.status((request.query as { refresh?: string }).refresh === '1'),
+  )
+  app.post('/system/docker-engine/upgrade', adminOnly, engineAction('upgrade'))
+  app.post('/system/docker-engine/rollback', adminOnly, engineAction('rollback'))
+  app.post('/system/docker-engine/live-restore', adminOnly, engineAction('live-restore'))
 
   /** Lance la mise à jour : sauvegarde, puis conteneur auxiliaire ; Vercio redémarre ensuite. */
   app.post('/system/update', adminOnly, async (request, reply) => {

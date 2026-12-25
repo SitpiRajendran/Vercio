@@ -23,6 +23,8 @@ export const dockerInfoSchema = z.object({
     stopped: z.number(),
   }),
   images: z.number(),
+  /** Option `live-restore` : les conteneurs continuent de tourner pendant un redémarrage du démon. */
+  liveRestore: z.boolean().optional(),
 })
 export type DockerInfo = z.infer<typeof dockerInfoSchema>
 

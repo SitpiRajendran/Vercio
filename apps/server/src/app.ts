@@ -41,7 +41,11 @@ import { databaseRoutes } from './routes/database.js'
 import { networkRoutes } from './routes/networks.js'
 import { systemRoutes } from './routes/system.js'
 import { userRoutes } from './routes/users.js'
+import { vulnerabilityRoutes } from './routes/vulnerabilities.js'
+import { VulnerabilityScanner } from './security/scanner.js'
 import { VersionService } from './versions/service.js'
+import { DockerEngineUpdater, type DockerEngineUpdaterOptions } from './updates/docker-engine.js'
+import { ImageUpdateChecker, type ImageUpdateCheckerOptions } from './updates/images.js'
 import { RegistryWatcher } from './webhooks/watch.js'
 import { WebhookService } from './webhooks/service.js'
 
@@ -59,7 +63,13 @@ export interface AppDeps {
   /** Après restauration de la base de Vercio (tests : sans arrêter le processus). */
   restart?: () => void
   /** Tests : version en service et dernière release publiée. */
-  update?: { version?: string; fetchRelease?: () => Promise<VercioRelease> }
+  update?: {
+    version?: string
+    fetchRelease?: () => Promise<VercioRelease>
+    /** Tests : registry et versions de Docker simulés. */
+    images?: Pick<ImageUpdateCheckerOptions, 'registryFor' | 'fetchDockerVersions'>
+    dockerEngine?: Pick<DockerEngineUpdaterOptions, 'pollMs' | 'helperTimeoutMs'>
+  }
 }
 
 declare module 'fastify' {
@@ -161,6 +171,47 @@ export async function buildApp({
   await updates.recover()
   if (watchers) updates.start()
   app.addHook('onClose', async () => updates.stop())
+  const imageUpdates = new ImageUpdateChecker({
+    db,
+    box,
+    host,
+    notifications,
+    log: app.log,
+    enabled: config.VERCIO_UPDATE_CHECK,
+    ...update.images,
+  })
+  await imageUpdates.load()
+  const dockerEngine = new DockerEngineUpdater({
+    db,
+    host,
+    dataDir: config.VERCIO_DATA_DIR,
+    notifications,
+    log: app.log,
+    latestVersion: () => imageUpdates.view().docker?.latest ?? null,
+    ...update.dockerEngine,
+  })
+  await dockerEngine.recover()
+  const scanner = new VulnerabilityScanner({
+    db,
+    host,
+    runner: runner ?? spawnRunner,
+    dockerSocket: config.DOCKER_SOCKET,
+    notifications,
+    log: app.log,
+    enabled: config.VERCIO_VULN_SCAN,
+    ...(config.VERCIO_TRIVY_DB_REPOSITORY
+      ? { databaseRepository: config.VERCIO_TRIVY_DB_REPOSITORY }
+      : {}),
+  })
+  await scanner.load()
+  engine.useScanner(scanner)
+  if (watchers) scanner.start()
+  app.addHook('onClose', async () => {
+    scanner.stop()
+    await scanner.idle()
+  })
+  if (watchers) imageUpdates.start()
+  app.addHook('onClose', async () => imageUpdates.stop())
   app.decorate('backups', backupService)
   app.decorate('notifications', notifications)
   app.decorate('disk', disk)
@@ -218,6 +269,8 @@ export async function buildApp({
         host,
         disk,
         updates,
+        images: imageUpdates,
+        dockerEngine,
         settings: {
           publicUrl: config.PUBLIC_URL,
           dataDir: config.VERCIO_DATA_DIR,
@@ -247,7 +300,8 @@ export async function buildApp({
       })
       await api.register(catalogRoutes, { prefix: '/catalog', db, box })
       await api.register(projectRoutes, { prefix: '/projects', db, box, versions, engine, host })
-      await api.register(deploymentRoutes, { db, engine })
+      await api.register(deploymentRoutes, { db, engine, images: imageUpdates })
+      await api.register(vulnerabilityRoutes, { db, scanner })
       await api.register(eventRoutes, { db })
       await api.register(databaseRoutes, {
         db,

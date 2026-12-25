@@ -16,6 +16,8 @@ import {
   EnvironmentPills,
   useChosenEnvironment,
   VersionLine,
+  ImageUpdatesLine,
+  VulnerabilityLine,
 } from '@/components/projects/project-overview-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsTrigger } from '@/components/ui/tabs'
@@ -28,6 +30,7 @@ import { DeploymentsTab } from './deployments-tab'
 import { DatabaseTab, useDatabaseServices } from './database-tab'
 import { MapTab } from './map-tab'
 import { OverviewTab } from './overview-tab'
+import { SecurityTab } from './security-tab'
 import { SettingsTab } from './settings-tab'
 import { VariablesTab } from './variables-tab'
 
@@ -39,6 +42,7 @@ const TABS = [
   'carte',
   'sauvegardes',
   'base',
+  'securite',
   'parametres',
 ] as const
 type Tab = (typeof TABS)[number]
@@ -216,6 +220,8 @@ function EnvironmentPage({
             )}
             {live && <VersionLine env={live} />}
             {live && <BackupLine env={live} projectSlug={project.slug} />}
+            {live && <ImageUpdatesLine target={target} env={live} />}
+            {live && <VulnerabilityLine target={target} env={live} projectSlug={project.slug} />}
             {project.description && <span>· {project.description}</span>}
           </span>
         }
@@ -235,6 +241,7 @@ function EnvironmentPage({
             <TabsTrigger value="carte">Carte</TabsTrigger>
             <TabsTrigger value="sauvegardes">Sauvegardes</TabsTrigger>
             {hasDatabase && <TabsTrigger value="base">Base de données</TabsTrigger>}
+            <TabsTrigger value="securite">Sécurité</TabsTrigger>
             <TabsTrigger value="parametres">Paramètres</TabsTrigger>
           </StickyTabsList>
           <TabsContent value="apercu" className="pt-4">
@@ -284,6 +291,14 @@ function EnvironmentPage({
               <DatabaseTab projectId={project.id} envId={environment.id} isAdmin={can.isAdmin} />
             </TabsContent>
           )}
+          <TabsContent value="securite" className="pt-4">
+            <SecurityTab
+              projectId={project.id}
+              envId={environment.id}
+              canDeploy={can.canDeploy}
+              isAdmin={can.isAdmin}
+            />
+          </TabsContent>
           <TabsContent value="parametres" className="pt-4">
             <SettingsTab project={project} envId={environment.id} can={can} />
           </TabsContent>

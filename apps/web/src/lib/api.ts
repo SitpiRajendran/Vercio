@@ -99,6 +99,15 @@ import type {
   LinkTarget,
   EnvironmentPortsInput,
   UpdateStatus,
+  ImageUpdatesView,
+  EnvironmentVulnerabilities,
+  EnvironmentVulnerabilitySummary,
+  ScannerStatus,
+  VulnerabilityIgnoreInput,
+  VulnerabilityOverview,
+  DockerEngineStatus,
+  ImageSnoozeInput,
+  ImageUpdate,
   SystemInfo,
 } from '@vercio/shared'
 
@@ -202,6 +211,17 @@ export const api = {
     info: () => request<SystemInfo>('/system/info'),
     update: () => request<UpdateStatus>('/system/update'),
     checkUpdate: () => request<UpdateStatus>('/system/update/check', json('POST')),
+    imageUpdates: () => request<ImageUpdatesView>('/system/image-updates'),
+    snoozeImage: (input: ImageSnoozeInput) =>
+      request<ImageUpdate>('/system/image-updates/snooze', json('PUT', input)),
+    dockerEngine: (refresh = false) =>
+      request<DockerEngineStatus>(`/system/docker-engine${refresh ? '?refresh=1' : ''}`),
+    upgradeDocker: () => request<DockerEngineStatus>('/system/docker-engine/upgrade', json('POST')),
+    rollbackDocker: () =>
+      request<DockerEngineStatus>('/system/docker-engine/rollback', json('POST')),
+    enableLiveRestore: () =>
+      request<DockerEngineStatus>('/system/docker-engine/live-restore', json('POST')),
+    checkImageUpdates: () => request<ImageUpdatesView>('/system/image-updates/check', json('POST')),
     startUpdate: (version: string) =>
       request<UpdateStatus>('/system/update', json('POST', { version })),
   },
@@ -372,6 +392,31 @@ export const api = {
     },
   },
 
+  vulnerabilities: {
+    environment: (projectId: string, envId: string) =>
+      request<EnvironmentVulnerabilities>(
+        `/projects/${projectId}/environments/${envId}/vulnerabilities`,
+      ),
+    summary: (projectId: string, envId: string) =>
+      request<{ scanner: ScannerStatus; summary: EnvironmentVulnerabilitySummary | null }>(
+        `/projects/${projectId}/environments/${envId}/vulnerabilities?summary=1`,
+      ),
+    scan: (projectId: string, envId: string) =>
+      request<{ queued: number }>(
+        `/projects/${projectId}/environments/${envId}/vulnerabilities/scan`,
+        json('POST'),
+      ),
+    policy: (projectId: string, envId: string, blockCritical: boolean) =>
+      request<{ blockCritical: boolean }>(
+        `/projects/${projectId}/environments/${envId}/vulnerabilities/policy`,
+        json('PUT', { blockCritical }),
+      ),
+    ignore: (input: VulnerabilityIgnoreInput) =>
+      request<{ id: string; expiresAt: string }>('/vulnerabilities/ignores', json('POST', input)),
+    unignore: (id: string) => request<void>(`/vulnerabilities/ignores/${id}`, { method: 'DELETE' }),
+    overview: () => request<VulnerabilityOverview>('/system/vulnerabilities'),
+    scanAll: () => request<{ queued: number }>('/system/vulnerabilities/scan', json('POST')),
+  },
   database: {
     services: (projectId: string, envId: string) =>
       request<DatabaseServiceView[]>(`/projects/${projectId}/environments/${envId}/database`),
