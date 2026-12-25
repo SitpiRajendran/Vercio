@@ -4,6 +4,14 @@ All notable changes to Vercio are listed here. Versions follow [semantic version
 
 ## [Unreleased]
 
+### Added
+
+- Website at [vercio.sitpi.pro](https://vercio.sitpi.pro): tour, guides, comparisons, blog and changelog in French, English, Spanish and German. The guides are built from the Markdown files of this repository, now translated in `docs/`.
+
+### Changed
+
+- New logo and colours, in the interface and the README.
+
 ## [0.2.6] - 2026-12-25
 
 ### Added

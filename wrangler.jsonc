@@ -1,0 +1,11 @@
+{
+  "name": "vercio",
+  "compatibility_date": "2026-12-01",
+  "build": { "command": "pnpm --filter @vercio/site build" },
+  "assets": {
+    "directory": "./apps/site/dist",
+    "not_found_handling": "404-page",
+  },
+  "routes": [{ "pattern": "vercio.sitpi.pro", "custom_domain": true }],
+  "previews": {}, // exigé par `wrangler preview`, lancé par Cloudflare sur les branches autres que main
+}

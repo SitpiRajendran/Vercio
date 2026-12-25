@@ -17,6 +17,7 @@
 </p>
 
 <p align="center">
+  <a href="https://vercio.sitpi.pro/en/"><strong>Website</strong></a> ·
   <a href="#get-started"><strong>Get started</strong></a> ·
   <a href="#what-you-get">Features</a> ·
   <a href="#documentation">Documentation</a> ·
@@ -154,6 +155,8 @@ server {
 | 📘 [**Operations guide**](docs/exploitation.md) (in French) | How Vercio works, where data is stored, what to do when it no longer responds, adding an application step by step   |
 | ⚙️ [**Administration guide**](docs/administration.md)       | All settings, webhooks, accounts and roles, SSO with Keycloak, backups, restoring Vercio, emergency access, updates |
 | 🆕 [**Changelog**](CHANGELOG.md)                            | What changed in each version                                                                                        |
+
+The same guides are easier to read on [the website](https://vercio.sitpi.pro/en/docs/), in [English](docs/en), [French](docs/fr), [Spanish](docs/es) and [German](docs/de).
 
 ## Contributing
 
