@@ -1,0 +1,30 @@
+{
+  "skills": {
+    "impeccable": {
+      "commit": "baf94cc174f06237455ae511b7c0fff5ee38390f",
+      "computedHash": "1018cb3858e608973641f6807e93d2873741c5db17b5e35172d609f558dea6f2",
+      "installMode": "copy",
+      "ref": "main",
+      "skillPath": ".claude/skills/impeccable/SKILL.md",
+      "source": "pbakaus/impeccable",
+      "sourceType": "github"
+    },
+    "seo-llm-site-architect": {
+      "commit": "ddaedd712a37d7523f0ce99f556abe68ded7a315",
+      "computedHash": "bd580e8191b5ed18cf68725045cc7afffc17557caa4777959b63fbc5f489aff1",
+      "installMode": "copy",
+      "skillPath": "core/skills/seo-llm-site-architect/SKILL.md",
+      "source": "sergekostenchuk/ui-ux-agent-skill-system",
+      "sourceType": "github"
+    },
+    "ui-ux-pro-max": {
+      "commit": "91feba57786a35c2b397ce060ed9075f0179b447",
+      "computedHash": "b6f6c042e68fab614d2a55f8a546eff6ee94cf3e577c29f1c075621c10260402",
+      "installMode": "copy",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
