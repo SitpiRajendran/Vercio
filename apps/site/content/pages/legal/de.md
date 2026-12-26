@@ -17,3 +17,5 @@ Sitpi Corp., Einzelunternehmen von Sitpi Rajendran, verantwortlich für den Inha
 ## Hosting
 
 Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, USA
+
+- Telefon: +1 650 319 8930
