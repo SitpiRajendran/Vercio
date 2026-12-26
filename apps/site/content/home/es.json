@@ -56,7 +56,7 @@
   "clean": "Ningún fallo conocido",
   "fix": "1 fallo, corregido en {v}",
   "wait2": "En espera",
-  "also": "Y además: logs en directo, terminal en el navegador, SQL sin abrir puertos, doble autenticación, SSO con Keycloak, avisos por correo y Teams.",
+  "also": "Y además: logs en directo, terminal, doble autenticación, SSO y avisos.",
   "ih": "Online en cuatro pasos.",
   "ip": "Necesitas Docker, su plugin Compose y un proxy inverso.",
   "i1": "Lanzar el script",

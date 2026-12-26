@@ -105,8 +105,13 @@ summary::-webkit-details-marker {
   display: none;
 }
 :focus-visible {
-  outline: 3px solid var(--lagoon-deep);
+  outline: 3px solid var(--focus, var(--ink));
   outline-offset: 3px;
+}
+.night,
+.install,
+.code > .copy {
+  --focus: var(--lagoon-night);
 }
 main:focus {
   outline: none;
@@ -582,6 +587,16 @@ pre {
     opacity: 0;
     transform: translateY(8px);
   }
+}
+.sim-status {
+  display: none;
+  min-height: 4.5em;
+  margin: 0;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.sim-status.bad {
+  color: var(--bad);
 }
 .small-title {
   margin: 0 0 4px;
@@ -1845,6 +1860,9 @@ meter::-moz-meter-bar {
   .sim :is(.log, .history) {
     display: none;
   }
+  .sim-status {
+    display: block;
+  }
   .sim-panel {
     flex-basis: 100%;
     gap: 16px;
@@ -1881,6 +1899,9 @@ meter::-moz-meter-bar {
   }
   .posts li,
   .release,
+  .guides a {
+    padding-block: 10px;
+  }
   .guides li {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1908,6 +1929,30 @@ meter::-moz-meter-bar {
   }
   .drop > summary {
     padding: 0 6px;
+  }
+}
+@media (forced-colors: active) {
+  .btn,
+  .port,
+  .service,
+  .tabs button,
+  .chips button,
+  .gauge,
+  .track {
+    border: 1px solid ButtonText;
+  }
+  .track::after {
+    background: ButtonText;
+  }
+  .switch[aria-checked='true'] .track,
+  .steps :is(.full, .done, .lost) .gauge span,
+  [aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .steps .lost .gauge span {
+    background: Mark;
   }
 }
 @media (prefers-reduced-motion: reduce) {

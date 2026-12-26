@@ -56,7 +56,7 @@
   "clean": "Aucune faille connue",
   "fix": "1 faille, corrigée en {v}",
   "wait2": "En attente",
-  "also": "Et aussi : logs en direct, terminal dans le navigateur, SQL sans ouvrir de port, double authentification, SSO Keycloak, alertes e-mail et Teams.",
+  "also": "Et aussi : logs en direct, terminal, double authentification, SSO et alertes.",
   "ih": "En ligne en quatre étapes.",
   "ip": "Il vous faut Docker, son plugin Compose et un reverse proxy.",
   "i1": "Lancer le script",

@@ -11,7 +11,7 @@ const VISIBLE_VERSIONS = 3
 const VISIBLE_LOGS = 4
 const LAST_STAGE = 4
 const READING_START = 0.85
-const READING_END = 0.45
+const READING_END = 0.6
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, calm.matches ? 0 : ms))
@@ -21,6 +21,7 @@ function startSimulator() {
   const push = $('[data-push]', root)
   const bug = $('[data-bug]', root)
   const log = $('.log', root)
+  const status = $('.sim-status', root)
   const shop = $('.shop', root)
   const state = { busy: false, stage: LAST_STAGE, failed: false, live: 0, next: 1 }
   let versions = [{ id: 0, shop: SHOPS[0] }]
@@ -81,6 +82,8 @@ function startSimulator() {
     for (const [text, tone, change] of script) {
       Object.assign(state, change)
       log.append(element('div', tone, text))
+      status.textContent = state.failed && text !== t.l4 ? `${t.l4}. ${text}.` : `${text}.`
+      status.classList.toggle('bad', state.failed)
       if (log.children.length > VISIBLE_LOGS) log.firstElementChild.remove()
       draw()
       await wait(STEP_MS)

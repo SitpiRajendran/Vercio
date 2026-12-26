@@ -119,7 +119,7 @@ const neighbours = (meta: DocMeta, lang: Lang) => {
     doc
       ? `<a rel="${rel}" href="${pathOf(`docs/${doc.id}`, lang)}"><small>${label}</small>${doc.title[lang]}</a>`
       : '<span></span>'
-  return `<nav class="neighbours" aria-label="${ui[lang].docsTitle}">${link(docOrder[at - 1], ui[lang].previous, 'prev')}${link(docOrder[at + 1], ui[lang].next, 'next')}</nav>`
+  return `<nav class="neighbours" aria-label="${ui[lang].previous}, ${ui[lang].next}">${link(docOrder[at - 1], ui[lang].previous, 'prev')}${link(docOrder[at + 1], ui[lang].next, 'next')}</nav>`
 }
 
 const docMarkdown = (doc: Doc, lang: Lang) =>

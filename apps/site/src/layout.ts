@@ -148,7 +148,7 @@ const header = (page: Page) => {
   return `<header class="top"><div class="bar">
 <a class="logo" href="${homePath(page.lang)}">${wordmark}</a>
 <nav class="nav" aria-label="${t.menu}">${navLinks(page)}</nav>
-<details class="drop langs"><summary aria-label="${t.language}">${page.lang.toUpperCase()}</summary><div class="panel">${languageLinks(page)}</div></details>
+<details class="drop langs"><summary aria-label="${page.lang.toUpperCase()}, ${t.language}">${page.lang.toUpperCase()}</summary><div class="panel">${languageLinks(page)}</div></details>
 <a class="btn small" href="${homePath(page.lang)}#install" ${event('install', { from: 'header' })}>${t.install}</a>
 <details class="drop burger"><summary aria-label="${t.menu}"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><path d="M3 7h16M3 15h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></summary><nav class="panel" aria-label="${t.menu}">${navLinks(page)}</nav></details>
 </div></header>`
