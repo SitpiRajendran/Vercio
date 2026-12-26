@@ -924,6 +924,13 @@ input[type='range'] {
   letter-spacing: -0.02em;
 }
 
+.also span {
+  transition: color 0.35s;
+}
+.also .unread {
+  color: #87949b;
+}
+
 .install {
   margin-inline: clamp(6px, 0.8vw, 12px);
   border-radius: 40px;

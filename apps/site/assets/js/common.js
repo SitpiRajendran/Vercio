@@ -59,30 +59,34 @@ function closeMenusOnLeave() {
   })
 }
 
-function moveRailsOnScroll() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const allRails = $$('.rails')
-  let queued = false
+export const clamp = (value) => Math.min(Math.max(value, 0), 1)
 
-  const update = () => {
-    queued = false
+export function followScroll(update) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  let queued = false
+  const schedule = () => {
+    if (queued) return
+    queued = true
+    requestAnimationFrame(() => {
+      queued = false
+      update()
+    })
+  }
+  addEventListener('scroll', schedule, { passive: true })
+  addEventListener('resize', schedule, { passive: true })
+  update()
+}
+
+function moveRailsOnScroll() {
+  const allRails = $$('.rails')
+  followScroll(() => {
     for (const rails of allRails) {
       const { top, bottom, height } = rails.parentElement.getBoundingClientRect()
       if (bottom < 0 || top > innerHeight) continue
       const travelled = rails.closest('.foot') ? innerHeight - top : -top
-      const progress = Math.min(Math.max(travelled / height, 0), 1)
-      rails.style.setProperty('--scroll', progress.toFixed(4))
+      rails.style.setProperty('--scroll', clamp(travelled / height).toFixed(4))
     }
-  }
-
-  const schedule = () => {
-    if (queued) return
-    queued = true
-    requestAnimationFrame(update)
-  }
-  addEventListener('scroll', schedule, { passive: true })
-  addEventListener('resize', schedule, { passive: true })
-  schedule()
+  })
 }
 
 if (!document.documentElement.dataset.ready) {

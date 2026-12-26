@@ -1,4 +1,4 @@
-import { $, $$, data as t, element } from './common.js'
+import { $, $$, clamp, data as t, element, followScroll } from './common.js'
 
 const SHOPS = [
   { message: 'feat: yellow mug', name: 'Mug Citron', color: 'yellow' },
@@ -10,6 +10,8 @@ const STEP_MS = 850
 const VISIBLE_VERSIONS = 3
 const VISIBLE_LOGS = 4
 const LAST_STAGE = 4
+const READING_START = 0.85
+const READING_END = 0.45
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, calm.matches ? 0 : ms))
@@ -214,9 +216,23 @@ function startInstall() {
   })
 }
 
+function inkWordsOnScroll() {
+  const text = $('.also')
+  const words = text.textContent.split(' ').map((word) => element('span', '', word))
+  text.replaceChildren(...words.flatMap((word) => [word, ' ']))
+  followScroll(() => {
+    const { top, bottom } = text.getBoundingClientRect()
+    const start = innerHeight * READING_START
+    const distance = start - innerHeight * READING_END + bottom - top
+    const inked = Math.round(clamp((start - top) / distance) * words.length)
+    words.forEach((word, index) => word.classList.toggle('unread', index >= inked))
+  })
+}
+
 startSimulator()
 startPorts()
 startBackups()
 startUpdate()
 startScan()
 startInstall()
+inkWordsOnScroll()
