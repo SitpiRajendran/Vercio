@@ -12,6 +12,7 @@ const UI = {
     changelog: 'Nouveautés',
     ai: 'Pour les IA',
     privacy: 'Confidentialité',
+    legal: 'Mentions légales',
     install: 'Installer',
     installVercio: 'Installer Vercio',
     viewCode: 'Voir le code',
@@ -68,7 +69,7 @@ const UI = {
     data: 'Volume de données',
     noHealth: 'Sans contrôle de santé, Vercio ne peut pas savoir que votre application a démarré.',
     statsOn:
-      'La fréquentation est mesurée avec Umami, hébergé par nos soins : pages vues et clics sur les boutons d’installation, sans cookie, sans identifiant et sans vous suivre ailleurs. L’option « Do Not Track » de votre navigateur est respectée.',
+      'La fréquentation est mesurée avec Umami, hébergé par nos soins : pages vues et clics sur les boutons d’installation, de copie et le lien vers le code, sans cookie, sans identifiant et sans vous suivre ailleurs. L’option « Do Not Track » de votre navigateur est respectée.',
     statsOff: 'Il n’utilise aucun outil de mesure d’audience.',
   },
   en: {
@@ -81,6 +82,7 @@ const UI = {
     changelog: 'Changelog',
     ai: 'For AI',
     privacy: 'Privacy',
+    legal: 'Legal notice',
     install: 'Install',
     installVercio: 'Install Vercio',
     viewCode: 'View the code',
@@ -137,7 +139,7 @@ const UI = {
     data: 'Data volume',
     noHealth: 'Without a health check, Vercio cannot tell that your application has started.',
     statsOn:
-      'Traffic is measured with Umami, which we host ourselves: page views and clicks on the install buttons, with no cookies, no identifier and no tracking elsewhere. Your browser’s “Do Not Track” setting is respected.',
+      'Traffic is measured with Umami, which we host ourselves: page views and clicks on the install buttons, the copy buttons and the link to the code, with no cookies, no identifier and no tracking elsewhere. Your browser’s “Do Not Track” setting is respected.',
     statsOff: 'It uses no audience measurement tool.',
   },
   es: {
@@ -150,6 +152,7 @@ const UI = {
     changelog: 'Novedades',
     ai: 'Para las IA',
     privacy: 'Privacidad',
+    legal: 'Aviso legal',
     install: 'Instalar',
     installVercio: 'Instalar Vercio',
     viewCode: 'Ver el código',
@@ -206,7 +209,7 @@ const UI = {
     data: 'Volumen de datos',
     noHealth: 'Sin control de salud, Vercio no puede saber si tu aplicación ha arrancado.',
     statsOn:
-      'La audiencia se mide con Umami, alojado por nosotros: páginas vistas y clics en los botones de instalación, sin cookies, sin identificador y sin seguirte en otros sitios. Se respeta la opción «Do Not Track» de tu navegador.',
+      'La audiencia se mide con Umami, alojado por nosotros: páginas vistas y clics en los botones de instalación, de copia y en el enlace al código, sin cookies, sin identificador y sin seguirte en otros sitios. Se respeta la opción «Do Not Track» de tu navegador.',
     statsOff: 'No utiliza ninguna herramienta de medición de audiencia.',
   },
   de: {
@@ -219,6 +222,7 @@ const UI = {
     changelog: 'Neuigkeiten',
     ai: 'Für KI',
     privacy: 'Datenschutz',
+    legal: 'Impressum',
     install: 'Installieren',
     installVercio: 'Vercio installieren',
     viewCode: 'Zum Code',
@@ -275,7 +279,7 @@ const UI = {
     data: 'Daten-Volume',
     noHealth: 'Ohne Health-Check kann Vercio nicht erkennen, ob deine Anwendung gestartet ist.',
     statsOn:
-      'Die Besucherzahlen misst Umami, das wir selbst hosten: Seitenaufrufe und Klicks auf die Installationsbuttons, ohne Cookies, ohne Kennung und ohne dir anderswo zu folgen. Die Einstellung „Do Not Track“ deines Browsers wird beachtet.',
+      'Die Besucherzahlen misst Umami, das wir selbst hosten: Seitenaufrufe und Klicks auf die Installations- und Kopierbuttons sowie den Link zum Code, ohne Cookies, ohne Kennung und ohne dir anderswo zu folgen. Die Einstellung „Do Not Track“ deines Browsers wird beachtet.',
     statsOff: 'Sie verwendet kein Werkzeug zur Reichweitenmessung.',
   },
 } satisfies PerLang<Record<string, string>>

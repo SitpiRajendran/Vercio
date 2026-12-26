@@ -19,6 +19,14 @@ Vercio läuft auf deinem Server und sendet keine Nutzungsdaten an seine Autoren.
 
 Es fragt außerdem bei GitHub nach, ob es eine neue Version gibt, und lädt die Schwachstellendatenbank von Trivy herunter. Beides lässt sich mit `VERCIO_UPDATE_CHECK=false` und `VERCIO_VULN_SCAN=false` abschalten, beschrieben unter [alle Variablen](page:docs/configuration).
 
+## Verantwortlicher und deine Rechte
+
+Verantwortlich ist Sitpi Corp., die Kontaktdaten stehen im [Impressum](page:legal). Statistik und Hosting beruhen auf dem berechtigten Interesse, die Nutzung der Website zu kennen und sie zu schützen (Art. 6 Abs. 1 lit. f DSGVO). Es werden keine Daten verkauft.
+
+Cloudflare und GitHub sind US-Unternehmen. Nach ihren eigenen Angaben beruhen diese Übermittlungen auf dem Data Privacy Framework oder auf Standardvertragsklauseln.
+
+Du kannst Auskunft, Berichtigung, Löschung, Einschränkung oder Übertragung deiner Daten verlangen oder der Verarbeitung widersprechen: Schreib an [contact@getkaptur.app](mailto:contact@getkaptur.app). Du bekommst innerhalb eines Monats eine Antwort. Deine Nachricht wird danach gelöscht, sofern keine gesetzliche Pflicht dagegensteht. Du kannst dich auch an die französische Behörde [CNIL](https://www.cnil.fr) oder an die Datenschutzbehörde deines Landes wenden.
+
 ## Eine Frage?
 
-Schreib uns auf [GitHub](https://github.com/SitpiRajendran/Vercio/issues). Diese Nachrichten sind öffentlich: Gib dort nichts Persönliches an.
+Schreib an [contact@getkaptur.app](mailto:contact@getkaptur.app) oder bei Fragen zur Software auf [GitHub](https://github.com/SitpiRajendran/Vercio/issues). Nachrichten auf GitHub sind öffentlich: Gib dort nichts Persönliches an.

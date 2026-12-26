@@ -166,7 +166,7 @@ const footer = ({ lang }: Page) => {
 <div class="foot-links">
 <ul>${link('docs', t.docs)}${link('blog', t.blog)}${link('changelog', `${t.changelog} <span class="mono">${latest.tag}</span>`)}</ul>
 <ul>${COMPARED.map((id) => link(`compare/${id}`, esc(compare[id]![lang].title))).join('')}</ul>
-<ul>${link('ai', t.ai)}<li><a href="/llms.txt">llms.txt</a></li>${link('privacy', t.privacy)}<li><a href="${GITHUB}">GitHub</a></li></ul>
+<ul>${link('ai', t.ai)}<li><a href="/llms.txt">llms.txt</a></li>${link('privacy', t.privacy)}${link('legal', t.legal)}<li><a href="${GITHUB}">GitHub</a></li></ul>
 </div>
 <p class="foot-note">${t.footerNote}</p>
 </div></footer>`
