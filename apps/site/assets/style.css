@@ -1835,6 +1835,23 @@ meter::-moz-meter-bar {
   }
 }
 @media (max-width: 720px) {
+  .sim :is(.log, .history) {
+    display: none;
+  }
+  .sim-panel {
+    flex-basis: 100%;
+    gap: 16px;
+  }
+  .shop {
+    flex-basis: 100%;
+    min-height: 290px;
+  }
+  .mug {
+    width: min(50%, 200px);
+  }
+  .shop-body {
+    padding-bottom: 48px;
+  }
   .hero .rails {
     right: -640px;
   }
@@ -1850,9 +1867,6 @@ meter::-moz-meter-bar {
   .steps .step-name {
     font-size: 13px;
     letter-spacing: -0.01em;
-  }
-  .shop {
-    min-height: 360px;
   }
   .port,
   .service {
@@ -1873,6 +1887,20 @@ meter::-moz-meter-bar {
     grid-row: 2;
     grid-column: 1 / -1;
     margin-bottom: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .bar {
+    padding-left: 12px;
+  }
+  .logo svg {
+    height: 26px;
+  }
+  .btn.small {
+    padding: 0 12px;
+  }
+  .drop > summary {
+    padding: 0 6px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
