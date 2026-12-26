@@ -29,6 +29,7 @@ import { Tabs, TabsContent, TabsTrigger } from '@/components/ui/tabs'
 import { api } from '@/lib/api'
 import { useCurrentUser } from '@/lib/auth'
 import { formatDateTime } from '@/lib/format'
+import { ScrollRegion } from '@/components/common/scroll-region'
 import { cn } from '@/lib/utils'
 import { EmptyState } from './settings/resource-list'
 
@@ -123,7 +124,11 @@ function ActivityTab() {
           </Select>
         </div>
         {activity.isPending && <Skeleton className="h-40 w-full" />}
-        {activity.error && <p className="text-destructive text-sm">{activity.error.message}</p>}
+        {activity.error && (
+          <p role="alert" className="text-destructive text-sm">
+            {activity.error.message}
+          </p>
+        )}
         {activity.data && items.length === 0 && (
           <EmptyState icon={<History />} title="Aucune activité">
             Les déploiements, pushs et actions sur les conteneurs apparaîtront ici.
@@ -246,12 +251,16 @@ function AuditTab() {
         </div>
 
         {audit.isPending && <Skeleton className="h-40 w-full" />}
-        {audit.error && <p className="text-destructive text-sm">{audit.error.message}</p>}
+        {audit.error && (
+          <p role="alert" className="text-destructive text-sm">
+            {audit.error.message}
+          </p>
+        )}
         {audit.data && entries.length === 0 && (
           <p className="text-muted-foreground text-sm">Aucune entrée pour ces filtres.</p>
         )}
         {entries.length > 0 && (
-          <div className="overflow-x-auto">
+          <ScrollRegion label="Journal d’audit">
             <table className="w-full text-sm">
               <thead className="text-muted-foreground text-left text-xs">
                 <tr className="border-b">
@@ -277,7 +286,7 @@ function AuditTab() {
                           <summary className="text-muted-foreground cursor-pointer text-xs">
                             Détails
                           </summary>
-                          <pre className="bg-muted mt-1 max-w-md overflow-x-auto rounded p-2 text-xs">
+                          <pre className="bg-muted mt-1 max-w-md overflow-x-auto rounded-md p-2 text-xs">
                             {JSON.stringify(entry.details, null, 2)}
                           </pre>
                         </details>
@@ -302,7 +311,7 @@ function AuditTab() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         )}
         {audit.hasNextPage && (
           <Button

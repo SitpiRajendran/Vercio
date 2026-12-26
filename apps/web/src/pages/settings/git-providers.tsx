@@ -80,7 +80,11 @@ export function GitProvidersTab() {
       </div>
 
       {providers.isPending && <Skeleton className="h-36 w-full" />}
-      {providers.error && <p className="text-destructive text-sm">{providers.error.message}</p>}
+      {providers.error && (
+        <p role="alert" className="text-destructive text-sm">
+          {providers.error.message}
+        </p>
+      )}
       {providers.data?.length === 0 && (
         <EmptyState icon={<GitBranch />} title="Aucun fournisseur Git">
           Ajoutez votre GitLab ou votre GitHub pour créer des projets à partir de vos dépôts.
@@ -332,9 +336,15 @@ function GitProviderDialog({
           )}
 
           {test.data && <ConnectionResult check={test.data} />}
-          {test.error && <p className="text-destructive text-sm">{test.error.message}</p>}
+          {test.error && (
+            <p role="alert" className="text-destructive text-sm">
+              {test.error.message}
+            </p>
+          )}
           {save.error && !(save.error instanceof ApiError && save.error.field) && (
-            <p className="text-destructive text-sm">{save.error.message}</p>
+            <p role="alert" className="text-destructive text-sm">
+              {save.error.message}
+            </p>
           )}
 
           <DialogFooter className="gap-2">

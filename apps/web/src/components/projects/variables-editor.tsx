@@ -72,7 +72,9 @@ export function VariablesEditor({
       queryKey={queryKey}
     />
   ) : variables.error ? (
-    <p className="text-destructive text-sm">{variables.error.message}</p>
+    <p role="alert" className="text-destructive text-sm">
+      {variables.error.message}
+    </p>
   ) : (
     <Skeleton className="h-32 w-full" />
   )

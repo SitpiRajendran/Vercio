@@ -192,11 +192,11 @@ function LogStream({
           </Select>
         )}
         <div className="relative min-w-40 flex-1">
-          <Search className="text-muted-foreground absolute top-2.5 left-2.5 size-4" />
+          <Search className="text-muted-foreground absolute top-3 left-3.5 size-4" />
           <Input
             aria-label="Rechercher dans les logs"
             placeholder="Rechercher…"
-            className="pl-8"
+            className="pl-10"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -241,15 +241,17 @@ function LogStream({
       <div
         ref={container}
         role="log"
+        tabIndex={0}
         aria-label="Logs des conteneurs"
+        aria-live="off"
         onScroll={(event) => {
           const el = event.currentTarget
           setFollow(el.scrollHeight - el.scrollTop - el.clientHeight < 40)
         }}
-        className="min-h-48 flex-1 overflow-auto rounded-lg border bg-zinc-950 p-3 font-mono text-xs leading-relaxed text-zinc-200"
+        className="min-h-48 flex-1 overflow-auto bg-console text-console-foreground rounded-lg border p-4 font-mono text-xs leading-relaxed"
       >
         {filtered.length === 0 && (
-          <p className="text-zinc-500">
+          <p className="text-console-muted">
             {state === 'connecting'
               ? 'Connexion…'
               : search || errorsOnly
@@ -262,7 +264,7 @@ function LogStream({
         {filtered.map((line) => (
           <div key={line.id} className="flex gap-3 whitespace-pre-wrap">
             {timestamps && (
-              <span className="shrink-0 text-zinc-500 select-none">
+              <span className="shrink-0 text-console-muted select-none">
                 {line.at ? new Date(line.at).toLocaleTimeString('fr-FR') : '--:--:--'}
               </span>
             )}

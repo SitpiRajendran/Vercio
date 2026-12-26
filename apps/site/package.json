@@ -1,0 +1,23 @@
+{
+  "name": "@vercio/site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "build": "node src/build.ts",
+    "serve": "node src/build.ts && node src/serve.ts",
+    "docs:stamp": "node src/stamp.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@fontsource-variable/funnel-display": "^5.3.1",
+    "@fontsource-variable/funnel-sans": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@types/node": "^24.19.2",
+    "github-slugger": "^2.0.0",
+    "marked": "^18.4.4",
+    "vitest": "^4.1.11"
+  }
+}

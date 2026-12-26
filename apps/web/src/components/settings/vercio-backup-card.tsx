@@ -406,7 +406,7 @@ function BackupLine({
         <KeyRound className="text-muted-foreground size-3.5" aria-label="Chiffrée" />
       )}
       {ok && backup.status !== 'running' && (
-        <Button size="sm" variant="outline" className="h-7" onClick={() => setRestoring(true)}>
+        <Button size="sm" variant="outline" className="h-8" onClick={() => setRestoring(true)}>
           <RotateCcw />
           Restaurer
         </Button>
@@ -415,7 +415,7 @@ function BackupLine({
         <RestoreDialog backup={backup} onClose={() => setRestoring(false)} onStarted={onRestore} />
       )}
       {ok && (
-        <Button size="sm" variant="ghost" className="h-7" asChild>
+        <Button size="sm" variant="ghost" className="h-8" asChild>
           <a href={api.vercioBackup.downloadUrl(backup.id)}>
             <Download />
             Télécharger
@@ -494,7 +494,11 @@ function RestoreDialog({
             onChange={(e) => setConfirm(e.target.value)}
           />
         </div>
-        {restore.error && <p className="text-destructive text-sm">{restore.error.message}</p>}
+        {restore.error && (
+          <p role="alert" className="text-destructive text-sm">
+            {restore.error.message}
+          </p>
+        )}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             Annuler
@@ -557,7 +561,7 @@ function RestoreProgress({
       </CardHeader>
       {lines.length > 0 && (
         <CardContent>
-          <pre className="bg-muted/40 max-h-56 overflow-auto rounded-md border p-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap">
+          <pre className="bg-muted/40 max-h-56 overflow-auto rounded-md border p-2 font-mono text-xs leading-relaxed whitespace-pre-wrap">
             {lines.map((line) => line.replace(/^\S+ /, '')).join('\n')}
           </pre>
         </CardContent>

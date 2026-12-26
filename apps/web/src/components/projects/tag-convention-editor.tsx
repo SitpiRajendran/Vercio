@@ -211,7 +211,11 @@ export function TagConventionEditor({
 
       {canEdit && (
         <div className="flex items-center justify-end gap-3">
-          {error && <p className="text-destructive text-xs">{error}</p>}
+          {error && (
+            <p role="alert" className="text-destructive text-xs">
+              {error}
+            </p>
+          )}
           <Button
             size="sm"
             onClick={() => save.mutate()}

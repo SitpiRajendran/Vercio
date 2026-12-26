@@ -227,7 +227,7 @@ function AddDevice({ onDone }: { onDone: () => void }) {
           <p className="text-muted-foreground text-center text-xs">
             Ou saisissez cette clé manuellement :
           </p>
-          <code className="bg-muted block rounded px-2 py-1 text-center font-mono text-xs break-all select-all">
+          <code className="bg-muted block rounded-md px-2 py-1 text-center font-mono text-xs break-all select-all">
             {setup.data.secret.match(/.{1,4}/g)?.join(' ')}
           </code>
         </div>

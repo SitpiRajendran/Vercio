@@ -194,10 +194,10 @@ function TerminalView({
     if (!element) return
     const terminal = new Terminal({
       cursorBlink: true,
-      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+      fontFamily: "'Geist Mono Variable', ui-monospace, monospace",
       fontSize: 13,
       scrollback: 5000,
-      theme: { background: '#09090b', foreground: '#e4e4e7', cursor: '#e4e4e7' },
+      theme: { background: '#07151b', foreground: '#dbe5e9', cursor: '#19c5f0' },
     })
     const addon = new FitAddon()
     terminal.loadAddon(addon)
@@ -274,7 +274,7 @@ function TerminalView({
   }, [visible])
 
   return (
-    <div className="min-h-0 flex-1 overflow-hidden rounded-md bg-[#09090b] p-2">
+    <div className="min-h-0 flex-1 overflow-hidden rounded-lg bg-ink p-3">
       <div ref={container} className="h-full w-full" />
     </div>
   )

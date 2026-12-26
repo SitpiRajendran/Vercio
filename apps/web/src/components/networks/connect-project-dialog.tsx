@@ -351,7 +351,7 @@ export function ConnectProjectDialog({
                         onChange={(event) => setVariable(event.target.value)}
                       />
                       <span className="text-muted-foreground">=</span>
-                      <code className="bg-muted min-w-0 flex-1 truncate rounded px-2 py-1 text-xs">
+                      <code className="bg-muted min-w-0 flex-1 truncate rounded-md px-2 py-1 text-xs">
                         {preview}
                       </code>
                     </div>
@@ -385,7 +385,11 @@ export function ConnectProjectDialog({
             </>
           )}
 
-          {error && <p className="text-destructive text-sm">{error.message}</p>}
+          {error && (
+            <p role="alert" className="text-destructive text-sm">
+              {error.message}
+            </p>
+          )}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>
               Annuler

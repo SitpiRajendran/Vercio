@@ -125,7 +125,11 @@ function ChannelsSection() {
       </div>
 
       {channels.isPending && <Skeleton className="h-36 w-full" />}
-      {channels.error && <p className="text-destructive text-sm">{channels.error.message}</p>}
+      {channels.error && (
+        <p role="alert" className="text-destructive text-sm">
+          {channels.error.message}
+        </p>
+      )}
       {channels.data?.length === 0 && (
         <EmptyState icon={<Bell />} title="Aucun canal">
           Ajoutez un canal pour être prévenu des déploiements en échec, des conteneurs en panne et
@@ -272,7 +276,11 @@ function ChannelCard({
           </span>
         </div>
         {test.data && <ConnectionResult check={test.data} />}
-        {test.error && <p className="text-destructive text-sm">{test.error.message}</p>}
+        {test.error && (
+          <p role="alert" className="text-destructive text-sm">
+            {test.error.message}
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
@@ -601,7 +609,9 @@ function ChannelDialog({
           <fieldset className="space-y-3">
             <legend className="text-sm font-medium">Évènements</legend>
             {fieldError('groups') && (
-              <p className="text-destructive text-xs">{fieldError('groups')}</p>
+              <p role="alert" className="text-destructive text-xs">
+                {fieldError('groups')}
+              </p>
             )}
             <div className="grid gap-3 sm:grid-cols-2">
               {GROUP_SECTIONS.map(({ section, groups: keys }) => (
@@ -693,9 +703,15 @@ function ChannelDialog({
           />
 
           {test.data && <ConnectionResult check={test.data} />}
-          {test.error && <p className="text-destructive text-sm">{test.error.message}</p>}
+          {test.error && (
+            <p role="alert" className="text-destructive text-sm">
+              {test.error.message}
+            </p>
+          )}
           {save.error && !(save.error instanceof ApiError && save.error.field) && (
-            <p className="text-destructive text-sm">{save.error.message}</p>
+            <p role="alert" className="text-destructive text-sm">
+              {save.error.message}
+            </p>
           )}
 
           <DialogFooter className="gap-2">
@@ -831,7 +847,11 @@ function SmtpSection() {
       </CardHeader>
       <CardContent>
         {smtp.isPending && <Skeleton className="h-48 w-full" />}
-        {smtp.error && <p className="text-destructive text-sm">{smtp.error.message}</p>}
+        {smtp.error && (
+          <p role="alert" className="text-destructive text-sm">
+            {smtp.error.message}
+          </p>
+        )}
         {smtp.data && (
           // Remis à zéro après un enregistrement, pas quand seul le résultat du dernier test change.
           <SmtpForm key={JSON.stringify({ ...smtp.data, lastCheck: null })} settings={smtp.data} />
@@ -1030,10 +1050,14 @@ function SmtpForm({ settings }: { settings: SmtpSettingsView }) {
 
       {test.data && <ConnectionResult check={test.data} />}
       {test.error && !testFieldError && (
-        <p className="text-destructive text-sm">{test.error.message}</p>
+        <p role="alert" className="text-destructive text-sm">
+          {test.error.message}
+        </p>
       )}
       {save.error && !(save.error instanceof ApiError && save.error.field) && (
-        <p className="text-destructive text-sm">{save.error.message}</p>
+        <p role="alert" className="text-destructive text-sm">
+          {save.error.message}
+        </p>
       )}
 
       <div className="flex flex-wrap items-end gap-2">

@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { formatBytes } from '@/lib/format'
 import { Sparkline } from './sparkline'
+import { ScrollRegion } from '@/components/common/scroll-region'
 
 const percent = (value: number) =>
   `${value.toLocaleString('fr-FR', { maximumFractionDigits: value < 10 ? 1 : 0 })} %`
@@ -49,14 +50,18 @@ export function ResourcesCard({ projectId, envId }: { projectId: string; envId: 
       </CardHeader>
       <CardContent>
         {stats.isPending && <Skeleton className="h-24 w-full" />}
-        {stats.error && <p className="text-destructive text-sm">{stats.error.message}</p>}
+        {stats.error && (
+          <p role="alert" className="text-destructive text-sm">
+            {stats.error.message}
+          </p>
+        )}
         {stats.data?.length === 0 && (
           <p className="text-muted-foreground py-4 text-center text-sm">
             Aucun conteneur en marche.
           </p>
         )}
         {!!stats.data?.length && (
-          <div className="overflow-x-auto">
+          <ScrollRegion label="Ressources par service">
             <table className="w-full text-sm">
               <thead className="text-muted-foreground text-left text-xs">
                 <tr className="border-b">
@@ -74,7 +79,7 @@ export function ResourcesCard({ projectId, envId }: { projectId: string; envId: 
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         )}
       </CardContent>
     </Card>

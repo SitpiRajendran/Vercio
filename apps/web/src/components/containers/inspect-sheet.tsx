@@ -12,6 +12,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
+import { ScrollRegion } from '@/components/common/scroll-region'
 
 /** `docker inspect` lisible : variables (secrets masqués), montages, réseaux, healthcheck. */
 export function InspectSheet({
@@ -42,7 +43,11 @@ export function InspectSheet({
         </SheetHeader>
         <div className="space-y-6 px-4 pb-6">
           {details.isPending && <Skeleton className="h-64 w-full" />}
-          {details.error && <p className="text-destructive text-sm">{details.error.message}</p>}
+          {details.error && (
+            <p role="alert" className="text-destructive text-sm">
+              {details.error.message}
+            </p>
+          )}
           {details.data && <Details view={details.data} />}
         </div>
       </SheetContent>
@@ -133,7 +138,7 @@ function Details({ view }: { view: ContainerInspectView }) {
 
       <Section title={`Variables (${view.env.length})`}>
         {view.env.length ? (
-          <div className="overflow-x-auto rounded-md border">
+          <ScrollRegion label="Variables du conteneur" className="rounded-md border">
             <table className="w-full text-xs">
               <tbody className="divide-y">
                 {view.env.map((item) => (
@@ -155,7 +160,7 @@ function Details({ view }: { view: ContainerInspectView }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         ) : (
           <Empty>Aucune variable.</Empty>
         )}

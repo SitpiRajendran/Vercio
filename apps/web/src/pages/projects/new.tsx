@@ -305,7 +305,7 @@ export function NewProjectPage() {
               key={label}
               aria-current={index === step ? 'step' : undefined}
               className={cn(
-                'flex items-center gap-2 rounded-full border px-3 py-1 text-sm',
+                'flex items-center gap-2 rounded-lg border px-3 py-1 text-sm',
                 index === step && 'bg-primary text-primary-foreground border-primary',
                 index < step && 'text-muted-foreground',
               )}
@@ -842,12 +842,12 @@ function KindCard({
       onClick={onSelect}
       aria-pressed={selected}
       className={cn(
-        'hover:border-foreground/30 rounded-xl border p-5 text-left transition-colors',
-        selected && 'border-brand ring-brand ring-1',
+        'bg-card hover:border-brand rounded-2xl border-2 border-transparent p-5 text-left transition-colors',
+        selected && 'border-brand bg-accent',
       )}
     >
       <span className="text-muted-foreground [&_svg]:size-6">{icon}</span>
-      <p className="mt-3 font-medium">{title}</p>
+      <p className="font-display mt-3 text-lg font-semibold">{title}</p>
       <p className="text-muted-foreground mt-1 text-sm">{description}</p>
     </button>
   )

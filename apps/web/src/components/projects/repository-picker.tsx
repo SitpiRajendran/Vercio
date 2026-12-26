@@ -67,11 +67,11 @@ export function RepositoryPicker({
           </SelectContent>
         </Select>
         <div className="relative">
-          <Search className="text-muted-foreground absolute top-2.5 left-2.5 size-4" />
+          <Search className="text-muted-foreground absolute top-3 left-3.5 size-4" />
           <Input
             aria-label="Rechercher un dépôt"
             placeholder="Rechercher un dépôt…"
-            className="pl-8"
+            className="pl-10"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -85,7 +85,9 @@ export function RepositoryPicker({
           </div>
         )}
         {repositories.error && (
-          <p className="text-destructive p-3 text-sm">{repositories.error.message}</p>
+          <p role="alert" className="text-destructive p-3 text-sm">
+            {repositories.error.message}
+          </p>
         )}
         {repositories.data?.length === 0 && (
           <p className="text-muted-foreground p-3 text-sm">Aucun dépôt trouvé.</p>

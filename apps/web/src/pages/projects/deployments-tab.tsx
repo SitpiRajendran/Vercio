@@ -30,6 +30,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { formatDateTime, formatRelative } from '@/lib/format'
+import { ScrollRegion } from '@/components/common/scroll-region'
 
 export function DeploymentsTab({
   project,
@@ -59,7 +60,11 @@ export function DeploymentsTab({
   return (
     <div className="space-y-4">
       {history.isPending && <Skeleton className="h-40 w-full" />}
-      {history.error && <p className="text-destructive text-sm">{history.error.message}</p>}
+      {history.error && (
+        <p role="alert" className="text-destructive text-sm">
+          {history.error.message}
+        </p>
+      )}
       {history.data?.length === 0 && (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed py-12 text-center">
           <History className="text-muted-foreground size-8" />
@@ -129,9 +134,9 @@ function DeploymentTable({
     <div className="overflow-hidden rounded-lg border">
       <div className="border-b p-2">
         <div className="relative max-w-sm">
-          <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+          <Search className="text-muted-foreground absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
           <Input
-            className="pl-8"
+            className="pl-10"
             placeholder="Chercher un commit, un message, une personne…"
             value={query}
             onChange={(event) => {
@@ -141,7 +146,7 @@ function DeploymentTable({
           />
         </div>
       </div>
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Historique des déploiements">
         <table className="w-full text-sm">
           <thead className="text-muted-foreground border-b text-left text-xs">
             <tr>
@@ -151,7 +156,9 @@ function DeploymentTable({
               <th className="px-3 py-2 font-medium">Déclencheur</th>
               <th className="px-3 py-2 font-medium">Lancé</th>
               <th className="px-3 py-2 font-medium">Durée</th>
-              <th className="px-3 py-2" />
+              <th className="px-3 py-2">
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -173,7 +180,7 @@ function DeploymentTable({
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 text-xs">
         <div className="flex items-center gap-2">
           <span>
@@ -187,7 +194,7 @@ function DeploymentTable({
               setPage(0)
             }}
           >
-            <SelectTrigger size="sm" className="h-7 w-auto gap-1 text-xs" aria-label="Par page">
+            <SelectTrigger size="sm" className="w-auto gap-1 text-xs" aria-label="Par page">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

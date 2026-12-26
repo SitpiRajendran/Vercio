@@ -56,7 +56,11 @@ export function RegistriesTab() {
       </div>
 
       {registries.isPending && <Skeleton className="h-36 w-full" />}
-      {registries.error && <p className="text-destructive text-sm">{registries.error.message}</p>}
+      {registries.error && (
+        <p role="alert" className="text-destructive text-sm">
+          {registries.error.message}
+        </p>
+      )}
       {registries.data?.length === 0 && (
         <EmptyState icon={<Container />} title="Aucun registry">
           Rien à faire si vos images sont sur GitLab ou GitHub : leur registry s’ajoute avec la
@@ -324,9 +328,15 @@ function RegistryDialog({
           )}
 
           {test.data && <ConnectionResult check={test.data} />}
-          {test.error && <p className="text-destructive text-sm">{test.error.message}</p>}
+          {test.error && (
+            <p role="alert" className="text-destructive text-sm">
+              {test.error.message}
+            </p>
+          )}
           {save.error && !(save.error instanceof ApiError && save.error.field) && (
-            <p className="text-destructive text-sm">{save.error.message}</p>
+            <p role="alert" className="text-destructive text-sm">
+              {save.error.message}
+            </p>
           )}
 
           <DialogFooter className="gap-2">

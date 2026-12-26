@@ -3,5 +3,7 @@
 .git
 .github
 docs
+apps/site
+wrangler.jsonc
 *.md
 **/.env

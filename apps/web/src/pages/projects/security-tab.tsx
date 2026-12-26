@@ -101,7 +101,12 @@ export function SecurityTab({
   const [accepting, setAccepting] = useState<Target | null>(null)
 
   if (query.isPending) return <Skeleton className="h-64 w-full" />
-  if (query.error) return <p className="text-destructive text-sm">{query.error.message}</p>
+  if (query.error)
+    return (
+      <p role="alert" className="text-destructive text-sm">
+        {query.error.message}
+      </p>
+    )
   const data = query.data
 
   return (
@@ -143,7 +148,7 @@ export function SecurityTab({
       )}
 
       {data.images.length === 0 ? (
-        <p className="text-muted-foreground rounded-lg border border-dashed py-6 text-center text-sm">
+        <p className="text-muted-foreground rounded-lg border border-dashed px-4 py-6 text-center text-sm">
           Aucun conteneur déployé dans cet environnement.
         </p>
       ) : (
@@ -182,7 +187,11 @@ function ScannerLine({ scanner }: { scanner: ScannerStatus }) {
         · analyse après chaque déploiement et chaque jour
         {scanner.queued > 0 && ` · ${scanner.queued} en cours`}
       </p>
-      {scanner.error && <p className="text-destructive">{scanner.error}</p>}
+      {scanner.error && (
+        <p role="alert" className="text-destructive">
+          {scanner.error}
+        </p>
+      )}
     </div>
   )
 }

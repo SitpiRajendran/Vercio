@@ -101,7 +101,12 @@ export function BackupsTab({
   })
 
   if (page.isPending) return <Skeleton className="h-48 w-full" />
-  if (page.error) return <p className="text-destructive text-sm">{page.error.message}</p>
+  if (page.error)
+    return (
+      <p role="alert" className="text-destructive text-sm">
+        {page.error.message}
+      </p>
+    )
   const data = page.data
   const running = data.backups.some((item) => item.status === 'running')
 
@@ -128,7 +133,7 @@ export function BackupsTab({
           )}
         </div>
         {data.backups.length === 0 ? (
-          <p className="text-muted-foreground rounded-lg border border-dashed py-8 text-center text-sm">
+          <p className="text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm">
             {data.plan
               ? 'Aucune sauvegarde pour l’instant.'
               : 'Sauvegarde non configurée pour cet environnement.'}
@@ -292,7 +297,11 @@ function PlanForm({
               <legend className="mb-2 text-sm font-medium">
                 À sauvegarder ({included.length}/{page.candidates.length})
               </legend>
-              {page.dockerError && <p className="text-destructive text-xs">{page.dockerError}</p>}
+              {page.dockerError && (
+                <p role="alert" className="text-destructive text-xs">
+                  {page.dockerError}
+                </p>
+              )}
               {page.candidates.length === 0 && !page.dockerError && (
                 <p className="text-muted-foreground text-xs">
                   Aucun volume ni base détecté : l’environnement est-il démarré ? Les dossiers de
@@ -504,7 +513,7 @@ function BackupRow({
               <Button
                 size="sm"
                 variant="outline"
-                className="h-7"
+                className="h-8"
                 onClick={() => setRestoring(true)}
                 disabled={restore?.status === 'running'}
               >
@@ -529,7 +538,9 @@ function BackupRow({
         )}
       </div>
       {backup.error && backup.status !== 'running' && (
-        <p className="text-destructive px-3 pb-2 pl-8 text-xs">{backup.error}</p>
+        <p role="alert" className="text-destructive px-3 pb-2 pl-8 text-xs">
+          {backup.error}
+        </p>
       )}
       {restore && (
         <p
@@ -583,7 +594,7 @@ function BackupRow({
               )}
             </>
           )}
-          <p className="text-muted-foreground font-mono text-[11px] break-all">{backup.location}</p>
+          <p className="text-muted-foreground font-mono text-xs break-all">{backup.location}</p>
         </div>
       )}
       {restoring && (
@@ -626,7 +637,7 @@ function Journal({ title, lines }: { title: string; lines: string[] }) {
   return (
     <div className="space-y-1">
       <p className="text-xs font-medium">{title}</p>
-      <pre className="bg-background max-h-56 overflow-auto rounded-md border p-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap">
+      <pre className="bg-background max-h-56 overflow-auto rounded-md border p-2 font-mono text-xs leading-relaxed whitespace-pre-wrap">
         {lines
           .map((line) => {
             const [at, ...rest] = line.split(' ')
@@ -711,7 +722,11 @@ function RestoreDialog({
             onChange={(e) => setConfirm(e.target.value)}
           />
         </div>
-        {restore.error && <p className="text-destructive text-sm">{restore.error.message}</p>}
+        {restore.error && (
+          <p role="alert" className="text-destructive text-sm">
+            {restore.error.message}
+          </p>
+        )}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             Annuler

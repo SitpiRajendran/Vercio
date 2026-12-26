@@ -36,7 +36,11 @@ export function ImportPicker({
     )
   }
   if (projects.error) {
-    return <p className="text-destructive text-sm">{projects.error.message}</p>
+    return (
+      <p role="alert" className="text-destructive text-sm">
+        {projects.error.message}
+      </p>
+    )
   }
   if (projects.data.length === 0) {
     return (

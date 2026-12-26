@@ -55,7 +55,7 @@ export function ImageSnoozeMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          'hover:text-foreground inline-flex items-center gap-0.5 rounded-sm underline-offset-4 hover:underline disabled:opacity-50',
+          'hover:text-foreground inline-flex min-h-6 items-center gap-0.5 text-left rounded-sm underline-offset-4 hover:underline disabled:opacity-50',
           className,
         )}
         disabled={snooze.isPending}

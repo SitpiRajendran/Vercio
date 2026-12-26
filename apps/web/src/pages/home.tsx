@@ -59,11 +59,11 @@ export function HomePage() {
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             {projects.length > 3 && (
               <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
-                <Search className="text-muted-foreground absolute top-2.5 left-2.5 size-4" />
+                <Search className="text-muted-foreground absolute top-3 left-3.5 size-4" />
                 <Input
                   aria-label="Filtrer les projets"
                   placeholder="Filtrer…"
-                  className="pl-8"
+                  className="pl-10"
                   value={filter}
                   onChange={(event) => setFilter(event.target.value)}
                 />
@@ -93,7 +93,11 @@ export function HomePage() {
           )}
           {overview.data && projects.length > 0 && <Problems projects={projects} />}
           {overview.isPending && <Skeleton className="h-64 w-full" />}
-          {overview.error && <p className="text-destructive text-sm">{overview.error.message}</p>}
+          {overview.error && (
+            <p role="alert" className="text-destructive text-sm">
+              {overview.error.message}
+            </p>
+          )}
           {overview.data && projects.length === 0 && (
             <EmptyProjects canCreate={workbench.isAdmin} />
           )}
@@ -106,10 +110,10 @@ export function HomePage() {
             <p className="text-muted-foreground text-sm">Aucun projet ne correspond.</p>
           )}
         </div>
-        <aside className="min-w-0 space-y-6">
+        <div className="min-w-0 space-y-8">
           <RecentActivity />
           <HostSummary />
-        </aside>
+        </div>
       </div>
     </>
   )
@@ -145,12 +149,12 @@ function Problems({ projects }: { projects: OverviewProject[] }) {
   const watchSection = watch.length > 0 && (
     <section
       aria-label="À surveiller"
-      className="border-warning/40 bg-warning/5 space-y-2 rounded-xl border p-3"
+      className="border-warning/40 bg-warning/5 space-y-3 rounded-2xl border p-4 md:p-5"
     >
-      <p className="flex items-center gap-2 text-sm font-medium">
+      <h2 className="flex items-center gap-2 text-lg font-semibold">
         <Gauge className="text-warning size-4" />
         Consommation à surveiller
-      </p>
+      </h2>
       <ul className="space-y-1.5">
         {watch.map(({ project, env, alert }) => (
           <li
@@ -167,7 +171,7 @@ function Problems({ projects }: { projects: OverviewProject[] }) {
             <Button
               variant="outline"
               size="sm"
-              className="ml-auto h-7"
+              className="ml-auto h-8"
               onClick={() => workbench.openLogs(envTarget(project, env), alert.service)}
             >
               <ScrollText />
@@ -192,19 +196,19 @@ function Problems({ projects }: { projects: OverviewProject[] }) {
     <>
       <section
         aria-label="À traiter"
-        className="border-destructive/40 bg-destructive/5 space-y-2 rounded-xl border p-3"
+        className="border-destructive/40 bg-destructive/5 space-y-3 rounded-2xl border p-4 md:p-5"
       >
-        <p className="flex items-center gap-2 text-sm font-medium">
+        <h2 className="flex items-center gap-2 text-lg font-semibold">
           <AlertTriangle className="text-destructive size-4" />
           {problems.length} service{problems.length > 1 ? 's' : ''} en erreur
-        </p>
+        </h2>
         <ul className="space-y-1.5">
           {problems.map((problem) => (
             <li key={problem.key} className="flex flex-wrap items-center gap-2 text-sm">
               <ProjectAvatar project={problem.project} size="sm" />
               <span className="font-medium">{problem.label}</span>
               <span className="text-muted-foreground text-xs">{problem.where}</span>
-              <Button variant="outline" size="sm" className="ml-auto h-7" onClick={problem.onLogs}>
+              <Button variant="outline" size="sm" className="ml-auto h-8" onClick={problem.onLogs}>
                 <ScrollText />
                 Voir les logs
               </Button>
@@ -226,7 +230,7 @@ function RecentActivity() {
   return (
     <section className="space-y-2">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold">Activité récente</h2>
+        <h2 className="text-lg font-semibold">Activité récente</h2>
         <Button variant="ghost" size="sm" asChild>
           <Link to="/evenements">Tout voir</Link>
         </Button>
@@ -259,7 +263,7 @@ function HostSummary() {
   return (
     <section className="space-y-1.5 text-sm">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold">Hôte</h2>
+        <h2 className="text-lg font-semibold">Hôte</h2>
         <Button variant="ghost" size="sm" asChild>
           <Link to="/conteneurs">Détails</Link>
         </Button>

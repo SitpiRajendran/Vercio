@@ -70,8 +70,10 @@ export function CodeBlock({ code, label }: { code: string; label?: string }) {
   return (
     <div className="relative">
       <pre
-        aria-label={label}
-        className="overflow-x-auto rounded-lg border bg-zinc-950 p-3 pr-12 font-mono text-xs leading-relaxed text-zinc-200"
+        tabIndex={0}
+        role="region"
+        aria-label={label ?? 'Code'}
+        className="overflow-x-auto bg-console text-console-foreground rounded-lg border p-4 pr-12 font-mono text-xs leading-relaxed"
       >
         {code}
       </pre>
@@ -80,7 +82,7 @@ export function CodeBlock({ code, label }: { code: string; label?: string }) {
         variant="ghost"
         size="icon"
         aria-label="Copier le code"
-        className="absolute top-1.5 right-1.5 text-zinc-400 hover:text-zinc-100"
+        className="absolute top-1.5 right-1.5 text-console-muted hover:bg-console-foreground/15 hover:text-console-foreground"
         onClick={() => copyText(code)}
       >
         <Copy />

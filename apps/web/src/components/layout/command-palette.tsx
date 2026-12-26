@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import {
   History,
@@ -15,7 +15,8 @@ import {
 import { ProjectAvatar } from '@/components/projects/project-avatar'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useWorkbench, type EnvTarget } from '@/components/workbench/workbench'
-import { containerStatus, TONE_DOT, useOverview } from '@/lib/overview'
+import { containerStatus, useOverview } from '@/lib/overview'
+import { StatusDot } from '@/components/common/status-dot'
 import { cn } from '@/lib/utils'
 
 const OPEN_EVENT = 'vercio:command-palette'
@@ -50,7 +51,7 @@ export function CommandPalette() {
   const navigate = useNavigate()
   const overview = useOverview()
   const workbench = useWorkbench()
-  const list = useRef<HTMLUListElement>(null)
+  const list = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -151,7 +152,7 @@ export function CommandPalette() {
         }
         for (const container of env.containers) {
           const status = containerStatus(container)
-          const dot = <span className={cn('size-2 rounded-full', TONE_DOT[status.tone])} />
+          const dot = <StatusDot tone={status.tone} />
           containerCommands.push({
             id: `logs-${container.id}`,
             group: 'Conteneurs',
@@ -232,16 +233,18 @@ export function CommandPalette() {
         <DialogDescription className="sr-only">
           Projets, logs, terminaux et pages. Flèches pour choisir, Entrée pour ouvrir.
         </DialogDescription>
-        <div className="flex items-center gap-2 border-b px-3">
+        <div className="flex items-center gap-2 border-b px-5">
           <Search className="text-muted-foreground size-4" />
           <input
             autoFocus
             role="combobox"
             aria-expanded
+            aria-label="Rechercher"
+            aria-autocomplete="list"
             aria-controls="command-results"
             aria-activedescendant={results[selected] ? `command-${selected}` : undefined}
             placeholder="Projet, service, « logs backend », « terminal »…"
-            className="h-11 w-full bg-transparent text-sm outline-none"
+            className="h-14 w-full bg-transparent text-base outline-none"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
@@ -261,25 +264,29 @@ export function CommandPalette() {
             }}
           />
         </div>
-        <ul
+        <div
           ref={list}
           id="command-results"
           role="listbox"
           aria-label="Résultats"
-          className="max-h-[min(60vh,26rem)] overflow-y-auto p-1"
+          className="max-h-[min(60vh,26rem)] overflow-y-auto p-2"
         >
           {results.length === 0 && (
-            <li className="text-muted-foreground px-3 py-6 text-center text-sm">Aucun résultat.</li>
+            <p role="presentation" className="text-muted-foreground px-3 py-6 text-center text-sm">
+              Aucun résultat.
+            </p>
           )}
           {results.map((command, index) => (
-            <li key={command.id}>
+            <Fragment key={command.id}>
               {(index === 0 || results[index - 1]!.group !== command.group) && (
-                <p className="text-muted-foreground px-2 pt-2 pb-1 text-xs font-medium">
+                <p
+                  role="presentation"
+                  className="text-muted-foreground px-3 pt-3 pb-1 text-xs font-semibold"
+                >
                   {command.group}
                 </p>
               )}
-              <button
-                type="button"
+              <div
                 id={`command-${index}`}
                 data-index={index}
                 role="option"
@@ -287,7 +294,7 @@ export function CommandPalette() {
                 onMouseMove={() => setSelected(index)}
                 onClick={() => run(command)}
                 className={cn(
-                  'flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-sm',
+                  'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm',
                   index === selected && 'bg-accent text-accent-foreground',
                 )}
               >
@@ -300,10 +307,15 @@ export function CommandPalette() {
                     {command.hint}
                   </span>
                 )}
-              </button>
-            </li>
+              </div>
+            </Fragment>
           ))}
-        </ul>
+        </div>
+        <p role="status" className="sr-only">
+          {results.length === 0
+            ? 'Aucun résultat'
+            : `${results.length} résultat${results.length > 1 ? 's' : ''}`}
+        </p>
       </DialogContent>
     </Dialog>
   )

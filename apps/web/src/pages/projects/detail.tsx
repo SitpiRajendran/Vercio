@@ -23,7 +23,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsTrigger } from '@/components/ui/tabs'
 import { useWorkbench } from '@/components/workbench/workbench'
 import { api } from '@/lib/api'
-import { environmentStatus, TONE_DOT, TONE_TEXT, useOverview } from '@/lib/overview'
+import { environmentStatus, TONE_TEXT, useOverview } from '@/lib/overview'
+import { StatusDot } from '@/components/common/status-dot'
 import { cn } from '@/lib/utils'
 import { BackupsTab } from './backups-tab'
 import { DeploymentsTab } from './deployments-tab'
@@ -84,7 +85,9 @@ export function ProjectDetailPage() {
     return (
       <>
         <PageHeader title="Projet" />
-        <p className="text-destructive p-6 text-sm">{project.error.message}</p>
+        <p role="alert" className="text-destructive p-6 text-sm">
+          {project.error.message}
+        </p>
       </>
     )
   }
@@ -180,17 +183,18 @@ function EnvironmentPage({
   return (
     <>
       <PageHeader
+        documentTitle={project.name}
         leading={
           onEditAppearance ? (
             <button
               type="button"
               onClick={onEditAppearance}
-              className="group relative shrink-0 rounded-xl"
+              className="group relative shrink-0 rounded-[10px]"
               aria-label="Changer l’icône ou l’image du projet"
               title="Changer l’icône ou l’image"
             >
               <ProjectAvatar project={project} size="lg" />
-              <span className="bg-background absolute -right-1 -bottom-1 rounded-full border p-0.5 opacity-70 group-hover:opacity-100">
+              <span className="bg-background absolute -right-1 -bottom-1 rounded-md border p-1 group-hover:bg-accent">
                 <Pencil className="size-3" />
               </span>
             </button>
@@ -214,7 +218,7 @@ function EnvironmentPage({
           <span className="flex flex-wrap items-center gap-x-2 text-xs">
             {status && (
               <span className={cn('flex items-center gap-1.5 font-medium', TONE_TEXT[status.tone])}>
-                <span className={cn('size-2 rounded-full', TONE_DOT[status.tone])} aria-hidden />
+                <StatusDot tone={status.tone} />
                 {status.label}
               </span>
             )}

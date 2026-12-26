@@ -149,19 +149,25 @@ export function DatabaseTab({
                 </SelectContent>
               </Select>
               {databases.error && (
-                <p className="text-destructive text-xs">{databases.error.message}</p>
+                <p role="alert" className="text-destructive text-xs">
+                  {databases.error.message}
+                </p>
               )}
               <div className="relative">
-                <Search className="text-muted-foreground absolute top-2.5 left-2.5 size-4" />
+                <Search className="text-muted-foreground absolute top-3 left-3.5 size-4" />
                 <Input
-                  className="h-9 pl-8"
+                  className="pl-10"
                   placeholder="Filtrer les tables"
                   value={filter}
                   onChange={(event) => setFilter(event.target.value)}
                 />
               </div>
               {tables.isPending && <Skeleton className="h-40 w-full" />}
-              {tables.error && <p className="text-destructive text-xs">{tables.error.message}</p>}
+              {tables.error && (
+                <p role="alert" className="text-destructive text-xs">
+                  {tables.error.message}
+                </p>
+              )}
               {tables.data && !tables.data.length && (
                 <p className="text-muted-foreground text-xs">Aucune table dans « {db} ».</p>
               )}
@@ -298,9 +304,9 @@ function TableView({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1 sm:max-w-sm">
-          <Search className="text-muted-foreground absolute top-2.5 left-2.5 size-4" />
+          <Search className="text-muted-foreground absolute top-3 left-3.5 size-4" />
           <Input
-            className="h-9 pl-8"
+            className="pl-10"
             placeholder={`Chercher dans ${table.name}`}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -409,7 +415,7 @@ function SqlConsole({
         <Button size="sm" disabled={run.isPending || !sql.trim()} onClick={() => run.mutate()}>
           {run.isPending ? <Loader2 className="animate-spin" /> : <Play />}
           Exécuter
-          <kbd className="text-primary-foreground/70 ml-1 text-[10px]">Ctrl ↵</kbd>
+          <kbd className="text-primary-foreground ml-1 text-xs">Ctrl ↵</kbd>
         </Button>
         <label className={cn('flex items-center gap-2 text-sm', write && 'text-warning')}>
           <Checkbox checked={write} onCheckedChange={(checked) => setWrite(checked === true)} />

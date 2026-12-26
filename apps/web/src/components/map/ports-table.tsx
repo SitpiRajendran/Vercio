@@ -2,6 +2,7 @@ import { Globe, Lock, TriangleAlert } from 'lucide-react'
 import { PortChip } from '@/components/containers/container-list'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
 import type { MapPort } from '@/lib/topology'
+import { ScrollRegion } from '@/components/common/scroll-region'
 
 /** Ports publiés sur l'hôte : qui écoute où, et qui peut y accéder. */
 export function PortsTable({
@@ -15,12 +16,12 @@ export function PortsTable({
   return (
     <div className="space-y-3">
       {ports.length === 0 ? (
-        <p className="text-muted-foreground rounded-lg border border-dashed py-8 text-center text-sm">
+        <p className="text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm">
           Aucun port ouvert sur l’hôte : les conteneurs ne sont joignables que par les autres
           conteneurs de leurs réseaux.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <ScrollRegion label="Ports ouverts" className="rounded-lg border">
           <table className="w-full text-sm">
             <thead className="text-muted-foreground text-left text-xs">
               <tr className="border-b">
@@ -69,7 +70,7 @@ export function PortsTable({
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       )}
       {hasPublic && (
         <p className="text-muted-foreground flex gap-2 text-xs">

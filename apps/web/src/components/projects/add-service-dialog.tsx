@@ -367,7 +367,11 @@ export function AddServiceDialog({
               Déployer {environment.name} maintenant
             </label>
 
-            {error && <p className="text-destructive text-sm">{error.message}</p>}
+            {error && (
+              <p role="alert" className="text-destructive text-sm">
+                {error.message}
+              </p>
+            )}
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setPreset(null)}>
                 Retour

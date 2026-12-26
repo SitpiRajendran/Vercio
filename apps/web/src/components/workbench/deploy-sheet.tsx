@@ -153,7 +153,11 @@ function Confirm({
           </p>
         )}
       </div>
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      {error && (
+        <p role="alert" className="text-destructive text-sm">
+          {error}
+        </p>
+      )}
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onCancel}>
           Annuler
@@ -173,7 +177,12 @@ function Progress({ target, deploymentId }: { target: EnvTarget; deploymentId: s
     queryFn: () => api.deployments.get(deploymentId),
   })
   if (detail.isPending) return <Skeleton className="h-64 w-full" />
-  if (detail.error) return <p className="text-destructive text-sm">{detail.error.message}</p>
+  if (detail.error)
+    return (
+      <p role="alert" className="text-destructive text-sm">
+        {detail.error.message}
+      </p>
+    )
   return <Stream key={detail.data.id} target={target} detail={detail.data} />
 }
 

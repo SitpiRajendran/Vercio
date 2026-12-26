@@ -17,24 +17,30 @@ export function StickyTabsList({ className, ...props }: ComponentProps<typeof Ta
     const root = document.documentElement
     const update = () => root.style.setProperty(HEIGHT_VAR, `${element.offsetHeight}px`)
     update()
-    // Les onglets passent sur deux lignes sur téléphone : hauteur suivie.
     const observer = new ResizeObserver(update)
     observer.observe(element)
+    const list = element.firstElementChild
+    const centerActive = () => {
+      const active = element.querySelector<HTMLElement>('[data-state=active]')
+      if (active) {
+        element.scrollLeft = active.offsetLeft - (element.clientWidth - active.offsetWidth) / 2
+      }
+    }
+    const listObserver = new ResizeObserver(centerActive)
+    if (list) listObserver.observe(list)
     return () => {
       observer.disconnect()
+      listObserver.disconnect()
       root.style.removeProperty(HEIGHT_VAR)
     }
   }, [])
   return (
     <div
       ref={ref}
-      className="bg-background sticky top-0 z-20 -mx-4 border-b px-4 py-2 md:-mx-6 md:px-6"
+      className="bg-background sticky top-0 z-20 -mx-4 -mt-4 overflow-x-auto border-b px-4 py-2.5 md:-mx-6 md:-mt-6 md:overflow-visible md:px-6"
     >
       <TabsList
-        className={cn(
-          'flex-wrap justify-start group-data-[orientation=horizontal]/tabs:h-auto',
-          className,
-        )}
+        className={cn('w-max justify-start md:w-auto md:flex-wrap', className)}
         {...props}
       />
     </div>

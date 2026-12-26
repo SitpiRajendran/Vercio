@@ -187,7 +187,11 @@ export function AppearanceDialog({
               Affichée en bouton « Ouvrir le site » sur l’accueil et la page du projet.
             </p>
           </div>
-          {error && <p className="text-destructive text-sm">{error}</p>}
+          {error && (
+            <p role="alert" className="text-destructive text-sm">
+              {error}
+            </p>
+          )}
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>

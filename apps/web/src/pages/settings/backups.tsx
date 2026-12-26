@@ -82,7 +82,9 @@ export function BackupsSettingsTab() {
       </div>
       {destinations.isPending && <Skeleton className="h-36 w-full" />}
       {destinations.error && (
-        <p className="text-destructive text-sm">{destinations.error.message}</p>
+        <p role="alert" className="text-destructive text-sm">
+          {destinations.error.message}
+        </p>
       )}
       {destinations.data?.length === 0 && (
         <EmptyState icon={<HardDrive />} title="Aucune destination">
@@ -463,9 +465,15 @@ function DestinationDialog({
           </div>
 
           {test.data && <ConnectionResult check={test.data} />}
-          {test.error && <p className="text-destructive text-sm">{test.error.message}</p>}
+          {test.error && (
+            <p role="alert" className="text-destructive text-sm">
+              {test.error.message}
+            </p>
+          )}
           {save.error && !(save.error instanceof ApiError && save.error.field) && (
-            <p className="text-destructive text-sm">{save.error.message}</p>
+            <p role="alert" className="text-destructive text-sm">
+              {save.error.message}
+            </p>
           )}
           <DialogFooter className="gap-2">
             <Button

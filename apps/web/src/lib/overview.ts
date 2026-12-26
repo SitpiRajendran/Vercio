@@ -123,14 +123,6 @@ export function environmentStatus(env: OverviewEnvironment): { tone: Tone; label
   return { tone: 'ok', label: `${running} en marche` }
 }
 
-export const TONE_DOT: Record<Tone, string> = {
-  ok: 'bg-success',
-  warning: 'bg-warning',
-  error: 'bg-destructive',
-  stopped: 'bg-muted-foreground/40',
-  busy: 'bg-chart animate-pulse',
-}
-
 export const TONE_TEXT: Record<Tone, string> = {
   ok: 'text-success',
   warning: 'text-warning',

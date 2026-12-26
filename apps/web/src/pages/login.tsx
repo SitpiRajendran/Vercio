@@ -25,9 +25,14 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp'
 import { Label } from '@/components/ui/label'
+import { Field } from '@/pages/settings/form-fields'
 import { Separator } from '@/components/ui/separator'
+import rails from '@/assets/rails.svg'
 import { api, ApiError } from '@/lib/api'
 import { meQueryKey } from '@/lib/auth'
+
+const PASSWORD_HINT = `${PASSWORD_MIN_LENGTH} caractères minimum. Une phrase de plusieurs mots est idéale.`
+const PASSWORD_MISMATCH = 'Les deux mots de passe sont différents.'
 
 type Step = 'credentials' | 'totp' | 'totp_setup' | 'password_change'
 
@@ -45,16 +50,29 @@ export function LoginPage() {
   // passe propose le code TOTP du bon compte.
   const [username, setUsername] = useState('')
 
+  useEffect(() => {
+    document.title = 'Connexion · Vercio'
+  }, [])
+
   const ssoError = erreur && erreur in SSO_ERRORS ? SSO_ERRORS[erreur as SsoError] : null
   const config = authConfig.data
 
   return (
-    <main className="flex min-h-svh items-center justify-center p-4">
-      <div className="w-full max-w-sm space-y-6">
-        <div className="flex items-center justify-center">
-          <VercioWordmark className="h-10 w-auto" />
-        </div>
-
+    <main className="grid min-h-svh grid-rows-[auto_1fr] lg:grid-cols-[1.1fr_1fr] lg:grid-rows-1">
+      <div className="bg-lagoon text-ink relative flex flex-col justify-between gap-10 overflow-hidden p-6 [--logo-accent:#ffffff] [--logo-ink:var(--ink)] lg:p-12">
+        <img
+          src={rails}
+          alt=""
+          className="absolute top-0 -right-40 h-full max-w-none lg:-right-36 lg:h-3/5"
+        />
+        <VercioWordmark className="relative h-9 w-auto self-start lg:h-12" />
+        <p className="font-display relative hidden text-7xl leading-[0.95] font-semibold tracking-tight lg:block xl:text-8xl">
+          Poussez.
+          <br />
+          C’est en ligne.
+        </p>
+      </div>
+      <div className="flex w-full max-w-md flex-col justify-center justify-self-center p-4 py-8 sm:p-8">
         {step === 'credentials' && config?.setupRequired && (
           <FirstRun
             onNext={(name) => {
@@ -67,7 +85,7 @@ export function LoginPage() {
         {step === 'credentials' && !config?.setupRequired && (
           <Card>
             <CardHeader>
-              <CardTitle>Connexion</CardTitle>
+              <CardTitle as="h1">Connexion</CardTitle>
               <CardDescription>Gérez vos projets Docker et leurs déploiements.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -342,7 +360,7 @@ function TotpVerify({ username, onCancel, onPasswordChange }: TotpStepProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle as="h1" className="flex items-center gap-2">
           <ShieldCheck className="size-5" />
           Double authentification
         </CardTitle>
@@ -405,7 +423,7 @@ function RecoveryLogin({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle as="h1" className="flex items-center gap-2">
           <LifeBuoy className="size-5" />
           Code de secours
         </CardTitle>
@@ -464,7 +482,7 @@ function RecoveryCodesStep({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle as="h1" className="flex items-center gap-2">
           <LifeBuoy className="size-5" />
           Vos codes de secours
         </CardTitle>
@@ -533,7 +551,7 @@ function TotpSetup({ username, onCancel, onPasswordChange }: TotpStepProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle as="h1" className="flex items-center gap-2">
           <ShieldCheck className="size-5" />
           Activer la double authentification
         </CardTitle>
@@ -554,7 +572,7 @@ function TotpSetup({ username, onCancel, onPasswordChange }: TotpStepProps) {
             />
             <div className="space-y-1 text-center">
               <p className="text-muted-foreground text-xs">Ou saisissez cette clé manuellement :</p>
-              <code className="bg-muted block rounded px-2 py-1 font-mono text-xs break-all select-all">
+              <code className="bg-muted block rounded-md px-2 py-1 font-mono text-xs break-all select-all">
                 {setup.data.secret.match(/.{1,4}/g)?.join(' ')}
               </code>
             </div>
@@ -610,7 +628,7 @@ function FirstRun({ onNext }: { onNext: (username: string) => void }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Bienvenue dans Vercio</CardTitle>
+        <CardTitle as="h1">Bienvenue dans Vercio</CardTitle>
         <CardDescription>
           Créez le compte administrateur. Vous configurerez ensuite la double authentification avec
           une application sur votre téléphone.
@@ -618,7 +636,17 @@ function FirstRun({ onNext }: { onNext: (username: string) => void }) {
       </CardHeader>
       <form onSubmit={onSubmit}>
         <CardContent className="space-y-4">
-          <Field id="setup-code" label="Code d’installation" error={fieldError('setupCode')}>
+          <Field
+            id="setup-code"
+            label="Code d’installation"
+            error={fieldError('setupCode')}
+            hint={
+              <>
+                Affiché à la fin de l’installation (<code>VERCIO_SETUP_CODE</code> du fichier .env),
+                ou dans le journal du serveur.
+              </>
+            }
+          >
             <Input
               id="setup-code"
               autoComplete="off"
@@ -626,12 +654,7 @@ function FirstRun({ onNext }: { onNext: (username: string) => void }) {
               className="font-mono"
               value={setupCode}
               onChange={(event) => setSetupCode(event.target.value)}
-              aria-invalid={Boolean(fieldError('setupCode'))}
             />
-            <p className="text-muted-foreground text-xs">
-              Affiché à la fin de l’installation (<code>VERCIO_SETUP_CODE</code> du fichier .env),
-              ou dans le journal du serveur.
-            </p>
           </Field>
           <Separator />
           <Field id="setup-username" label="Identifiant" error={fieldError('username')}>
@@ -641,7 +664,6 @@ function FirstRun({ onNext }: { onNext: (username: string) => void }) {
               value={username}
               onChange={(event) => setUsername(event.target.value.toLowerCase())}
               placeholder="prenom.nom"
-              aria-invalid={Boolean(fieldError('username'))}
             />
           </Field>
           <Field id="setup-email" label="Email" error={fieldError('email')}>
@@ -651,34 +673,34 @@ function FirstRun({ onNext }: { onNext: (username: string) => void }) {
               autoComplete="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              aria-invalid={Boolean(fieldError('email'))}
             />
           </Field>
-          <Field id="setup-password" label="Mot de passe" error={fieldError('password')}>
+          <Field
+            id="setup-password"
+            label="Mot de passe"
+            hint={PASSWORD_HINT}
+            error={fieldError('password') ?? (tooShort ? PASSWORD_HINT : null)}
+          >
             <Input
               id="setup-password"
               type="password"
               autoComplete="new-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              aria-invalid={tooShort}
             />
-            <p className={tooShort ? 'text-destructive text-xs' : 'text-muted-foreground text-xs'}>
-              {PASSWORD_MIN_LENGTH} caractères minimum. Une phrase de plusieurs mots est idéale.
-            </p>
           </Field>
-          <Field id="setup-confirmation" label="Confirmation du mot de passe">
+          <Field
+            id="setup-confirmation"
+            label="Confirmation du mot de passe"
+            error={mismatch ? PASSWORD_MISMATCH : null}
+          >
             <Input
               id="setup-confirmation"
               type="password"
               autoComplete="new-password"
               value={confirmation}
               onChange={(event) => setConfirmation(event.target.value)}
-              aria-invalid={mismatch}
             />
-            {mismatch && (
-              <p className="text-destructive text-xs">Les deux mots de passe sont différents.</p>
-            )}
           </Field>
           {otherError && <ErrorAlert>{otherError}</ErrorAlert>}
         </CardContent>
@@ -704,26 +726,6 @@ function FirstRun({ onNext }: { onNext: (username: string) => void }) {
   )
 }
 
-function Field({
-  id,
-  label,
-  error,
-  children,
-}: {
-  id: string
-  label: string
-  error?: string | null
-  children: ReactNode
-}) {
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-      {error && <p className="text-destructive text-xs">{error}</p>}
-    </div>
-  )
-}
-
 /** Mot de passe temporaire (création du compte, réinitialisation) à remplacer avant d'entrer. */
 function InitialPassword({ onCancel }: { onCancel: () => void }) {
   const enterApp = useEnterApp()
@@ -741,7 +743,7 @@ function InitialPassword({ onCancel }: { onCancel: () => void }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle as="h1" className="flex items-center gap-2">
           <KeyRound className="size-5" />
           Choisissez votre mot de passe
         </CardTitle>
@@ -751,8 +753,12 @@ function InitialPassword({ onCancel }: { onCancel: () => void }) {
       </CardHeader>
       <form onSubmit={onSubmit}>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="new-password">Nouveau mot de passe</Label>
+          <Field
+            id="new-password"
+            label="Nouveau mot de passe"
+            hint={PASSWORD_HINT}
+            error={tooShort ? PASSWORD_HINT : null}
+          >
             <Input
               id="new-password"
               type="password"
@@ -760,26 +766,21 @@ function InitialPassword({ onCancel }: { onCancel: () => void }) {
               autoFocus
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              aria-invalid={tooShort}
             />
-            <p className={tooShort ? 'text-destructive text-xs' : 'text-muted-foreground text-xs'}>
-              {PASSWORD_MIN_LENGTH} caractères minimum. Une phrase de plusieurs mots est idéale.
-            </p>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="confirm-password">Confirmation</Label>
+          </Field>
+          <Field
+            id="confirm-password"
+            label="Confirmation"
+            error={mismatch ? PASSWORD_MISMATCH : null}
+          >
             <Input
               id="confirm-password"
               type="password"
               autoComplete="new-password"
               value={confirmation}
               onChange={(event) => setConfirmation(event.target.value)}
-              aria-invalid={mismatch}
             />
-            {mismatch && (
-              <p className="text-destructive text-xs">Les deux mots de passe sont différents.</p>
-            )}
-          </div>
+          </Field>
           {change.error && <ErrorAlert>{change.error.message}</ErrorAlert>}
         </CardContent>
         <CardFooter className="mt-6 flex-col gap-2">

@@ -66,7 +66,11 @@ export function WebhooksSettingsTab() {
         </CardHeader>
         <CardContent className="space-y-3">
           {settings.isPending && <Skeleton className="h-24 w-full" />}
-          {settings.error && <p className="text-destructive text-sm">{settings.error.message}</p>}
+          {settings.error && (
+            <p role="alert" className="text-destructive text-sm">
+              {settings.error.message}
+            </p>
+          )}
           {settings.data && (
             <IpAllowlistEditor
               key={settings.dataUpdatedAt}
