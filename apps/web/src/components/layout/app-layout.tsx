@@ -31,7 +31,7 @@ export function AppLayout({ user, children }: { user: SessionUser; children: Rea
           event.preventDefault()
           main.current?.focus()
         }}
-        className="bg-foreground text-background fixed top-3 left-3 z-50 -translate-y-20 rounded-full px-5 py-2.5 text-sm font-semibold focus:translate-y-0"
+        className="bg-foreground text-background fixed top-3 left-3 z-50 -translate-y-20 rounded-lg px-4 py-2.5 text-sm font-semibold focus:translate-y-0"
       >
         Aller au contenu
       </a>

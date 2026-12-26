@@ -13,7 +13,7 @@
   --logo-accent: var(--lagoon);
   --logo-ink: var(--ink);
   --brand: #006e8c;
-  --radius: 1rem;
+  --radius: 0.5rem;
   --background: #ffffff;
   --foreground: #0a1216;
   --card: #f1f5f6;
@@ -88,11 +88,11 @@
   --text-xs--line-height: 1.45;
   --text-sm: 0.9375rem;
   --text-sm--line-height: 1.45;
-  --radius-sm: calc(var(--radius) - 8px);
-  --radius-md: calc(var(--radius) - 4px);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 8px);
-  --radius-2xl: calc(var(--radius) + 12px);
+  --radius-xl: calc(var(--radius) + 2px);
+  --radius-2xl: calc(var(--radius) + 4px);
   --color-lagoon: var(--lagoon);
   --color-ink: var(--ink);
   --color-background: var(--background);

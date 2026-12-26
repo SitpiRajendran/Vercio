@@ -83,7 +83,7 @@ export function AppSidebar({ user }: { user: SessionUser }) {
               activeOptions={{ exact: true }}
               onClick={closeOnMobile}
               aria-label="Vercio, accueil"
-              className="flex h-14 items-center rounded-full px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+              className="flex h-14 items-center rounded-lg px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
             >
               <VercioWordmark className="h-9 w-auto group-data-[collapsible=icon]:hidden" />
               <VercioLogo className="hidden size-7 group-data-[collapsible=icon]:block" />
@@ -160,15 +160,17 @@ export function AppSidebar({ user }: { user: SessionUser }) {
                         params={{ slug: project.slug }}
                         onClick={closeOnMobile}
                       >
-                        <ProjectAvatar
-                          project={project}
-                          size="sm"
-                          className="-ml-0.5 group-data-[collapsible=icon]:-ml-1"
-                        />
+                        <span className="bg-sidebar -ml-0.5 rounded-[5px] group-data-[collapsible=icon]:-ml-1">
+                          <ProjectAvatar project={project} size="sm" />
+                        </span>
                         <span className="truncate group-data-[collapsible=icon]:hidden">
                           {project.name}
                         </span>
-                        <StatusDot tone={tone} labelled className="ml-auto" />
+                        <StatusDot
+                          tone={tone}
+                          labelled
+                          className="in-data-[active=true]:bg-sidebar in-data-[active=true]:ring-sidebar ml-auto rounded-full in-data-[active=true]:ring-3"
+                        />
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

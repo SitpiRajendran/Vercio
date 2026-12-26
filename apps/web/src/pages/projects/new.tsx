@@ -305,7 +305,7 @@ export function NewProjectPage() {
               key={label}
               aria-current={index === step ? 'step' : undefined}
               className={cn(
-                'flex items-center gap-2 rounded-full border px-3 py-1 text-sm',
+                'flex items-center gap-2 rounded-lg border px-3 py-1 text-sm',
                 index === step && 'bg-primary text-primary-foreground border-primary',
                 index < step && 'text-muted-foreground',
               )}

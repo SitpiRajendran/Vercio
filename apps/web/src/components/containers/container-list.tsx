@@ -226,7 +226,7 @@ export function PortChip({ port }: { port: PublishedPort }) {
   const local = port.ip === '127.0.0.1' || port.ip === '::1'
   const label = `${port.ip && !local ? `${port.ip}:` : ''}${port.hostPort}${port.protocol === 'tcp' ? '' : `/${port.protocol}`}`
   const className =
-    'inline-flex min-h-6 items-center gap-1 rounded-full border px-2.5 font-mono text-xs'
+    'inline-flex min-h-6 items-center gap-1 rounded-md border px-2 font-mono text-xs'
   if (local) {
     return (
       <span
@@ -269,7 +269,7 @@ export function AlertChip({ alert }: { alert: ResourceAlert }) {
   return (
     <span
       className={cn(
-        'inline-flex min-h-6 items-center gap-1 rounded-full border px-2.5 text-xs',
+        'inline-flex min-h-6 items-center gap-1 rounded-md border px-2 text-xs',
         alert.active ? 'border-destructive/40 text-destructive' : 'border-warning/40 text-warning',
       )}
       title={`${alert.episodes} épisode${alert.episodes > 1 ? 's' : ''} de saturation sur 24 h, pic à ${alert.peak} %${alert.metric === 'cpu' ? ' d’un cœur' : ' de la limite'}${alert.active ? ' ; en cours' : ''}`}

@@ -90,7 +90,7 @@ export function EnvironmentPills({
     <div
       role="radiogroup"
       aria-label="Environnement"
-      className="bg-muted inline-flex rounded-full p-1"
+      className="bg-muted inline-flex rounded-lg p-1"
     >
       {environments.map((env) => {
         const tone = environmentStatus(env).tone
@@ -102,7 +102,7 @@ export function EnvironmentPills({
             aria-checked={env.id === value}
             onClick={() => onChange(env.id)}
             className={cn(
-              'flex min-h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium',
+              'flex min-h-6 items-center gap-1.5 rounded-md px-2 text-xs font-medium',
               env.id === value ? 'bg-background' : 'text-muted-foreground',
             )}
           >

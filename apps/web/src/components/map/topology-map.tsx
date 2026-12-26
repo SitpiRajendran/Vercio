@@ -296,7 +296,7 @@ export function TopologyMap({
                           onClick={() => setSelected(selected === id ? null : id)}
                           aria-pressed={selected === id}
                           className={cn(
-                            'bg-background hover:bg-accent flex min-h-9 w-full items-center gap-2 rounded-full border px-3 py-1.5 text-left text-sm transition-opacity',
+                            'bg-background hover:bg-accent flex min-h-9 w-full items-center gap-2 rounded-lg border px-3 py-1.5 text-left text-sm transition-opacity',
                             selected === id && 'border-brand ring-brand ring-1',
                             focus && focus !== id && !reachable.has(id) && 'opacity-40',
                             focus && reachable.has(id) && 'border-chart',

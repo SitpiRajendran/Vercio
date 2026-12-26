@@ -184,7 +184,7 @@ function SectionNav() {
                   ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
               }}
               className={cn(
-                'block w-full rounded-full px-3.5 py-1.5 text-left whitespace-nowrap',
+                'block w-full rounded-lg px-3 py-1.5 text-left whitespace-nowrap',
                 active === section.id
                   ? 'bg-accent text-foreground font-medium'
                   : 'text-muted-foreground hover:text-foreground',

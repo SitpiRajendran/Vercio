@@ -189,12 +189,12 @@ function EnvironmentPage({
             <button
               type="button"
               onClick={onEditAppearance}
-              className="group relative shrink-0 rounded-[15px]"
+              className="group relative shrink-0 rounded-[10px]"
               aria-label="Changer l’icône ou l’image du projet"
               title="Changer l’icône ou l’image"
             >
               <ProjectAvatar project={project} size="lg" />
-              <span className="bg-background absolute -right-1 -bottom-1 rounded-full border p-1 group-hover:bg-accent">
+              <span className="bg-background absolute -right-1 -bottom-1 rounded-md border p-1 group-hover:bg-accent">
                 <Pencil className="size-3" />
               </span>
             </button>
