@@ -2,3 +2,5 @@ pnpm-lock.yaml
 dist/
 LICENSE
 apps/server/drizzle/
+.claude/skills/
+skills-lock.json

@@ -4,12 +4,16 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**', 'apps/server/drizzle/**'] },
+  { ignores: ['.claude/skills/**', '**/dist/**', '**/node_modules/**', 'apps/server/drizzle/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['apps/server/**/*.ts', 'packages/**/*.ts'],
+    files: ['apps/server/**/*.ts', 'apps/site/**/*.ts', 'packages/**/*.ts'],
     languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['apps/site/assets/**/*.js'],
+    languageOptions: { globals: globals.browser },
   },
   {
     files: ['apps/web/**/*.{ts,tsx}'],

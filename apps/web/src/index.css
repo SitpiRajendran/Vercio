@@ -4,10 +4,9 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Logo (règles du designer, .github/brand) : variante claire. Le bleu-pétrole sert aussi
-     d'accent (boutons principaux, focus, graphiques) ; fonds et textes restent neutres. */
-  --logo-accent: #056a7f;
-  --logo-ink: #1a1e24;
+  --logo-accent: #19c5f0;
+  --logo-ink: #07151b;
+  --brand: #006e8c;
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.141 0.005 285.823);
@@ -15,8 +14,8 @@
   --card-foreground: oklch(0.141 0.005 285.823);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: #056a7f;
-  --primary-foreground: #ffffff;
+  --primary: #19c5f0;
+  --primary-foreground: #07151b;
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.967 0.001 286.375);
@@ -26,31 +25,32 @@
   --destructive: oklch(0.577 0.245 27.325);
   --success: oklch(0.6 0.15 150);
   --warning: oklch(0.75 0.16 75);
-  --chart: #056a7f;
+  --chart: #0084a8;
   --border: oklch(0.92 0.004 286.32);
   --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.6 0.08 215);
+  --ring: #0084a8;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.141 0.005 285.823);
-  --sidebar-primary: #056a7f;
-  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-primary: #19c5f0;
+  --sidebar-primary-foreground: #07151b;
   --sidebar-accent: oklch(0.967 0.001 286.375);
   --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
   --sidebar-border: oklch(0.92 0.004 286.32);
-  --sidebar-ring: oklch(0.6 0.08 215);
+  --sidebar-ring: #0084a8;
 }
 
 .dark {
-  --logo-accent: #3fb0c8;
-  --logo-ink: #f1eee6;
+  --logo-accent: #19c5f0;
+  --logo-ink: #ffffff;
+  --brand: #4fd4f7;
   --background: oklch(0.141 0.005 285.823);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.21 0.006 285.885);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.21 0.006 285.885);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: #056a7f;
-  --primary-foreground: #f1eee6;
+  --primary: #19c5f0;
+  --primary-foreground: #07151b;
   --secondary: oklch(0.274 0.006 286.033);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.274 0.006 286.033);
@@ -60,18 +60,18 @@
   --destructive: oklch(0.704 0.191 22.216);
   --success: oklch(0.72 0.15 150);
   --warning: oklch(0.8 0.15 80);
-  --chart: #3fb0c8;
+  --chart: #19c5f0;
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.62 0.09 215);
+  --ring: #19c5f0;
   --sidebar: oklch(0.21 0.006 285.885);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: #056a7f;
-  --sidebar-primary-foreground: #f1eee6;
+  --sidebar-primary: #19c5f0;
+  --sidebar-primary-foreground: #07151b;
   --sidebar-accent: oklch(0.274 0.006 286.033);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.62 0.09 215);
+  --sidebar-ring: #19c5f0;
 }
 
 @theme inline {
@@ -87,7 +87,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   /* Texte et contours d'accent (liens, sélection) : lisibles sur les deux fonds. */
-  --color-brand: var(--logo-accent);
+  --color-brand: var(--brand);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
