@@ -63,7 +63,7 @@ const simulator = (t: Record<string, string>) => `<div class="sim" id="sim">
 <div class="sim-controls"><button type="button" class="btn" data-push>${t.push}</button><button type="button" class="switch" role="switch" aria-checked="false" data-bug>${t.bug}<span class="track"></span></button></div>
 <ol class="steps">${[t.s1, t.s2, t.s3, t.s4].map((name) => `<li class="done"><span class="gauge"><span></span></span><span class="step-name">${name}</span></li>`).join('')}</ol>
 <div class="log" role="log" aria-label="Log"><div>${t.ready}</div></div>
-<div><h2 class="small-title">${t.hist}</h2><ul class="versions"><li><span class="swatch yellow"></span><span class="mono grow">feat: yellow mug</span><strong class="ok">${t.live}</strong></li></ul></div>
+<div class="history"><h2 class="small-title">${t.hist}</h2><ul class="versions"><li><span class="swatch yellow"></span><span class="mono grow">feat: yellow mug</span><strong class="ok">${t.live}</strong></li></ul></div>
 </div>
 <div class="shop yellow"><div class="shop-bar"><span class="dot"></span>boutique.example.com</div><div class="shop-body">${mug}<div class="shop-name">Mug Citron</div><div class="shop-price">18 €</div></div><div class="shop-wait" hidden>${t.wait}</div></div>
 </div>`

@@ -368,6 +368,6 @@ export function notFoundPage(lang: Lang): Page {
     title: t.notFoundTitle,
     description: t.notFoundText,
     noindex: true,
-    main: `<div class="wrap listing lost"><h1>${t.notFoundTitle}</h1><p class="lead">${t.notFoundText}</p><p><a class="btn" href="${pathOf('home', lang)}">${t.backHome}</a></p></div>`,
+    main: `<div class="wrap listing not-found"><h1>${t.notFoundTitle}</h1><p class="lead">${t.notFoundText}</p><p><a class="btn" href="${pathOf('home', lang)}">${t.backHome}</a></p></div>`,
   }
 }

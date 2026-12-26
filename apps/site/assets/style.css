@@ -364,6 +364,44 @@ pre {
   border-radius: 0 0 40px 40px;
   background: var(--lagoon);
 }
+.rail {
+  --travel: 80px;
+  --slide: 160px;
+  transform: translateX(calc(var(--rail-from, 0px) + var(--scroll, 0) * var(--travel)));
+}
+.rail circle {
+  transform: translateX(calc(var(--knob-from, 0px) + var(--scroll, 0) * var(--slide)));
+}
+.rail:nth-of-type(2) {
+  --travel: 170px;
+  --slide: -200px;
+}
+.rail:nth-of-type(3) {
+  --travel: 40px;
+  --slide: 110px;
+}
+.rail:nth-of-type(4) {
+  --travel: 150px;
+  --slide: -140px;
+}
+.rail:nth-of-type(5) {
+  --travel: 110px;
+  --slide: 180px;
+}
+.rail:nth-of-type(6) {
+  --travel: 60px;
+  --slide: 220px;
+}
+.foot .rails {
+  right: min(0px, 100vw - 1360px);
+}
+.foot .rail:nth-of-type(5) {
+  --rail-from: 560px;
+  --knob-from: -440px;
+}
+.hero .rail:nth-of-type(4) {
+  --rail-from: 200px;
+}
 .hero .rails {
   right: -100px;
   animation: rise 1.2s var(--glide);
@@ -379,7 +417,7 @@ pre {
 }
 .hero h1 {
   margin: 0;
-  font-size: clamp(52px, 10.4vw, 148px);
+  font-size: clamp(min(52px, 14vw), 10.4vw, 148px);
   line-height: 0.92;
   letter-spacing: -0.045em;
 }
@@ -709,7 +747,6 @@ pre {
   letter-spacing: -0.025em;
 }
 .tile p {
-  max-width: 44ch;
   margin: 10px 0 26px;
 }
 .tile-head {
@@ -882,7 +919,6 @@ input[type='range'] {
   color: var(--ink-faint);
 }
 .also {
-  max-width: 34ch;
   margin: clamp(44px, 6vw, 80px) 0 0;
   font: 500 clamp(23px, 2.7vw, 36px) / 1.25 var(--display);
   letter-spacing: -0.02em;
@@ -952,7 +988,6 @@ input[type='range'] {
   background: var(--night-2);
 }
 .step-panel p {
-  max-width: 48ch;
   margin: 0 0 20px;
   font-size: 19px;
 }
@@ -1729,10 +1764,10 @@ meter::-moz-meter-bar {
 .release-body code {
   font-size: 0.88em;
 }
-.lost {
+.not-found {
   min-height: 60vh;
 }
-.lost .btn {
+.not-found .btn {
   margin-top: 28px;
 }
 
@@ -1753,6 +1788,11 @@ meter::-moz-meter-bar {
   }
 }
 
+@media (max-width: 1180px) {
+  .hero .rails {
+    right: -420px;
+  }
+}
 @media (max-width: 960px) {
   .nav {
     display: none;
@@ -1795,9 +1835,25 @@ meter::-moz-meter-bar {
   }
 }
 @media (max-width: 720px) {
-  .rails,
+  .sim :is(.log, .history) {
+    display: none;
+  }
+  .sim-panel {
+    flex-basis: 100%;
+    gap: 16px;
+  }
+  .shop {
+    flex-basis: 100%;
+    min-height: 290px;
+  }
+  .mug {
+    width: min(50%, 200px);
+  }
+  .shop-body {
+    padding-bottom: 48px;
+  }
   .hero .rails {
-    right: -560px;
+    right: -640px;
   }
   .bar {
     padding-left: 16px;
@@ -1811,9 +1867,6 @@ meter::-moz-meter-bar {
   .steps .step-name {
     font-size: 13px;
     letter-spacing: -0.01em;
-  }
-  .shop {
-    min-height: 360px;
   }
   .port,
   .service {
@@ -1834,6 +1887,20 @@ meter::-moz-meter-bar {
     grid-row: 2;
     grid-column: 1 / -1;
     margin-bottom: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .bar {
+    padding-left: 12px;
+  }
+  .logo svg {
+    height: 26px;
+  }
+  .btn.small {
+    padding: 0 12px;
+  }
+  .drop > summary {
+    padding: 0 6px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
