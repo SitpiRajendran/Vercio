@@ -59,10 +59,37 @@ function closeMenusOnLeave() {
   })
 }
 
+function moveRailsOnScroll() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const allRails = $$('.rails')
+  let queued = false
+
+  const update = () => {
+    queued = false
+    for (const rails of allRails) {
+      const { top, bottom, height } = rails.parentElement.getBoundingClientRect()
+      if (bottom < 0 || top > innerHeight) continue
+      const travelled = rails.closest('.foot') ? innerHeight - top : -top
+      const progress = Math.min(Math.max(travelled / height, 0), 1)
+      rails.style.setProperty('--scroll', progress.toFixed(4))
+    }
+  }
+
+  const schedule = () => {
+    if (queued) return
+    queued = true
+    requestAnimationFrame(update)
+  }
+  addEventListener('scroll', schedule, { passive: true })
+  addEventListener('resize', schedule, { passive: true })
+  schedule()
+}
+
 if (!document.documentElement.dataset.ready) {
   document.documentElement.dataset.ready = 'true'
   addCopyButtons()
   closeMenusOnLeave()
+  moveRailsOnScroll()
   document.addEventListener('click', (event) => {
     const copy = event.target.closest('[data-copy]')
     if (copy) copyWithFeedback(copy, () => $('pre', copy.closest('.code')).textContent)
