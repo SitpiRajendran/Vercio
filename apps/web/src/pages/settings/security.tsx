@@ -28,7 +28,12 @@ export function SecuritySettingsTab() {
     onError: (error) => toast.error(error.message),
   })
   if (overview.isPending) return <Skeleton className="h-64 w-full" />
-  if (overview.error) return <p className="text-destructive text-sm">{overview.error.message}</p>
+  if (overview.error)
+    return (
+      <p role="alert" className="text-destructive text-sm">
+        {overview.error.message}
+      </p>
+    )
   const { scanner, environments } = overview.data
 
   return (
@@ -47,7 +52,11 @@ export function SecuritySettingsTab() {
               }. Compte : failles corrigeables du système et de l’application, hors risques acceptés.`
             : 'Analyse désactivée (VERCIO_VULN_SCAN=false).'}
         </CardDescription>
-        {scanner.error && <p className="text-destructive text-sm">{scanner.error}</p>}
+        {scanner.error && (
+          <p role="alert" className="text-destructive text-sm">
+            {scanner.error}
+          </p>
+        )}
       </CardHeader>
       <CardContent className="space-y-3">
         {scanner.enabled && (

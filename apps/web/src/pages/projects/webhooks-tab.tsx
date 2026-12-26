@@ -68,7 +68,11 @@ export function WebhooksTab({
   return (
     <div className="space-y-4">
       {config.isPending && <Skeleton className="h-60 w-full" />}
-      {config.error && <p className="text-destructive text-sm">{config.error.message}</p>}
+      {config.error && (
+        <p role="alert" className="text-destructive text-sm">
+          {config.error.message}
+        </p>
+      )}
       {config.data && (
         <>
           {!config.data.enabled && (

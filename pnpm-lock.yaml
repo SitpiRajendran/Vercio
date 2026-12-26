@@ -317,6 +317,15 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource-variable/funnel-display':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/funnel-sans':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/geist-mono':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@tanstack/react-query':
         specifier: ^5.104.2
         version: 5.104.2(react@19.3.0)

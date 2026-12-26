@@ -38,7 +38,12 @@ export function DeploymentPage() {
       </div>
     )
   }
-  if (detail.error) return <p className="text-destructive p-6 text-sm">{detail.error.message}</p>
+  if (detail.error)
+    return (
+      <p role="alert" className="text-destructive p-6 text-sm">
+        {detail.error.message}
+      </p>
+    )
   return (
     <DeploymentView
       key={detail.data.id}

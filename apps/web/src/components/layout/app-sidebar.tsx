@@ -41,14 +41,14 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { StatusDot } from '@/components/common/status-dot'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
-import { environmentStatus, TONE_DOT, useOverview, type Tone } from '@/lib/overview'
-import { cn } from '@/lib/utils'
+import { environmentStatus, useOverview, type Tone } from '@/lib/overview'
 import { openCommandPalette } from './command-palette'
 import { api } from '@/lib/api'
 import { ChangePasswordDialog } from './change-password-dialog'
 import { RecoveryNotice, TotpDevicesDialog } from './totp-devices-dialog'
-import { VercioLogo } from './vercio-logo'
+import { VercioLogo, VercioWordmark } from './vercio-logo'
 import { UPDATE_RUNNING, UpdateDialog, UpdateNotice, useUpdateStatus } from './vercio-update'
 import { meQueryKey } from '@/lib/auth'
 import { useTheme } from '@/lib/theme'
@@ -74,26 +74,25 @@ export function AppSidebar({ user }: { user: SessionUser }) {
   const updating = !!update.data?.run && UPDATE_RUNNING.includes(update.data.run.phase)
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" variant="inset">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild>
-              <Link to="/" onClick={closeOnMobile}>
-                <span className="flex size-8 shrink-0 items-center justify-center">
-                  <VercioLogo className="size-7" />
-                </span>
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="font-semibold">Vercio</span>
-                  <span className="text-muted-foreground truncate text-xs">Hôte local</span>
-                </div>
-              </Link>
-            </SidebarMenuButton>
+            <Link
+              to="/"
+              activeOptions={{ exact: true }}
+              onClick={closeOnMobile}
+              aria-label="Vercio, accueil"
+              className="flex h-14 items-center rounded-full px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+            >
+              <VercioWordmark className="h-9 w-auto group-data-[collapsible=icon]:hidden" />
+              <VercioLogo className="hidden size-7 group-data-[collapsible=icon]:block" />
+            </Link>
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip="Rechercher (Ctrl K)"
-              className="text-muted-foreground border"
+              className="bg-background text-muted-foreground"
               onClick={() => {
                 closeOnMobile()
                 openCommandPalette()
@@ -101,7 +100,7 @@ export function AppSidebar({ user }: { user: SessionUser }) {
             >
               <Search />
               <span>Rechercher…</span>
-              <kbd className="bg-muted ml-auto rounded px-1.5 font-mono text-[0.65rem]">Ctrl K</kbd>
+              <kbd className="bg-muted ml-auto rounded-md px-1.5 font-mono text-xs">Ctrl K</kbd>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -118,7 +117,11 @@ export function AppSidebar({ user }: { user: SessionUser }) {
                     tooltip={item.label}
                     isActive={item.to === '/' ? pathname === '/' : pathname.startsWith(item.to)}
                   >
-                    <Link to={item.to} onClick={closeOnMobile}>
+                    <Link
+                      to={item.to}
+                      activeOptions={{ exact: item.to === '/' }}
+                      onClick={closeOnMobile}
+                    >
                       <item.icon />
                       <span>{item.label}</span>
                     </Link>
@@ -157,12 +160,15 @@ export function AppSidebar({ user }: { user: SessionUser }) {
                         params={{ slug: project.slug }}
                         onClick={closeOnMobile}
                       >
-                        <ProjectAvatar project={project} size="sm" className="-ml-0.5" />
-                        <span className="truncate">{project.name}</span>
-                        <span
-                          className={cn('ml-auto size-2 shrink-0 rounded-full', TONE_DOT[tone])}
-                          aria-label={TONE_LABELS[tone]}
+                        <ProjectAvatar
+                          project={project}
+                          size="sm"
+                          className="-ml-0.5 group-data-[collapsible=icon]:-ml-1"
                         />
+                        <span className="truncate group-data-[collapsible=icon]:hidden">
+                          {project.name}
+                        </span>
+                        <StatusDot tone={tone} labelled className="ml-auto" />
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -212,14 +218,6 @@ export function AppSidebar({ user }: { user: SessionUser }) {
   )
 }
 
-const TONE_LABELS: Record<Tone, string> = {
-  ok: 'Tout fonctionne',
-  warning: 'À surveiller',
-  error: 'En erreur',
-  stopped: 'Arrêté',
-  busy: 'Déploiement en cours',
-}
-
 function UserMenu({ user, onAbout }: { user: SessionUser; onAbout: () => void }) {
   const { theme, toggleTheme } = useTheme()
   const queryClient = useQueryClient()
@@ -246,8 +244,8 @@ function UserMenu({ user, onAbout }: { user: SessionUser; onAbout: () => void })
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <SidebarMenuButton size="lg">
-            <Avatar className="size-8 rounded-lg">
-              <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
+            <Avatar className="size-8">
+              <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
             <div className="grid flex-1 text-left text-sm leading-tight">
               <span className="truncate font-medium">{user.displayName}</span>

@@ -34,7 +34,7 @@ export function MapTab({
         }
       />
       <section className="space-y-2">
-        <h2 className="text-base font-semibold">Ports ouverts</h2>
+        <h2 className="text-xl font-semibold">Ports ouverts</h2>
         <PortsTable ports={own} showProject={false} />
       </section>
     </div>

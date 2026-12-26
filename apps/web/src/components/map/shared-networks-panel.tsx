@@ -66,7 +66,11 @@ export function SharedNetworksPanel() {
           </Button>
         )}
         {networks.isPending && <Skeleton className="h-40 w-full" />}
-        {networks.error && <p className="text-destructive text-sm">{networks.error.message}</p>}
+        {networks.error && (
+          <p role="alert" className="text-destructive text-sm">
+            {networks.error.message}
+          </p>
+        )}
         {networks.data?.length === 0 && (
           <EmptyState icon={<Network />} title="Aucun réseau partagé">
             Exemple : le projet « PostgreSQL » expose son service <code>db</code> sous le nom{' '}
@@ -393,7 +397,11 @@ export function NetworkDialog({
               onChange={(event) => setDescription(event.target.value)}
             />
           </div>
-          {error && <p className="text-destructive text-sm">{error.message}</p>}
+          {error && (
+            <p role="alert" className="text-destructive text-sm">
+              {error.message}
+            </p>
+          )}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>
               Annuler
@@ -443,7 +451,11 @@ function ServiceField({
           ))}
         </SelectContent>
       </Select>
-      {compose.error && <p className="text-destructive text-xs">{compose.error.message}</p>}
+      {compose.error && (
+        <p role="alert" className="text-destructive text-xs">
+          {compose.error.message}
+        </p>
+      )}
     </div>
   )
 }

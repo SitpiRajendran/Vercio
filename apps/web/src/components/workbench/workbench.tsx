@@ -185,7 +185,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
                     type="button"
                     onClick={() => closeTab(tab.key)}
                     aria-label={`Fermer le terminal ${tab.container.service}`}
-                    className="text-muted-foreground hover:text-foreground rounded p-0.5"
+                    className="text-muted-foreground hover:text-foreground rounded-md p-0.5"
                   >
                     <X className="size-3.5" />
                   </button>

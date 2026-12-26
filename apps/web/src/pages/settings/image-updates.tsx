@@ -66,7 +66,12 @@ export function ImageUpdatesTab() {
   })
 
   if (updates.isPending) return <Skeleton className="h-72 w-full" />
-  if (updates.error) return <p className="text-destructive text-sm">{updates.error.message}</p>
+  if (updates.error)
+    return (
+      <p role="alert" className="text-destructive text-sm">
+        {updates.error.message}
+      </p>
+    )
   const data: ImageUpdatesView = updates.data
   const busy = check.isPending || data.checking
 
@@ -335,7 +340,7 @@ function RunState({ run, offline }: { run: DockerUpgradeRun; offline: boolean })
           <summary className="text-muted-foreground cursor-pointer text-xs">
             Journal de l’hôte
           </summary>
-          <pre className="bg-muted mt-1 max-h-64 overflow-auto rounded p-2 text-xs whitespace-pre-wrap">
+          <pre className="bg-muted mt-1 max-h-64 overflow-auto rounded-md p-2 text-xs whitespace-pre-wrap">
             {run.log}
           </pre>
         </details>

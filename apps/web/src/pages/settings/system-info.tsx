@@ -38,7 +38,12 @@ export function SystemInfoTab() {
   }, [])
 
   if (info.isPending) return <Skeleton className="h-72 w-full" />
-  if (info.error) return <p className="text-destructive text-sm">{info.error.message}</p>
+  if (info.error)
+    return (
+      <p role="alert" className="text-destructive text-sm">
+        {info.error.message}
+      </p>
+    )
   const data: SystemInfo = info.data
   const uptime = Math.max(0, Math.round((now - Date.parse(data.vercio.startedAt)) / 1000))
   const latest = update.data?.latest
@@ -93,7 +98,9 @@ export function SystemInfoTab() {
 
         <Section icon={<Database />} title="Base de données de Vercio">
           {data.database.error ? (
-            <p className="text-destructive text-sm">{data.database.error}</p>
+            <p role="alert" className="text-destructive text-sm">
+              {data.database.error}
+            </p>
           ) : (
             <>
               <Row label="Serveur">{data.database.server ?? '—'}</Row>
@@ -114,7 +121,9 @@ export function SystemInfoTab() {
 
         <Section icon={<Server />} title="Docker">
           {'error' in data.docker ? (
-            <p className="text-destructive text-sm">{data.docker.error}</p>
+            <p role="alert" className="text-destructive text-sm">
+              {data.docker.error}
+            </p>
           ) : (
             <>
               <Row label="Version">
@@ -152,9 +161,7 @@ export function SystemInfoTab() {
               ))}
             </>
           ) : (
-            <p className="text-muted-foreground text-sm">
-              Vercio ne tourne pas dans un conteneur (développement).
-            </p>
+            <Row label="Conteneur">Vercio ne tourne pas dans un conteneur (développement).</Row>
           )}
         </Section>
 

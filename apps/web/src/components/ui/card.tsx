@@ -5,10 +5,7 @@ function Card({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="card"
-      className={cn(
-        'flex flex-col gap-6 rounded-xl border bg-card py-6 text-card-foreground shadow-sm',
-        className,
-      )}
+      className={cn('flex flex-col gap-6 rounded-2xl bg-card py-6 text-card-foreground', className)}
       {...props}
     />
   )
@@ -27,11 +24,15 @@ function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
   )
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<'div'>) {
+function CardTitle({
+  className,
+  as: Heading = 'h2',
+  ...props
+}: React.ComponentProps<'h2'> & { as?: 'h1' | 'h2' | 'h3' }) {
   return (
-    <div
+    <Heading
       data-slot="card-title"
-      className={cn('leading-none font-semibold', className)}
+      className={cn('text-lg leading-tight font-semibold', className)}
       {...props}
     />
   )
@@ -41,7 +42,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="card-description"
-      className={cn('text-sm text-muted-foreground', className)}
+      className={cn('text-sm text-muted-foreground max-sm:col-span-full', className)}
       {...props}
     />
   )
@@ -51,7 +52,7 @@ function CardAction({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="card-action"
-      className={cn('col-start-2 row-span-2 row-start-1 self-start justify-self-end', className)}
+      className={cn('col-start-2 row-start-1 sm:row-end-3 self-start justify-self-end', className)}
       {...props}
     />
   )

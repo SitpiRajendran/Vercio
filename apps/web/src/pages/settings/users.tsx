@@ -88,7 +88,11 @@ export function UsersTab() {
         </CardHeader>
         <CardContent>
           {users.isPending && <Skeleton className="h-24 w-full" />}
-          {users.error && <p className="text-destructive text-sm">{users.error.message}</p>}
+          {users.error && (
+            <p role="alert" className="text-destructive text-sm">
+              {users.error.message}
+            </p>
+          )}
           {local.length > 0 && <UserList users={local} meId={me?.id} onDialog={setDialog} />}
         </CardContent>
       </Card>
@@ -173,7 +177,10 @@ function TerminalAccessCard() {
             onCheckedChange={(deployers) => update.mutate({ deployers })}
           />
           <Label htmlFor="terminal-deployers" className="font-normal">
-            Autoriser aussi les déployeurs (rôle <code>vercio-deployer</code>) à ouvrir un terminal
+            <span className="leading-snug">
+              Autoriser aussi les déployeurs (rôle <code>vercio-deployer</code>) à ouvrir un
+              terminal
+            </span>
           </Label>
         </div>
       </CardContent>
@@ -391,7 +398,9 @@ function UserDialog({
               aria-invalid={Boolean(fieldError('username'))}
             />
             {fieldError('username') && (
-              <p className="text-destructive text-xs">{fieldError('username')}</p>
+              <p role="alert" className="text-destructive text-xs">
+                {fieldError('username')}
+              </p>
             )}
           </div>
           <div className="space-y-1.5">
@@ -413,7 +422,9 @@ function UserDialog({
               aria-invalid={Boolean(fieldError('email'))}
             />
             {fieldError('email') && (
-              <p className="text-destructive text-xs">{fieldError('email')}</p>
+              <p role="alert" className="text-destructive text-xs">
+                {fieldError('email')}
+              </p>
             )}
           </div>
           <div className="space-y-1.5">

@@ -30,7 +30,8 @@ import { api } from '@/lib/api'
 import { ImageSnoozeMenu, newerLabel } from './image-snooze-menu'
 import { countsLabel } from '@/components/security/vulnerability-parts'
 import { formatDateTime, formatRelative } from '@/lib/format'
-import { environmentStatus, TONE_DOT, TONE_TEXT } from '@/lib/overview'
+import { environmentStatus, TONE_TEXT } from '@/lib/overview'
+import { StatusDot } from '@/components/common/status-dot'
 import { cn } from '@/lib/utils'
 
 const STORAGE_KEY = 'vercio:environnement'
@@ -89,7 +90,7 @@ export function EnvironmentPills({
     <div
       role="radiogroup"
       aria-label="Environnement"
-      className="bg-muted inline-flex rounded-md p-0.5"
+      className="bg-muted inline-flex rounded-full p-1"
     >
       {environments.map((env) => {
         const tone = environmentStatus(env).tone
@@ -101,11 +102,11 @@ export function EnvironmentPills({
             aria-checked={env.id === value}
             onClick={() => onChange(env.id)}
             className={cn(
-              'flex items-center gap-1.5 rounded px-2 py-0.5 text-xs',
-              env.id === value ? 'bg-background shadow-xs' : 'text-muted-foreground',
+              'flex min-h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium',
+              env.id === value ? 'bg-background' : 'text-muted-foreground',
             )}
           >
-            <span className={cn('size-1.5 rounded-full', TONE_DOT[tone])} aria-hidden />
+            <StatusDot tone={tone} />
             {env.name}
           </button>
         )
@@ -311,7 +312,7 @@ export function VulnerabilityLine({
       params={{ slug: projectSlug }}
       search={{ onglet: 'securite', env: env.slug }}
       className={cn(
-        'flex items-center gap-1 font-medium underline-offset-4 hover:underline',
+        'flex min-h-6 items-center gap-1 font-medium underline-offset-4 hover:underline',
         critical ? 'text-destructive' : 'text-warning',
       )}
       title="Failles corrigeables dans les images en service"
@@ -396,7 +397,7 @@ export function BackupLine({
       search={{ onglet: 'sauvegardes', env: env.slug }}
       title={formatDateTime(at)}
       className={cn(
-        'inline-flex items-center gap-1 hover:underline',
+        'inline-flex min-h-6 items-center gap-1 hover:underline',
         backup.status === 'failed' && 'text-destructive',
         backup.status === 'partial' && 'text-warning',
       )}
@@ -435,14 +436,20 @@ function CardBody({
   const actions = useContainerActions(target)
   const status = environmentStatus(env)
   return (
-    <article className="bg-card flex flex-col gap-3 rounded-xl border p-4 shadow-xs">
+    <article className="bg-card flex flex-col gap-4 rounded-2xl p-4 md:p-5">
       <header className="flex flex-wrap items-start gap-3">
-        <Link to="/projets/$slug" params={{ slug: project.slug }} className="shrink-0">
+        <Link
+          to="/projets/$slug"
+          params={{ slug: project.slug }}
+          className="shrink-0"
+          tabIndex={-1}
+          aria-hidden
+        >
           <ProjectAvatar project={project} size="lg" />
         </Link>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate font-semibold">
+            <h2 className="truncate text-xl font-semibold">
               <Link to="/projets/$slug" params={{ slug: project.slug }} className="hover:underline">
                 {project.name}
               </Link>
@@ -455,7 +462,7 @@ function CardBody({
           </div>
           <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
             <span className={cn('flex items-center gap-1.5 font-medium', TONE_TEXT[status.tone])}>
-              <span className={cn('size-2 rounded-full', TONE_DOT[status.tone])} aria-hidden />
+              <StatusDot tone={status.tone} />
               {status.label}
             </span>
             <VersionLine env={env} />
@@ -496,7 +503,7 @@ function CardBody({
           actions={actions}
         />
       ) : (
-        <p className="text-muted-foreground rounded-lg border border-dashed py-4 text-center text-sm">
+        <p className="text-muted-foreground rounded-lg border border-dashed px-4 py-4 text-center text-sm">
           {env.current ? 'Aucun conteneur.' : 'Jamais déployé : cliquez sur « Déployer ».'}
         </p>
       )}

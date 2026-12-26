@@ -337,7 +337,11 @@ function EnvironmentDialog({
               leur propre <code>restart</code> dans le fichier Compose, au prochain déploiement.
             </p>
           </div>
-          {save.error && <p className="text-destructive text-sm">{save.error.message}</p>}
+          {save.error && (
+            <p role="alert" className="text-destructive text-sm">
+              {save.error.message}
+            </p>
+          )}
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>

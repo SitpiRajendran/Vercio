@@ -143,7 +143,11 @@ export function UpdateDialog({ isAdmin, onClose }: { isAdmin: boolean; onClose: 
             Un administrateur peut faire la mise à jour.
           </p>
         )}
-        {start.error && <p className="text-destructive text-sm">{start.error.message}</p>}
+        {start.error && (
+          <p role="alert" className="text-destructive text-sm">
+            {start.error.message}
+          </p>
+        )}
 
         <DialogFooter>
           {isAdmin && (

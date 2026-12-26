@@ -11,6 +11,8 @@ All notable changes to Vercio are listed here. Versions follow [semantic version
 ### Changed
 
 - New logo and colours, in the interface and the README.
+- Interface redesigned with the new brand, in the light and dark themes: Funnel and Geist Mono fonts (served by Vercio, nothing loaded from outside), larger text, new sign-in page, menu and tabs.
+- Accessibility: readable contrast in both themes, visible keyboard focus everywhere, « Aller au contenu » link, page titles, statuses told apart by shape and not only by colour, wide tables reachable with the keyboard, form errors announced, animations reduced when the system asks for it.
 
 ## [0.2.6] - 2026-12-25
 

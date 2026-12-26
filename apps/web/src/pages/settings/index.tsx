@@ -83,11 +83,11 @@ export function SettingsPage() {
             <TabsContent value="code" className="space-y-8 pt-4">
               <CodeToImageFlow />
               <section className="space-y-3">
-                <h2 className="text-base font-semibold">GitLab et GitHub</h2>
+                <h2 className="text-xl font-semibold">GitLab et GitHub</h2>
                 <GitProvidersTab />
               </section>
               <section className="space-y-3">
-                <h2 className="text-base font-semibold">Registries d’images</h2>
+                <h2 className="text-xl font-semibold">Registries d’images</h2>
                 <RegistriesTab />
               </section>
             </TabsContent>

@@ -24,7 +24,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useWorkbench, type EnvTarget } from '@/components/workbench/workbench'
 import { formatBytes } from '@/lib/format'
-import { containerStatus, isRunning, TONE_DOT, TONE_TEXT } from '@/lib/overview'
+import { containerStatus, isRunning, TONE_TEXT } from '@/lib/overview'
+import { StatusDot } from '@/components/common/status-dot'
 import { cn } from '@/lib/utils'
 import type { useContainerActions } from './container-actions'
 
@@ -51,7 +52,7 @@ export function ContainerList({
   const [inspected, setInspected] = useState<ContainerView | null>(null)
   return (
     <>
-      <ul className={cn('divide-y rounded-lg border', className)}>
+      <ul className={cn('bg-background divide-y rounded-lg border', className)}>
         {containers.map((container) => (
           <ContainerRow
             key={container.id}
@@ -97,12 +98,8 @@ function ContainerRow({
     usage && usage.memoryLimitBytes > 0 && usage.memoryBytes / usage.memoryLimitBytes > 0.9
 
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 text-sm">
-      <span
-        className={cn('size-2 shrink-0 rounded-full', TONE_DOT[status.tone])}
-        aria-hidden
-        title={container.status}
-      />
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 text-sm">
+      <StatusDot tone={status.tone} />
       <div className="min-w-28 flex-1 basis-40">
         <p className="truncate font-medium" title={container.name}>
           {container.service || container.name}
@@ -137,7 +134,7 @@ function ContainerRow({
           <Button
             variant="ghost"
             size="icon"
-            className="text-success size-7"
+            className="text-success size-8"
             aria-label={`Démarrer ${container.service}`}
             title="Démarrer"
             disabled={actions.busy}
@@ -149,7 +146,7 @@ function ContainerRow({
         <Button
           variant={status.tone === 'error' ? 'outline' : 'ghost'}
           size="sm"
-          className={cn('h-7 px-2', status.tone === 'error' && 'text-destructive')}
+          className={cn('h-8 px-3', status.tone === 'error' && 'text-destructive')}
           onClick={() => workbench.openLogs(target, container.service)}
         >
           <ScrollText />
@@ -159,7 +156,7 @@ function ContainerRow({
           <Button
             variant="ghost"
             size="icon"
-            className="size-7"
+            className="size-8"
             aria-label={`Terminal dans ${container.service}`}
             title={container.state === 'running' ? 'Terminal' : 'Conteneur arrêté'}
             disabled={container.state !== 'running'}
@@ -179,7 +176,7 @@ function ContainerRow({
             <Button
               variant="ghost"
               size="icon"
-              className="size-7"
+              className="size-8"
               aria-label={`Actions sur ${container.service}`}
             >
               <MoreHorizontal />
@@ -229,7 +226,7 @@ export function PortChip({ port }: { port: PublishedPort }) {
   const local = port.ip === '127.0.0.1' || port.ip === '::1'
   const label = `${port.ip && !local ? `${port.ip}:` : ''}${port.hostPort}${port.protocol === 'tcp' ? '' : `/${port.protocol}`}`
   const className =
-    'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-xs'
+    'inline-flex min-h-6 items-center gap-1 rounded-full border px-2.5 font-mono text-xs'
   if (local) {
     return (
       <span
@@ -272,7 +269,7 @@ export function AlertChip({ alert }: { alert: ResourceAlert }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs',
+        'inline-flex min-h-6 items-center gap-1 rounded-full border px-2.5 text-xs',
         alert.active ? 'border-destructive/40 text-destructive' : 'border-warning/40 text-warning',
       )}
       title={`${alert.episodes} épisode${alert.episodes > 1 ? 's' : ''} de saturation sur 24 h, pic à ${alert.peak} %${alert.metric === 'cpu' ? ' d’un cœur' : ' de la limite'}${alert.active ? ' ; en cours' : ''}`}

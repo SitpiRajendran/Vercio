@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { useProjectCompose } from '@/lib/project-compose'
+import { ScrollRegion } from '@/components/common/scroll-region'
 import { cn } from '@/lib/utils'
 
 const SHARED = 'shared'
@@ -107,7 +108,7 @@ export function VariablesTab({
             <p className="text-muted-foreground text-sm">Aucune variable définie dans Vercio.</p>
           )}
           {effective && effective.length > 0 && (
-            <div className="overflow-x-auto rounded-lg border">
+            <ScrollRegion label="Variables effectives" className="rounded-lg border">
               <table className="w-full text-sm">
                 <thead className="text-muted-foreground text-left text-xs">
                   <tr className="border-b">
@@ -166,7 +167,7 @@ export function VariablesTab({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollRegion>
           )}
           {unused.length > 0 && project.type !== 'single' && (
             <p className="text-muted-foreground text-xs">
@@ -212,7 +213,7 @@ export function VariablesTab({
                   aria-checked={scope === option.id}
                   onClick={() => setScope(option.id)}
                   className={cn(
-                    'rounded px-3 py-1 text-sm',
+                    'rounded-md px-3 py-1 text-sm',
                     scope === option.id ? 'bg-background shadow-xs' : 'text-muted-foreground',
                   )}
                 >

@@ -5,8 +5,9 @@ import { ProjectAvatar } from '@/components/projects/project-avatar'
 import { envTarget } from '@/components/projects/project-overview-card'
 import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/components/workbench/workbench'
-import { containerStatus, TONE_DOT, TONE_TEXT } from '@/lib/overview'
+import { containerStatus, TONE_TEXT } from '@/lib/overview'
 import { NETWORK_COLORS, type Link, type Topology } from '@/lib/topology'
+import { StatusDot } from '@/components/common/status-dot'
 import { cn } from '@/lib/utils'
 
 interface Edge {
@@ -154,7 +155,7 @@ export function TopologyMap({
 
   if (topology.groups.length === 0) {
     return (
-      <p className="text-muted-foreground rounded-lg border border-dashed py-10 text-center text-sm">
+      <p className="text-muted-foreground rounded-lg border border-dashed px-4 py-10 text-center text-sm">
         Aucun conteneur à afficher : déployez un projet pour voir ses liens.
       </p>
     )
@@ -295,15 +296,13 @@ export function TopologyMap({
                           onClick={() => setSelected(selected === id ? null : id)}
                           aria-pressed={selected === id}
                           className={cn(
-                            'hover:bg-accent flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left text-sm transition-opacity',
+                            'bg-background hover:bg-accent flex min-h-9 w-full items-center gap-2 rounded-full border px-3 py-1.5 text-left text-sm transition-opacity',
                             selected === id && 'border-brand ring-brand ring-1',
                             focus && focus !== id && !reachable.has(id) && 'opacity-40',
                             focus && reachable.has(id) && 'border-chart',
                           )}
                         >
-                          <span
-                            className={cn('size-2 shrink-0 rounded-full', TONE_DOT[status.tone])}
-                          />
+                          <StatusDot tone={status.tone} labelled />
                           <span className="min-w-0 flex-1 truncate font-medium">
                             {container.service}
                           </span>
@@ -312,7 +311,7 @@ export function TopologyMap({
                               après {container.dependsOn.join(', ')}
                             </span>
                           )}
-                          <span className="flex shrink-0 gap-1" aria-label="Réseaux internes">
+                          <span className="flex shrink-0 gap-1">
                             {group.networks.map((network, index) =>
                               container.networks.includes(network.name) ? (
                                 <span
@@ -367,13 +366,13 @@ export function TopologyMap({
         <section className="bg-card space-y-2 rounded-xl border p-4" aria-live="polite">
           <div className="flex flex-wrap items-center gap-2">
             <ProjectAvatar project={selectedItem.project} size="sm" />
-            <h3 className="font-semibold">
+            <h2 className="font-semibold">
               {selectedItem.container.service}
               <span className="text-muted-foreground font-normal">
                 {' '}
                 · {selectedItem.project.name}
               </span>
-            </h3>
+            </h2>
             <span
               className={cn('text-xs', TONE_TEXT[containerStatus(selectedItem.container).tone])}
             >
@@ -425,10 +424,10 @@ function Column({
   return (
     <section className="space-y-2">
       <div>
-        <p className="flex items-center gap-1.5 text-sm font-semibold">
+        <h2 className="flex items-center gap-1.5 text-base font-semibold">
           {icon}
           {title}
-        </p>
+        </h2>
         <p className="text-muted-foreground text-xs">{hint}</p>
       </div>
       <div className="space-y-1.5">{children}</div>
@@ -455,7 +454,7 @@ function PortNode({
       onMouseEnter={() => onHover(true)}
       onMouseLeave={() => onHover(false)}
       className={cn(
-        'bg-card rounded-md border px-2 py-1 text-xs transition-opacity',
+        'bg-card rounded-lg border px-3 py-1.5 text-xs transition-opacity',
         dim && 'opacity-40',
       )}
     >

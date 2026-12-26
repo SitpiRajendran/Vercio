@@ -36,6 +36,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { useCurrentUser } from '@/lib/auth'
 import { formatBytes } from '@/lib/format'
+import { ScrollRegion } from '@/components/common/scroll-region'
 import { cn } from '@/lib/utils'
 
 export function ContainersPage() {
@@ -151,7 +152,11 @@ function HostContainers({ isAdmin }: { isAdmin: boolean }) {
       </CardHeader>
       <CardContent className="space-y-5">
         {containers.isPending && <Skeleton className="h-40 w-full" />}
-        {containers.error && <p className="text-destructive text-sm">{containers.error.message}</p>}
+        {containers.error && (
+          <p role="alert" className="text-destructive text-sm">
+            {containers.error.message}
+          </p>
+        )}
         {groups.map((group) => (
           <section key={group.key} className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -183,7 +188,7 @@ function HostContainers({ isAdmin }: { isAdmin: boolean }) {
                 </>
               )}
             </div>
-            <div className="overflow-x-auto rounded-lg border">
+            <ScrollRegion label={`Conteneurs : ${group.title}`} className="rounded-lg border">
               <table className="w-full text-sm">
                 <tbody className="divide-y">
                   {group.containers.map((container) => (
@@ -208,7 +213,7 @@ function HostContainers({ isAdmin }: { isAdmin: boolean }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollRegion>
           </section>
         ))}
       </CardContent>
@@ -278,7 +283,11 @@ function Cleanup() {
       </CardHeader>
       <CardContent className="space-y-4">
         {preview.isPending && <Skeleton className="h-40 w-full" />}
-        {preview.error && <p className="text-destructive text-sm">{preview.error.message}</p>}
+        {preview.error && (
+          <p role="alert" className="text-destructive text-sm">
+            {preview.error.message}
+          </p>
+        )}
         {preview.data && (
           <ul className="divide-y rounded-lg border">
             {CLEANUP_TARGETS.map((target) => {

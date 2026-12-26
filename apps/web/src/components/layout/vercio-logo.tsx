@@ -29,7 +29,12 @@ export function VercioLogo({ className }: { className?: string }) {
 
 export function VercioWordmark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 238.46 64" role="img" aria-label="Vercio" className={className}>
+    <svg
+      viewBox="0 0 238.46 64"
+      role="img"
+      aria-label="Vercio"
+      className={cn('shrink-0', className)}
+    >
       <Mark />
       <path fill="var(--logo-ink)" d={NAME} />
     </svg>

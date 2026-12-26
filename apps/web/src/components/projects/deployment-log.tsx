@@ -51,18 +51,19 @@ export function DeploymentLog({ logs, live }: { logs: DeploymentLogLine[]; live:
     <div
       ref={container}
       role="log"
+      tabIndex={0}
       aria-live={live ? 'polite' : 'off'}
       aria-label="Journal du déploiement"
       onScroll={(event) => {
         const el = event.currentTarget
         setFollow(el.scrollHeight - el.scrollTop - el.clientHeight < 40)
       }}
-      className="h-[28rem] overflow-auto rounded-lg border bg-zinc-950 p-3 font-mono text-xs leading-relaxed text-zinc-200"
+      className="h-[28rem] overflow-auto bg-console text-console-foreground rounded-lg border p-4 font-mono text-xs leading-relaxed"
     >
-      {logs.length === 0 && <p className="text-zinc-500">En attente…</p>}
+      {logs.length === 0 && <p className="text-console-muted">En attente…</p>}
       {logs.map((log) => (
         <div key={log.id} className="flex gap-3 whitespace-pre-wrap">
-          <span className="shrink-0 text-zinc-500 select-none">
+          <span className="shrink-0 text-console-muted select-none">
             {new Date(log.at).toLocaleTimeString('fr-FR')}
           </span>
           <span
@@ -78,7 +79,7 @@ export function DeploymentLog({ logs, live }: { logs: DeploymentLogLine[]; live:
           </span>
         </div>
       ))}
-      {live && <div className="mt-1 h-3 w-2 animate-pulse bg-zinc-400" aria-hidden />}
+      {live && <div className="mt-1 h-3 w-2 animate-pulse bg-console-muted" aria-hidden />}
     </div>
   )
 }

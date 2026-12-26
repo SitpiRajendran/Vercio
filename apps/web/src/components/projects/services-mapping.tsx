@@ -169,7 +169,7 @@ function ServiceRow({
               disabled={option.tracked && registries.length === 0}
               onClick={() => onChange({ tracked: option.tracked })}
               className={cn(
-                'rounded px-2.5 py-1 text-xs disabled:opacity-50',
+                'rounded-md px-2.5 py-1 text-xs disabled:opacity-50',
                 service.tracked === option.tracked
                   ? 'bg-background shadow-xs'
                   : 'text-muted-foreground',

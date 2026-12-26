@@ -393,7 +393,7 @@ function Option({
         }
       }}
       className={cn(
-        'flex cursor-pointer items-start gap-3 px-3 py-2.5 text-sm outline-none',
+        'flex cursor-pointer items-start gap-3 px-3 py-2.5 text-sm -outline-offset-3',
         'hover:bg-accent/60 focus-visible:bg-accent',
         selected && 'bg-accent',
         disabled && 'cursor-not-allowed opacity-60 hover:bg-transparent',
@@ -401,8 +401,8 @@ function Option({
     >
       <span
         className={cn(
-          'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border',
-          selected && 'border-primary bg-primary',
+          'border-input mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border',
+          selected && 'border-brand bg-primary',
         )}
       >
         {selected && <span className="bg-primary-foreground size-1.5 rounded-full" />}

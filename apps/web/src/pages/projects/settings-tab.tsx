@@ -68,7 +68,7 @@ export function SettingsTab({
   can: Permissions
 }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[11rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
       <SectionNav />
       <div className="min-w-0 space-y-10">
         <section
@@ -184,7 +184,7 @@ function SectionNav() {
                   ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
               }}
               className={cn(
-                'block w-full rounded px-2 py-1 text-left whitespace-nowrap',
+                'block w-full rounded-full px-3.5 py-1.5 text-left whitespace-nowrap',
                 active === section.id
                   ? 'bg-accent text-foreground font-medium'
                   : 'text-muted-foreground hover:text-foreground',
@@ -234,7 +234,7 @@ function AppearanceSection({ project, canEdit }: { project: ProjectView; canEdit
 function SectionTitle({ title, description }: { title: string; description?: string }) {
   return (
     <div>
-      <h2 className="text-base font-semibold">{title}</h2>
+      <h2 className="text-xl font-semibold">{title}</h2>
       {description && <p className="text-muted-foreground text-sm">{description}</p>}
     </div>
   )
@@ -258,7 +258,12 @@ function ServicesTab({ project, canEdit }: { project: ProjectView; canEdit: bool
   })
 
   if (compose.isPending || registries.isPending) return <Skeleton className="h-40 w-full" />
-  if (compose.error) return <p className="text-destructive text-sm">{compose.error.message}</p>
+  if (compose.error)
+    return (
+      <p role="alert" className="text-destructive text-sm">
+        {compose.error.message}
+      </p>
+    )
   if (compose.data.analysis.error) return <ComposeAnalysisView analysis={compose.data.analysis} />
   return (
     <ServicesEditor

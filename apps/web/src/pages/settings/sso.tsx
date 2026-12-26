@@ -295,7 +295,10 @@ function CopyField({ label, value }: { label: string; value: string }) {
     <div className="space-y-1">
       <p className="text-xs font-medium">{label}</p>
       <div className="flex items-center gap-1">
-        <code className="bg-muted min-w-0 flex-1 truncate rounded px-2 py-1 text-xs" title={value}>
+        <code
+          className="bg-muted min-w-0 flex-1 truncate rounded-md px-2 py-1 text-xs"
+          title={value}
+        >
           {value}
         </code>
         <Button
