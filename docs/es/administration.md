@@ -125,4 +125,4 @@ Para actualizar a mano:
 docker compose pull && docker compose up -d
 ```
 
-Las imágenes se publican en `ghcr.io/sitpirajendran/vercio` (amd64 y arm64). Para quedarte en una versión concreta, define por ejemplo `VERCIO_TAG=v0.2.7` en `.env`. Los cambios de cada versión figuran en el [registro de cambios](../../CHANGELOG.md) y en la [página de versiones](https://github.com/SitpiRajendran/Vercio/releases).
+Las imágenes se publican en `ghcr.io/sitpirajendran/vercio` (amd64 y arm64). Para quedarte en una versión concreta, define por ejemplo `VERCIO_TAG=v0.2.8` en `.env`. Los cambios de cada versión figuran en el [registro de cambios](../../CHANGELOG.md) y en la [página de versiones](https://github.com/SitpiRajendran/Vercio/releases).

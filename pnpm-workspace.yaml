@@ -9,3 +9,12 @@ allowBuilds:
   cpu-features: false
   protobufjs: false
   ssh2: false
+
+# Temporaire : versions corrigées de failles que le paquet parent n'accepte pas encore.
+# À retirer quand il les demande de lui-même (pnpm audit reste vide sans la ligne).
+overrides:
+  '@esbuild-kit/core-utils>esbuild': ^0.25.12
+  '@fastify/static>glob': ^14.0.6
+  bundle-require>esbuild: ^0.28.1
+  dockerode>uuid: ^11.1.1
+  tsup>esbuild: ^0.28.1

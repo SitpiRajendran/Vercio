@@ -125,4 +125,4 @@ To update by hand instead:
 docker compose pull && docker compose up -d
 ```
 
-Images are published to `ghcr.io/sitpirajendran/vercio` (amd64 and arm64). To stay on a given version, set for example `VERCIO_TAG=v0.2.7` in `.env`. What changed in each version is listed in the [changelog](../CHANGELOG.md) and on the [releases page](https://github.com/SitpiRajendran/Vercio/releases).
+Images are published to `ghcr.io/sitpirajendran/vercio` (amd64 and arm64). To stay on a given version, set for example `VERCIO_TAG=v0.2.8` in `.env`. What changed in each version is listed in the [changelog](../CHANGELOG.md) and on the [releases page](https://github.com/SitpiRajendran/Vercio/releases).

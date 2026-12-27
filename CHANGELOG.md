@@ -4,7 +4,7 @@ All notable changes to Vercio are listed here. Versions follow [semantic version
 
 ## [Unreleased]
 
-## [0.2.7] - 2026-12-26
+## [0.2.8] - 2026-12-27
 
 ### Added
 
@@ -15,6 +15,10 @@ All notable changes to Vercio are listed here. Versions follow [semantic version
 - New logo and colours, in the interface and the README.
 - Interface redesigned with the new brand, in the light and dark themes: Funnel and Geist Mono fonts (served by Vercio, nothing loaded from outside), larger text, new sign-in page, menu and tabs.
 - Accessibility: readable contrast in both themes, visible keyboard focus everywhere, « Aller au contenu » link, page titles, statuses told apart by shape and not only by colour, wide tables reachable with the keyboard, form errors announced, animations reduced when the system asks for it.
+
+### Security
+
+- Dependencies updated to fix the known vulnerabilities (Vite, undici, nodemailer, ws, fast-uri, glob, seroval…): `pnpm audit` reports none.
 
 ## [0.2.6] - 2026-12-25
 
