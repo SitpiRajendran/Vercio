@@ -22,6 +22,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import type { EnvTarget } from './workbench'
+import { translateMessage } from '@/lib/i18n'
 
 /**
  * Mise à jour d'un environnement sans quitter la page : confirmation, journal en direct,
@@ -227,7 +228,9 @@ function Stream({ target, detail }: { target: EnvTarget; detail: DeploymentDetai
             <XCircle className="text-destructive size-4" />
             Le déploiement a échoué
           </p>
-          {summary.error && <p className="text-muted-foreground mt-1 text-xs">{summary.error}</p>}
+          {summary.error && (
+            <p className="text-muted-foreground mt-1 text-xs">{translateMessage(summary.error)}</p>
+          )}
         </div>
       )}
       <DeploymentLog logs={logs} live={!done} />

@@ -22,7 +22,7 @@ Vercio is an open source, self-hosted web application that deploys Docker Compos
 | Code sources      | GitLab, GitHub or any image registry                                        |
 | Backups           | PostgreSQL, MySQL, MariaDB, MongoDB and volumes, to S3 or a folder          |
 | Sign-in           | Local account with two-factor authentication, OpenID Connect SSO (Keycloak) |
-| Language          | Interface in French only                                                    |
+| Language          | Interface in French and English                                             |
 | Port              | `127.0.0.1:9000`, to be placed behind a reverse proxy                       |
 
 ## What Vercio does not do
@@ -31,7 +31,7 @@ Vercio is an open source, self-hosted web application that deploys Docker Compos
 - It does not manage the reverse proxy or HTTPS certificates.
 - It only controls the server it is installed on.
 - It does not manage Kubernetes.
-- It has no MCP server and no documented public API to date.
+- It has no MCP server. Its HTTP API works with a token, created in the settings.
 
 ## Prompts ready to copy
 

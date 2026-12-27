@@ -16,6 +16,7 @@ import { SidebarMenuButton } from '@/components/ui/sidebar'
 import { api } from '@/lib/api'
 import { formatDateTime, formatRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { translateMessage } from '@/lib/i18n'
 
 export const UPDATE_RUNNING: UpdatePhase[] = ['backup', 'starting', 'pulling', 'restarting']
 const RUNNING = UPDATE_RUNNING
@@ -92,13 +93,15 @@ export function UpdateDialog({ isAdmin, onClose }: { isAdmin: boolean; onClose: 
               {run.phase === 'rolled_back'
                 ? `La mise à jour vers ${run.to} a échoué : la version ${run.from} a été remise en place.`
                 : `La mise à jour vers ${run.to} a échoué.`}{' '}
-              {run.message}
+              {translateMessage(run.message)}
               {run.backup && <> Sauvegarde faite avant : {run.backup}.</>}
             </AlertDescription>
           </Alert>
         )}
         {data?.error && (
-          <p className="text-destructive text-sm">Vérification impossible : {data.error}</p>
+          <p className="text-destructive text-sm">
+            Vérification impossible : {translateMessage(data.error)}
+          </p>
         )}
 
         {data?.available && data.latest && (
@@ -124,7 +127,7 @@ export function UpdateDialog({ isAdmin, onClose }: { isAdmin: boolean; onClose: 
 
         {data?.available && isAdmin && !data.canUpdate && (
           <div className="text-muted-foreground space-y-1 text-xs">
-            <p>Mise à jour depuis l’interface impossible : {data.reason}.</p>
+            <p>Mise à jour depuis l’interface impossible : {translateMessage(data.reason)}.</p>
             <p>
               Sur le serveur, dans le dossier de Vercio :{' '}
               <code className="text-foreground">docker compose pull && docker compose up -d</code>

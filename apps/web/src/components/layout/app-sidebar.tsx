@@ -15,6 +15,7 @@ import {
   Server,
   Settings,
   Sun,
+  Languages,
 } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { hasRole, ROLE_LABELS, type SessionUser } from '@vercio/shared'
@@ -52,6 +53,7 @@ import { VercioLogo, VercioWordmark } from './vercio-logo'
 import { UPDATE_RUNNING, UpdateDialog, UpdateNotice, useUpdateStatus } from './vercio-update'
 import { meQueryKey } from '@/lib/auth'
 import { useTheme } from '@/lib/theme'
+import { LANGUAGES, chooseLanguage, otherLanguage } from '@/lib/i18n'
 
 const NAVIGATION = [
   { to: '/', label: 'Projets', icon: LayoutGrid },
@@ -282,6 +284,10 @@ function UserMenu({ user, onAbout }: { user: SessionUser; onAbout: () => void })
               Double authentification
             </DropdownMenuItem>
           )}
+          <DropdownMenuItem onSelect={() => chooseLanguage(otherLanguage)} lang={otherLanguage}>
+            <Languages />
+            {LANGUAGES[otherLanguage]}
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={onAbout}>
             <Info />À propos de Vercio
           </DropdownMenuItem>

@@ -7,12 +7,12 @@ import { Readable } from 'node:stream'
 import { buffer } from 'node:stream/consumers'
 import { gunzipSync } from 'node:zlib'
 import { eq, sql } from 'drizzle-orm'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { BackupDestinationView, BackupPlanPage, BackupView, ProjectView } from '@vercio/shared'
 import { SessionStore } from '../src/auth/sessions.js'
 import { decryptStream, encryptStream } from '../src/backups/crypto.js'
 import { databaseEngine } from '../src/backups/databases.js'
-import { nextRun } from '../src/backups/service.js'
+import { BackupError, DataReplacedError, nextRun } from '../src/backups/service.js'
 import type { BackupStore } from '../src/backups/store.js'
 import { backupPlans, users } from '../src/db/schema.js'
 import type { CommandRunner } from '../src/deploy/command.js'
@@ -81,6 +81,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Sauvegardes', () => {
   const folder = join(tmpdir(), `vercio-sauvegardes-${process.pid}`)
   const calls: { args: string[]; stdin: string | null }[] = []
   let failVolumes = false
+  let importResults: ('accepté' | 'refusé')[] = []
   let dumpUrl: string | null = null
   let vercioDump = DUMP
   const runner: CommandRunner = {
@@ -96,6 +97,14 @@ describe.skipIf(!TEST_DATABASE_URL)('Sauvegardes', () => {
         const volume = args[args.indexOf('-v') + 1]!.split(':')[0]
         options.stdout!.end(`contenu de ${volume}`)
         return { code: 0 }
+      }
+      if (args.at(-1)!.includes('VERCIO_COUNT')) {
+        options.onLine('VERCIO_COUNT 3 120', 'stdout')
+        return { code: 0 }
+      }
+      if (args[0] === 'exec' && args.includes('-i') && importResults.shift() === 'refusé') {
+        options.onLine('import refusé', 'stderr')
+        return { code: 1 }
       }
       if (args[0] === 'exec' && !args.includes('-i')) {
         options.stdout!.end(DUMP)
@@ -316,7 +325,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Sauvegardes', () => {
       ['database:db', 'databases/db.sql.gz.enc'],
       ['volume:vercio_site_prod_uploads', 'volumes/vercio_site_prod_uploads.tar.gz.enc'],
     ])
-    expect(calls.find((call) => call.args[0] === 'exec')!.args).toEqual([
+    expect(calls.find((call) => call.args.at(-1)!.includes('pg_dumpall'))!.args).toEqual([
       'exec',
       'c-db',
       'sh',
@@ -395,6 +404,67 @@ describe.skipIf(!TEST_DATABASE_URL)('Sauvegardes', () => {
     const database = calls.find((call) => call.args[0] === 'exec')!
     expect(database.args.slice(0, 3)).toEqual(['exec', '-i', 'c-db'])
     expect(database.stdin).toBe(DUMP)
+  })
+
+  describe('retour arrière avec données', () => {
+    const imports = () =>
+      calls.filter(({ args }) => args[0] === 'exec' && args[1] === '-i').map(({ args }) => args[2])
+    const rollback = async () => {
+      const logs: string[] = []
+      const result = await ctx.app.backups
+        .restoreForRollback(source.id, null, async (line) => void logs.push(line))
+        .catch((error: Error) => error)
+      return { result, logs: logs.join('\n') }
+    }
+    let source: BackupView
+
+    beforeAll(async () => {
+      host.containers.get('vercio_site_prod')!.push(container('c-stats', 'stats', 'postgres:16'))
+      source = await run()
+      expect(source.items.filter((item) => item.kind === 'database')).toHaveLength(2)
+    })
+
+    beforeEach(() => {
+      calls.length = 0
+      host.actions.length = 0
+    })
+
+    afterAll(async () => {
+      const list = host.containers.get('vercio_site_prod')!
+      list.splice(
+        list.findIndex((item) => item.id === 'c-stats'),
+        1,
+      )
+      for (const item of list) item.state = 'running'
+      await run()
+    })
+
+    it('remet toutes les bases puis l’application si une base échoue en route', async () => {
+      importResults = ['accepté', 'refusé']
+      const { result } = await rollback()
+      expect(result).toBeInstanceOf(BackupError)
+      expect(result).not.toBeInstanceOf(DataReplacedError)
+      expect((result as Error).message).toContain('Les données d’avant ont été remises')
+      expect(imports()).toEqual(['c-db', 'c-stats', 'c-db', 'c-stats'])
+      expect(host.actions).toEqual([
+        { id: 'c-web', action: 'stop' },
+        { id: 'c-web', action: 'start' },
+      ])
+    })
+
+    it('laisse l’application arrêtée et nomme la sauvegarde si rien ne peut être remis', async () => {
+      importResults = ['accepté', 'refusé', 'refusé']
+      const { result } = await rollback()
+      expect(result).toBeInstanceOf(DataReplacedError)
+      const { safetyBackupId, message } = result as DataReplacedError
+      expect(message).toContain('restaurez la sauvegarde du')
+      const page = (await call('GET', base)).json() as { backups: BackupView[] }
+      expect(page.backups.find((item) => item.id === safetyBackupId)).toMatchObject({
+        trigger: 'deploy',
+        status: 'succeeded',
+      })
+      expect(host.actions).toEqual([{ id: 'c-web', action: 'stop' }])
+    })
   })
 
   it('refuse de restaurer un fichier modifié dans la destination', async () => {

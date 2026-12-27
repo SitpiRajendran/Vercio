@@ -8,6 +8,7 @@ import type {
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { isFinal } from './deployment-status'
+import { LOCALE, translateMessage } from '@/lib/i18n'
 
 /**
  * Journal d'un déploiement : lignes déjà enregistrées, puis flux en direct (SSE) tant que le
@@ -64,7 +65,7 @@ export function DeploymentLog({ logs, live }: { logs: DeploymentLogLine[]; live:
       {logs.map((log) => (
         <div key={log.id} className="flex gap-3 whitespace-pre-wrap">
           <span className="shrink-0 text-console-muted select-none">
-            {new Date(log.at).toLocaleTimeString('fr-FR')}
+            {new Date(log.at).toLocaleTimeString(LOCALE)}
           </span>
           <span
             className={cn(
@@ -75,7 +76,7 @@ export function DeploymentLog({ logs, live }: { logs: DeploymentLogLine[]; live:
               log.line.startsWith('✖') && 'text-red-400',
             )}
           >
-            {log.line}
+            {translateMessage(log.line)}
           </span>
         </div>
       ))}

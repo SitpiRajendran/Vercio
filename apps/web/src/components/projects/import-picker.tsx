@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { translateMessage } from '@/lib/i18n'
 
 /** Choix d'un projet Compose lancé hors de Vercio, avec ce que la reprise va changer. */
 export function ImportPicker({
@@ -186,8 +187,8 @@ function MigrationReport({
         ) : 'error' in project.env ? (
           <p className="text-warning flex items-start gap-2 text-xs">
             <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-            {project.env.path} : {project.env.error} Vous pourrez saisir les variables dans l’onglet
-            Variables.
+            {project.env.path} : {translateMessage(project.env.error)} Vous pourrez saisir les
+            variables dans l’onglet Variables.
           </p>
         ) : (
           <>

@@ -12,6 +12,7 @@ import {
   type BackupPlanView,
   type BackupRestoreView,
   type BackupSchedule,
+  type BackupVerificationView,
   type BackupView,
   type ConnectionCheck,
   type VercioBackupPage,
@@ -29,6 +30,7 @@ import {
   backupPlans,
   backupRestores,
   backups,
+  backupVerifications,
   environments,
   projects,
 } from '../db/schema.js'
@@ -287,6 +289,8 @@ export const backupRoutes: FastifyPluginAsync<{
       schedule: row.plan.schedule as BackupSchedule,
       keep: row.plan.keep,
       selection: row.plan.selection,
+      beforeDeploy: row.plan.beforeDeploy,
+      verifyEveryDays: row.plan.verifyEveryDays,
       nextRunAt: row.plan.enabled ? (row.plan.nextRunAt?.toISOString() ?? null) : null,
     }
   }
@@ -346,8 +350,30 @@ export const backupRoutes: FastifyPluginAsync<{
       candidates,
       dockerError,
       backups: await backupViews(rows),
+      verifications: await verificationViews(params.envId),
     }
   })
+
+  async function verificationViews(environmentId: string): Promise<BackupVerificationView[]> {
+    const rows = await db
+      .select()
+      .from(backupVerifications)
+      .where(eq(backupVerifications.environmentId, environmentId))
+      .orderBy(desc(backupVerifications.startedAt))
+      .limit(10)
+    return rows.map(({ backupStartedAt, startedAt, finishedAt, ...row }) => ({
+      id: row.id,
+      backupId: row.backupId,
+      status: row.status,
+      results: row.results,
+      logs: row.logs,
+      error: row.error,
+      username: row.username,
+      backupStartedAt: backupStartedAt.toISOString(),
+      startedAt: startedAt.toISOString(),
+      finishedAt: finishedAt?.toISOString() ?? null,
+    }))
+  }
 
   /** Destinations proposées dans le formulaire du plan (sans détails ni secrets). */
   app.get('/backup-destinations', viewer, async () =>
@@ -378,6 +404,8 @@ export const backupRoutes: FastifyPluginAsync<{
       schedule: input.schedule,
       keep: input.keep,
       selection: input.selection,
+      beforeDeploy: input.beforeDeploy,
+      verifyEveryDays: input.verifyEveryDays,
       nextRunAt: input.enabled ? nextRun(input.schedule, new Date()) : null,
     }
     await db
@@ -438,6 +466,20 @@ export const backupRoutes: FastifyPluginAsync<{
       .orderBy(desc(backupRestores.startedAt))
       .limit(1)
     return { ...view, logs: found.backup.logs, restoreLogs: restore?.logs ?? [] }
+  })
+
+  app.post(`${base}/:backupId/verify`, deployer, async (request, reply) => {
+    const params = parseInput(backupParams, request.params, reply)
+    if (!params) return
+    if (!(await findBackup(params))) {
+      return reply.code(404).send({ error: 'Sauvegarde introuvable' })
+    }
+    try {
+      const id = await service.requestVerification(params.backupId, request.user ?? null)
+      return reply.code(202).send({ id })
+    } catch (error) {
+      return fail(reply, error)
+    }
   })
 
   app.post(`${base}/:backupId/restore`, admin, async (request, reply) => {
@@ -528,6 +570,8 @@ export const backupRoutes: FastifyPluginAsync<{
       schedule: plan.schedule,
       keep: plan.keep,
       selection: {},
+      beforeDeploy: false,
+      verifyEveryDays: null,
       nextRunAt: plan.enabled ? plan.nextRunAt : null,
     }
   }

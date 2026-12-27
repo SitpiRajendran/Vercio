@@ -40,6 +40,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/lib/api'
 import { formatDate, formatRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { translateMessage } from '@/lib/i18n'
 
 type Vuln = EnvironmentImageScan['vulnerabilities'][number]
 type Target = { image: EnvironmentImageScan; vuln: Vuln }
@@ -189,7 +190,7 @@ function ScannerLine({ scanner }: { scanner: ScannerStatus }) {
       </p>
       {scanner.error && (
         <p role="alert" className="text-destructive">
-          {scanner.error}
+          {translateMessage(scanner.error)}
         </p>
       )}
     </div>
@@ -210,6 +211,7 @@ function ImageCard({
   onChanged: () => void
 }) {
   const verdict = imageVerdict(image, scannerError)
+  const fixable = image.fixable.critical + image.fixable.high
   const [fixableOnly, setFixableOnly] = useState(true)
   const [withTools, setWithTools] = useState(false)
   const [all, setAll] = useState(false)
@@ -243,8 +245,7 @@ function ImageCard({
           {verdict.label}
           {image.state === 'done' && image.counts.critical + image.counts.high > 0 && (
             <span className="text-muted-foreground font-normal">
-              ({image.fixable.critical + image.fixable.high} corrigeable
-              {image.fixable.critical + image.fixable.high > 1 ? 's' : ''})
+              {`(${fixable} corrigeable${fixable > 1 ? 's' : ''})`}
             </span>
           )}
         </p>

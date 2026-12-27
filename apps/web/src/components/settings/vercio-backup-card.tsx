@@ -51,6 +51,7 @@ import { api } from '@/lib/api'
 import { formatBytes, formatDateTime, formatRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { ScheduleFields } from '@/pages/projects/backups-tab'
+import { translateMessage } from '@/lib/i18n'
 
 const KEY = ['settings', 'vercio-backup'] as const
 
@@ -188,7 +189,9 @@ export function VercioBackupCard() {
 
         {restoreState?.status === 'failed' && (
           <div className="border-destructive/40 text-destructive rounded-lg border p-3 text-xs">
-            <p className="font-medium">Restauration échouée : {restoreState.error}</p>
+            <p className="font-medium">
+              Restauration échouée : {translateMessage(restoreState.error)}
+            </p>
             <p className="text-muted-foreground mt-1">La base de Vercio n’a pas été modifiée.</p>
           </div>
         )}
@@ -399,7 +402,9 @@ function BackupLine({
           {backup.status !== 'running' && ok && ` · ${formatBytes(backup.sizeBytes)}`}
           {backup.trigger === 'schedule' ? ' · planifiée' : ` · par ${backup.username ?? '?'}`}
           {backup.destination && ` · ${backup.destination.name}`}
-          {backup.error && <span className="text-destructive"> · {backup.error}</span>}
+          {backup.error && (
+            <span className="text-destructive"> · {translateMessage(backup.error)}</span>
+          )}
         </p>
       </div>
       {backup.encrypted && (

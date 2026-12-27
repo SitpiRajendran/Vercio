@@ -22,7 +22,7 @@ Vercio es una aplicación web open source y autoalojada que despliega proyectos 
 | Fuentes de código   | GitLab, GitHub o cualquier registry de imágenes                            |
 | Copias de seguridad | PostgreSQL, MySQL, MariaDB, MongoDB y volúmenes, en S3 o una carpeta       |
 | Inicio de sesión    | Cuenta local con autenticación en dos pasos, SSO OpenID Connect (Keycloak) |
-| Idioma              | Interfaz solo en francés                                                   |
+| Idioma              | Interfaz en francés y en inglés                                            |
 | Puerto              | `127.0.0.1:9000`, para colocar detrás de un proxy inverso                  |
 
 ## Lo que Vercio no hace
@@ -31,7 +31,7 @@ Vercio es una aplicación web open source y autoalojada que despliega proyectos 
 - No gestiona el proxy inverso ni los certificados HTTPS.
 - Solo controla el servidor en el que está instalado.
 - No gestiona Kubernetes.
-- Hoy por hoy no tiene servidor MCP ni API pública documentada.
+- No tiene servidor MCP. Su API HTTP funciona con un token, creado en los ajustes.
 
 ## Prompts listos para copiar
 

@@ -7,6 +7,10 @@ import type {
   TableRows,
   TableRowsQuery,
   AddComposeServiceInput,
+  ApiTokenCreated,
+  ApiTokenInput,
+  ApiTokenView,
+  RollbackInput,
   AuthConfig,
   ChangePassword,
   BranchSummary,
@@ -110,6 +114,7 @@ import type {
   ImageUpdate,
   SystemInfo,
 } from '@vercio/shared'
+import { translateMessage } from '@/lib/i18n'
 
 export interface CatalogGitProvider {
   id: string
@@ -156,7 +161,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       error?: string
       field?: string
     } | null
-    throw new ApiError(response.status, body?.error ?? `Erreur ${response.status}`, body?.field)
+    const message = body?.error ? translateMessage(body.error) : `Erreur ${response.status}`
+    throw new ApiError(response.status, message, body?.field)
   }
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
@@ -349,10 +355,10 @@ export const api = {
         `/projects/${projectId}/environments/${envId}/deployments`,
         json('POST'),
       ),
-    rollback: (projectId: string, envId: string, deploymentId: string) =>
+    rollback: (projectId: string, envId: string, deploymentId: string, input: RollbackInput = {}) =>
       request<DeploymentSummary>(
         `/projects/${projectId}/environments/${envId}/deployments/${deploymentId}/rollback`,
-        json('POST'),
+        json('POST', input),
       ),
     get: (id: string) => request<DeploymentDetail>(`/deployments/${id}`),
     eventsUrl: (id: string, after: number) => `/api/deployments/${id}/events?after=${after}`,
@@ -614,6 +620,11 @@ export const api = {
       }),
     run: (projectId: string, envId: string) =>
       request<{ id: string }>(`/projects/${projectId}/environments/${envId}/backups`, json('POST')),
+    verify: (projectId: string, envId: string, backupId: string) =>
+      request<{ id: string }>(
+        `/projects/${projectId}/environments/${envId}/backups/${backupId}/verify`,
+        json('POST'),
+      ),
     restore: (projectId: string, envId: string, backupId: string, input: BackupRestoreInput) =>
       request<{ id: string }>(
         `/projects/${projectId}/environments/${envId}/backups/${backupId}/restore`,
@@ -625,6 +636,13 @@ export const api = {
       }),
     downloadUrl: (projectId: string, envId: string, backupId: string, item: string) =>
       `/api/projects/${projectId}/environments/${envId}/backups/${backupId}/download${queryString({ item })}`,
+  },
+
+  apiTokens: {
+    list: () => request<ApiTokenView[]>('/settings/api-tokens'),
+    create: (input: ApiTokenInput) =>
+      request<ApiTokenCreated>('/settings/api-tokens', json('POST', input)),
+    revoke: (id: string) => request<void>(`/settings/api-tokens/${id}`, { method: 'DELETE' }),
   },
 
   vercioBackup: {

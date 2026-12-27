@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { formatBytes, formatDateTime } from '@/lib/format'
+import { translateMessage } from '@/lib/i18n'
 
 /** `3 j 4 h 12 min` */
 function formatUptime(seconds: number): string {
@@ -99,7 +100,7 @@ export function SystemInfoTab() {
         <Section icon={<Database />} title="Base de données de Vercio">
           {data.database.error ? (
             <p role="alert" className="text-destructive text-sm">
-              {data.database.error}
+              {translateMessage(data.database.error)}
             </p>
           ) : (
             <>
@@ -122,7 +123,7 @@ export function SystemInfoTab() {
         <Section icon={<Server />} title="Docker">
           {'error' in data.docker ? (
             <p role="alert" className="text-destructive text-sm">
-              {data.docker.error}
+              {translateMessage(data.docker.error)}
             </p>
           ) : (
             <>

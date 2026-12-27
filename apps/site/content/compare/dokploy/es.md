@@ -9,19 +9,21 @@ updated: 2026-12-26
 
 {{table:dokploy}}
 
+## Elige Vercio si…
+
+- quieres copias probadas de verdad: cada semana, Vercio restaura tus bases en un contenedor desechable y cuenta las filas;
+- quieres poder volver atrás con las variables de entonces y, si hace falta, con los datos previos al despliegue;
+- quieres la vuelta atrás automática en proyectos Compose. En Dokploy se basa en Docker Swarm, y la documentación la describe para las aplicaciones;
+- necesitas el SSO OpenID Connect sin licencia. Dokploy lo reserva para su plan Enterprise;
+- quieres que tus imágenes en producción se analicen todos los días;
+- prefieres un software publicado íntegramente bajo AGPL-3.0.
+
 ## Elige Dokploy si…
 
 - quieres desplegar directamente desde el código, sin CI;
 - quieres un entorno de vista previa para cada pull request;
 - tienes previsto un clúster de Docker Swarm o varios servidores;
 - quieres iniciar una aplicación conocida a partir de una plantilla.
-
-## Elige Vercio si…
-
-- quieres la vuelta atrás automática en proyectos Compose. En Dokploy se basa en Docker Swarm, y la documentación la describe para las aplicaciones;
-- necesitas el SSO OpenID Connect sin licencia. Dokploy lo reserva para su plan Enterprise;
-- quieres que tus imágenes en producción se analicen todos los días;
-- prefieres un software publicado íntegramente bajo AGPL-3.0.
 
 ## ¿Se puede pasar de uno a otro?
 

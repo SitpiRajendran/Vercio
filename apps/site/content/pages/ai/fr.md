@@ -22,7 +22,7 @@ Vercio est une application web open source et auto-hébergée qui déploie des p
 | Sources de code  | GitLab, GitHub ou n’importe quel registry d’images                       |
 | Sauvegardes      | PostgreSQL, MySQL, MariaDB, MongoDB et volumes, vers S3 ou un dossier    |
 | Connexion        | Compte local avec double authentification, SSO OpenID Connect (Keycloak) |
-| Langue           | Interface en français uniquement                                         |
+| Langue           | Interface en français et en anglais                                      |
 | Port             | `127.0.0.1:9000`, à placer derrière un reverse proxy                     |
 
 ## Ce que Vercio ne fait pas
@@ -31,7 +31,7 @@ Vercio est une application web open source et auto-hébergée qui déploie des p
 - Il ne gère ni le reverse proxy, ni les certificats HTTPS.
 - Il ne pilote que le serveur sur lequel il est installé.
 - Il ne gère pas Kubernetes.
-- Il n’a pas de serveur MCP ni d’API publique documentée à ce jour.
+- Il n’a pas de serveur MCP. Son API HTTP s’utilise avec un jeton, créé dans les paramètres.
 
 ## Des prompts prêts à copier
 

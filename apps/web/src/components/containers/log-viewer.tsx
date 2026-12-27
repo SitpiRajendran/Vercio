@@ -15,6 +15,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { LOCALE } from '@/lib/i18n'
 
 const ALL = '__all__'
 const MAX_LINES = 5000
@@ -265,7 +266,7 @@ function LogStream({
           <div key={line.id} className="flex gap-3 whitespace-pre-wrap">
             {timestamps && (
               <span className="shrink-0 text-console-muted select-none">
-                {line.at ? new Date(line.at).toLocaleTimeString('fr-FR') : '--:--:--'}
+                {line.at ? new Date(line.at).toLocaleTimeString(LOCALE) : '--:--:--'}
               </span>
             )}
             {!service && (

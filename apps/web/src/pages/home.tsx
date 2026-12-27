@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useWorkbench } from '@/components/workbench/workbench'
 import { api } from '@/lib/api'
+import { translateMessage } from '@/lib/i18n'
 import { formatBytes } from '@/lib/format'
 import { containerStatus, useOverview, useUsage } from '@/lib/overview'
 
@@ -286,7 +287,7 @@ function HostSummary() {
                 : 'text-muted-foreground text-xs'
           }
         >
-          Disque {item.label} : {formatBytes(item.freeBytes)} libres sur{' '}
+          Disque {translateMessage(item.label)} : {formatBytes(item.freeBytes)} libres sur{' '}
           {formatBytes(item.totalBytes)}
         </p>
       ))}

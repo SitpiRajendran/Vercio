@@ -23,6 +23,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import type { EnvTarget } from '@/components/workbench/workbench'
 import { api } from '@/lib/api'
 import { useUsage } from '@/lib/overview'
+import { translateMessage } from '@/lib/i18n'
 
 /** Vue d'ensemble d'un environnement : conteneurs, consommation, liens et activité. */
 export function OverviewTab({
@@ -57,7 +58,9 @@ export function OverviewTab({
         {last?.status === 'failed' && (
           <div className="border-destructive/40 bg-destructive/10 rounded-md border p-3 text-sm">
             <p className="font-medium">Le dernier déploiement a échoué</p>
-            {last.error && <p className="text-muted-foreground mt-1 text-xs">{last.error}</p>}
+            {last.error && (
+              <p className="text-muted-foreground mt-1 text-xs">{translateMessage(last.error)}</p>
+            )}
             <p className="text-muted-foreground mt-1 text-xs">
               Les conteneurs « jamais démarrés » sont ceux qu’il a créés sans pouvoir les lancer :
               ils seront remplacés au prochain déploiement réussi.{' '}

@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { LOCALE } from '@/lib/i18n'
 
 const WIDTH = 160
 const HEIGHT = 36
@@ -106,7 +107,7 @@ export function Sparkline({
           <span className="font-medium tabular-nums">{format(hovered.value)}</span>
           <span className="text-muted-foreground">
             {' · '}
-            {new Date(times[hovered.index]!).toLocaleTimeString('fr-FR')}
+            {new Date(times[hovered.index]!).toLocaleTimeString(LOCALE)}
           </span>
         </div>
       )}

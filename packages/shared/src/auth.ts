@@ -178,3 +178,29 @@ export const firstRunSchema = z.object({
   password: newPasswordSchema,
 })
 export type FirstRunInput = z.input<typeof firstRunSchema>
+
+export const API_TOKEN_PREFIX = 'vrc_'
+export const apiTokenRoleSchema = z.enum(['vercio-deployer', 'vercio-viewer'])
+export type ApiTokenRole = z.infer<typeof apiTokenRoleSchema>
+
+export const apiTokenInputSchema = z.object({
+  name: z.string().trim().min(1, { message: 'Nom requis' }).max(64),
+  role: apiTokenRoleSchema,
+  expiresInDays: z.number().int().min(1).max(365).nullable(),
+})
+export type ApiTokenInput = z.input<typeof apiTokenInputSchema>
+
+export interface ApiTokenView {
+  id: string
+  name: string
+  preview: string
+  role: ApiTokenRole
+  username: string
+  expiresAt: string | null
+  lastUsedAt: string | null
+  createdAt: string
+}
+
+export interface ApiTokenCreated extends ApiTokenView {
+  token: string
+}

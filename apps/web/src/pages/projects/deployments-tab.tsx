@@ -1,16 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import {
-  ChevronLeft,
-  ChevronRight,
-  History,
-  Loader2,
-  RotateCcw,
-  ScrollText,
-  Search,
-} from 'lucide-react'
-import { toast } from 'sonner'
+import { ChevronLeft, ChevronRight, History, ScrollText, Search } from 'lucide-react'
 import type { DeploymentSummary, ProjectView } from '@vercio/shared'
 import {
   DeploymentStatusBadge,
@@ -18,6 +9,7 @@ import {
   duration,
   TRIGGER_LABELS,
 } from '@/components/projects/deployment-status'
+import { RollbackButton } from '@/components/projects/rollback-button'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -31,6 +23,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { formatDateTime, formatRelative } from '@/lib/format'
 import { ScrollRegion } from '@/components/common/scroll-region'
+import { translateMessage } from '@/lib/i18n'
 
 export function DeploymentsTab({
   project,
@@ -167,6 +160,7 @@ function DeploymentTable({
                 key={deployment.id}
                 project={project}
                 deployment={deployment}
+                history={deployments}
                 isCurrent={currentId === deployment.id}
                 canDeploy={canDeploy}
               />
@@ -236,29 +230,16 @@ function DeploymentTable({
 function DeploymentRow({
   project,
   deployment,
+  history,
   isCurrent,
   canDeploy,
 }: {
   project: ProjectView
   deployment: DeploymentSummary
+  history: DeploymentSummary[]
   isCurrent: boolean
   canDeploy: boolean
 }) {
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const rollback = useMutation({
-    mutationFn: () => api.deployments.rollback(project.id, deployment.environmentId, deployment.id),
-    onSuccess: async (created) => {
-      toast.success('Retour à cette version lancé')
-      await queryClient.invalidateQueries({ queryKey: ['projects', project.slug] })
-      await navigate({
-        to: '/projets/$slug/deploiements/$deploymentId',
-        params: { slug: project.slug, deploymentId: created.id },
-      })
-    },
-    onError: (error) => toast.error(error.message),
-  })
-
   const commit = Object.values(deployment.versions).find((version) => version.commit)?.commit
   const tags = deployedTags(deployment)
 
@@ -290,8 +271,11 @@ function DeploymentRow({
         )}
         {commit?.author && <p className="text-muted-foreground text-xs">{commit.author}</p>}
         {deployment.error && (
-          <p className="text-destructive truncate text-xs" title={deployment.error}>
-            {deployment.error}
+          <p
+            className="text-destructive truncate text-xs"
+            title={translateMessage(deployment.error)}
+          >
+            {translateMessage(deployment.error)}
           </p>
         )}
       </td>
@@ -323,15 +307,14 @@ function DeploymentRow({
           </Link>
         </Button>
         {canDeploy && deployment.status === 'succeeded' && !isCurrent && (
-          <Button
+          <RollbackButton
+            project={project}
+            deployment={deployment}
+            history={history}
+            label="Revenir"
             variant="ghost"
             size="sm"
-            onClick={() => rollback.mutate()}
-            disabled={rollback.isPending}
-          >
-            {rollback.isPending ? <Loader2 className="animate-spin" /> : <RotateCcw />}
-            Revenir
-          </Button>
+          />
         )}
       </td>
     </tr>

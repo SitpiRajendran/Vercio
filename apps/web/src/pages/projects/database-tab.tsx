@@ -32,6 +32,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/lib/api'
 import { formatBytes } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { LOCALE } from '@/lib/i18n'
 
 /** Services PostgreSQL de l'environnement : l'onglet n'apparaît que s'il y en a. */
 export function useDatabaseServices(projectId: string, envId: string, enabled: boolean) {
@@ -313,7 +314,7 @@ function TableView({
           />
         </div>
         <span className="text-muted-foreground text-sm">
-          {data ? `${data.total.toLocaleString('fr-FR')} ligne${data.total > 1 ? 's' : ''}` : '…'}
+          {data ? `${data.total.toLocaleString(LOCALE)} ligne${data.total > 1 ? 's' : ''}` : '…'}
           {rows.isFetching && <Loader2 className="ml-2 inline size-3.5 animate-spin" />}
         </span>
         <div className="ml-auto flex items-center gap-1">

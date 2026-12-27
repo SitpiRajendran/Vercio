@@ -1,6 +1,7 @@
 import { AlertTriangle, Box, XCircle } from 'lucide-react'
 import type { ComposeAnalysis } from '@vercio/shared'
 import { Badge } from '@/components/ui/badge'
+import { translateMessage } from '@/lib/i18n'
 
 /** Résumé d'un fichier Compose : services détectés, erreurs et points d'attention. */
 export function ComposeAnalysisView({ analysis }: { analysis: ComposeAnalysis }) {
@@ -11,7 +12,7 @@ export function ComposeAnalysisView({ analysis }: { analysis: ComposeAnalysis })
         className="border-destructive/40 bg-destructive/5 flex items-start gap-2 rounded-lg border p-3 text-sm"
       >
         <XCircle className="text-destructive mt-0.5 size-4 shrink-0" />
-        {analysis.error}
+        {translateMessage(analysis.error)}
       </p>
     )
   }

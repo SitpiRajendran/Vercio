@@ -11,6 +11,7 @@ import { ensureLocalAdmin, setupCode } from './bootstrap.js'
 import { SsoManager } from './auth/sso.js'
 import { authRoutes } from './auth/routes.js'
 import { SessionStore } from './auth/sessions.js'
+import { ApiTokenStore } from './auth/api-tokens.js'
 import type { Config } from './config.js'
 import { spawnRunner, type CommandRunner } from './deploy/command.js'
 import { DeploymentEngine } from './deploy/engine.js'
@@ -31,6 +32,7 @@ import { NotificationService } from './notifications/service.js'
 import { catalogRoutes } from './routes/catalog.js'
 import { projectRoutes } from './routes/projects.js'
 import { notificationRoutes } from './routes/notifications.js'
+import { apiTokenRoutes } from './routes/api-tokens.js'
 import { ssoRoutes } from './routes/sso.js'
 import { settingsRoutes } from './routes/settings.js'
 import { containerRoutes } from './routes/containers.js'
@@ -153,6 +155,7 @@ export async function buildApp({
     restart,
   })
   await backupService.recover()
+  engine.useBackups(backupService)
   if (watchers) backupService.start()
   app.addHook('onClose', async () => {
     backupService.stop()
@@ -242,7 +245,8 @@ export async function buildApp({
 
   await app.register(cookie)
   await app.register(rateLimit, { global: false })
-  await app.register(authPlugin, { sessions, publicOrigin: publicUrl.origin })
+  const apiTokens = new ApiTokenStore(db)
+  await app.register(authPlugin, { sessions, apiTokens, publicOrigin: publicUrl.origin })
   // Terminal web : messages de 64 Kio au plus (saisie, collage).
   await app.register(websocket, { options: { maxPayload: 64 * 1024 } })
   const stats = new StatsSampler(host, app.log)
@@ -291,6 +295,7 @@ export async function buildApp({
         sso,
       })
       await api.register(settingsRoutes, { prefix: '/settings', db, box })
+      await api.register(apiTokenRoutes, { prefix: '/settings/api-tokens', db, apiTokens })
       await api.register(ssoRoutes, { prefix: '/settings/sso', db, sso })
       await api.register(notificationRoutes, { prefix: '/settings', db, box, notifications })
       await api.register(userRoutes, {

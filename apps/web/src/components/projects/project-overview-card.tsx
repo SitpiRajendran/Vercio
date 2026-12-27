@@ -33,6 +33,7 @@ import { formatDateTime, formatRelative } from '@/lib/format'
 import { environmentStatus, TONE_TEXT } from '@/lib/overview'
 import { StatusDot } from '@/components/common/status-dot'
 import { cn } from '@/lib/utils'
+import { translateMessage } from '@/lib/i18n'
 
 const STORAGE_KEY = 'vercio:environnement'
 
@@ -484,7 +485,7 @@ function CardBody({
       {env.lastDeployment?.status === 'failed' && (
         <p className="text-destructive text-xs">
           Dernier déploiement échoué
-          {env.lastDeployment.error ? ` : ${env.lastDeployment.error}` : ''}{' '}
+          {env.lastDeployment.error ? ` : ${translateMessage(env.lastDeployment.error)}` : ''}{' '}
           <Link
             to="/projets/$slug/deploiements/$deploymentId"
             params={{ slug: project.slug, deploymentId: env.lastDeployment.id }}

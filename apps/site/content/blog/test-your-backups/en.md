@@ -45,4 +45,6 @@ Set a reminder every three months. Write down how long it takes: that is how lon
 
 Vercio schedules backups of PostgreSQL, MySQL, MariaDB, MongoDB and your volumes, to S3 or a folder, encrypted if you ask. Restoring starts from the interface.
 
+It also runs the test for you: every week, it restores your databases into a throwaway container with no network, counts tables and rows, and records how long it took. If a database does not come back, you are told.
+
 Remember to back up Vercio itself, and to keep `VERCIO_SECRET_KEY` off the server. It is all in [the backup guide](page:docs/backups).

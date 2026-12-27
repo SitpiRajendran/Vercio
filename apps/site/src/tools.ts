@@ -20,6 +20,18 @@ export const CRITERIA = {
     'Vuelta automática si falla un proyecto Compose',
     'Automatische Rückkehr, wenn ein Compose-Projekt scheitert',
   ),
+  dataRollback: t(
+    'Bases sauvegardées avant chaque déploiement',
+    'Databases backed up before each deployment',
+    'Bases copiadas antes de cada despliegue',
+    'Datenbanken vor jedem Deployment gesichert',
+  ),
+  restoreTest: t(
+    'Restauration des bases testée automatiquement',
+    'Database restores tested automatically',
+    'Restauración de bases probada automáticamente',
+    'Wiederherstellung der Datenbanken automatisch getestet',
+  ),
   databases: t(
     'Sauvegardes de bases planifiées',
     'Scheduled database backups',
@@ -86,6 +98,8 @@ export const TOOLS: Record<ToolId, Tool> = {
     cells: {
       compose: 'yes',
       rollback: 'yes',
+      dataRollback: 'yes',
+      restoreTest: 'yes',
       databases: 'yes',
       scan: 'yes',
       sso: 'yes',
@@ -112,6 +126,8 @@ export const TOOLS: Record<ToolId, Tool> = {
         'no',
         t('Hors Compose', 'Not for Compose', 'No para Compose', 'Nicht für Compose'),
       ],
+      dataRollback: 'undocumented',
+      restoreTest: 'undocumented',
       databases: 'yes',
       scan: 'yes',
       sso: 'yes',
@@ -134,6 +150,7 @@ export const TOOLS: Record<ToolId, Tool> = {
       ['README', 'https://github.com/Dokploy/dokploy'],
       ['Rollbacks', 'https://docs.dokploy.com/docs/core/applications/rollbacks'],
       ['Docker Compose', 'https://docs.dokploy.com/docs/core/docker-compose'],
+      ['Backups', 'https://docs.dokploy.com/docs/core/databases/backups'],
       ['Enterprise', 'https://docs.dokploy.com/docs/core/enterprise'],
     ],
     cells: {
@@ -147,6 +164,8 @@ export const TOOLS: Record<ToolId, Tool> = {
           'Anwendungen, über Swarm',
         ),
       ],
+      dataRollback: 'undocumented',
+      restoreTest: 'undocumented',
       databases: 'yes',
       scan: 'undocumented',
       sso: ['no', same('Enterprise')],
@@ -172,6 +191,8 @@ export const TOOLS: Record<ToolId, Tool> = {
     cells: {
       compose: 'yes',
       rollback: 'undocumented',
+      dataRollback: 'no',
+      restoreTest: 'no',
       databases: 'no',
       scan: ['partial', KUBERNETES],
       sso: ['yes', same('OAuth')],
@@ -194,6 +215,8 @@ export const TOOLS: Record<ToolId, Tool> = {
     cells: {
       compose: 'yes',
       rollback: 'undocumented',
+      dataRollback: 'no',
+      restoreTest: 'no',
       databases: [
         'no',
         t('Sa propre base', 'Its own database', 'Su propia base', 'Nur die eigene'),

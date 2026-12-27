@@ -2,7 +2,7 @@
 
 Einstellungen, Konten, SSO, Backups und Wiederherstellung. Für eine Erstinstallation beginnst du mit der [README](../../README.md#get-started). Wie Vercio intern funktioniert, wie du Fehler behebst und wie du Schritt für Schritt eine Anwendung hinzufügst, steht im [Betriebshandbuch](exploitation.md).
 
-> Die Oberfläche ist vorerst auf Französisch. Die Menünamen stehen unten auf Französisch, zusammen mit ihrer Bedeutung.
+> Die Oberfläche gibt es auf Französisch und Englisch: Jede Person wählt im Menü ihres Kontos. Die Menünamen stehen unten auf Französisch, zusammen mit ihrer Bedeutung.
 
 - [Konfiguration](#konfiguration)
 - [Tägliche Nutzung](#tägliche-nutzung)
@@ -78,6 +78,22 @@ services:
       - ./ca.pem:/etc/vercio/ca.pem:ro
 ```
 
+### API-Tokens
+
+Ein Administrator erstellt ein Token unter **Paramètres → API** (Einstellungen → API), mit einer Rolle (`vercio-deployer` oder `vercio-viewer`) und einem Ablaufdatum. Es wird nur einmal angezeigt. Ein Token erreicht weder die Administrator-Einstellungen noch die Konten und funktioniert nicht mehr, wenn das Konto deaktiviert wird, das es erstellt hat.
+
+```sh
+curl -H "Authorization: Bearer $VERCIO_TOKEN" https://vercio.example.com/api/projects
+```
+
+Diese Liste enthält die Kennung jedes Projekts und seiner Umgebungen. So deployst du und verfolgst dann das Ergebnis (`status`):
+
+```sh
+curl -X POST -H "Authorization: Bearer $VERCIO_TOKEN" \
+  https://vercio.example.com/api/projects/PROJEKT/environments/UMGEBUNG/deployments
+curl -H "Authorization: Bearer $VERCIO_TOKEN" https://vercio.example.com/api/deployments/DEPLOYMENT
+```
+
 ## Backups
 
 Füge unter **Paramètres → Sauvegardes** (Einstellungen → Backups) ein Ziel hinzu, einen S3-Bucket oder einen Ordner, und konfiguriere dann jedes Projekt in seinem Tab **Sauvegardes** (Backups). Aktiviere auf derselben Einstellungsseite auch das Backup von Vercio selbst.
@@ -88,6 +104,13 @@ Wenn du Backups verschlüsselst, notiere die Passphrase an einem anderen Ort: Oh
 docker run --rm -i -v "$PWD:/w" ghcr.io/sitpirajendran/vercio \
   node dist/cli.js decrypt-backup /w/db.sql.gz.enc /w/db.sql.gz
 ```
+
+### Backup vor dem Deployment und Wiederherstellungstest
+
+Zwei Optionen im Tab **Sauvegardes** (Backups) eines Projekts, bei einer neuen Konfiguration standardmäßig aktiv:
+
+- **Avant chaque déploiement** (Vor jedem Deployment): Laufende Datenbanken werden direkt vor dem Versionswechsel gesichert. Schlägt dieses Backup fehl, wird das Deployment abgebrochen und nichts ersetzt. Um zu einer älteren Version zurückzukehren, holt **Revenir** (Zurück) ihre Images, ihre Compose-Datei und ihre Variablen zurück. Ein Administrator kann zusätzlich **Remettre aussi les données de cette version** (Auch die Daten dieser Version wiederherstellen) ankreuzen: Der aktuelle Stand wird gesichert, dann werden die Datenbanken ersetzt. Alles, was seitdem geschrieben wurde, ist dann nicht mehr in den Datenbanken. Volumes ändern sich nicht.
+- **Tester la restauration chaque semaine** (Wiederherstellung jede Woche testen): Nach einem geplanten Backup wird jede Datenbank in einem Wegwerf-Container ohne Netzwerk aus demselben Image wiederhergestellt. Vercio zählt Tabellen und Zeilen und zeigt die Dauer an. Volume-Archive werden vollständig gelesen, aber nicht wiederhergestellt. Ein Fehler löst die Meldung für fehlgeschlagene Backups aus. Plane während des Tests Platz für eine Kopie deiner Datenbanken ein.
 
 ### Vercio von Hand wiederherstellen (wenn es nicht mehr startet)
 

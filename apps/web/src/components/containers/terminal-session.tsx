@@ -16,6 +16,7 @@ import {
 import { api, ApiError } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import type { TerminalStatus, TerminalTab } from '@/components/workbench/workbench'
+import { translateMessage } from '@/lib/i18n'
 
 const SHELL_LABELS: Record<TerminalShell, string> = {
   auto: 'Shell automatique (bash, sinon sh)',
@@ -117,7 +118,7 @@ function TerminalPane({
           </Button>
         )}
         {status.state === 'error' && (
-          <span className="text-destructive text-xs">{status.message}</span>
+          <span className="text-destructive text-xs">{translateMessage(status.message)}</span>
         )}
         <span className="text-muted-foreground ml-auto hidden text-xs sm:inline">
           Session journalisée (ouverture et fermeture, pas son contenu).

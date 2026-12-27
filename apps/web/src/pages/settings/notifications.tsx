@@ -71,6 +71,7 @@ import { cn } from '@/lib/utils'
 import { ConnectionBadge, ConnectionResult } from './connection-result'
 import { Field } from './form-fields'
 import { EmptyState } from './resource-list'
+import { LOCALE, translateMessage } from '@/lib/i18n'
 
 const channelsKey = ['settings', 'notifications', 'channels'] as const
 const deliveriesKey = ['settings', 'notifications', 'deliveries'] as const
@@ -83,7 +84,7 @@ const TYPE_ICONS: Record<NotificationChannelType, ReactNode> = {
 }
 
 function formatDate(value: string): string {
-  return new Date(value).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+  return new Date(value).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' })
 }
 
 export function NotificationsSettingsTab() {
@@ -1209,7 +1210,7 @@ function DeliveriesSection() {
                       ` · ${delivery.suppressedCount} répétition(s) regroupée(s)`}
                     {delivery.nextAttemptAt &&
                       delivery.attempts > 0 &&
-                      ` · nouvel essai à ${new Date(delivery.nextAttemptAt).toLocaleTimeString('fr-FR', { timeStyle: 'short' })}`}
+                      ` · nouvel essai à ${new Date(delivery.nextAttemptAt).toLocaleTimeString(LOCALE, { timeStyle: 'short' })}`}
                   </p>
                   {delivery.error && (
                     <p
@@ -1218,7 +1219,7 @@ function DeliveriesSection() {
                         delivery.status === 'sent' ? 'text-warning' : 'text-destructive',
                       )}
                     >
-                      {delivery.error}
+                      {translateMessage(delivery.error)}
                     </p>
                   )}
                 </div>

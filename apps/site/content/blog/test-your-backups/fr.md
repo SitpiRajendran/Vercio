@@ -45,4 +45,6 @@ Mettez un rappel tous les trois mois. Notez le temps que ça prend : c’est la 
 
 Vercio planifie les sauvegardes de PostgreSQL, MySQL, MariaDB, MongoDB et de vos volumes, vers S3 ou un dossier, chiffrées si vous le demandez. La restauration se lance depuis l’interface.
 
+Et il fait l’essai à votre place : chaque semaine, il restaure vos bases dans un conteneur jetable, sans réseau, compte les tables et les lignes, et note la durée. Si une base ne revient pas, vous êtes prévenu.
+
 Pensez aussi à sauvegarder Vercio lui-même, et à garder `VERCIO_SECRET_KEY` hors du serveur. Tout est dans [le guide des sauvegardes](page:docs/backups).

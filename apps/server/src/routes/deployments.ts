@@ -1,11 +1,14 @@
 import type { FastifyPluginAsync } from 'fastify'
-import { and, asc, desc, eq, gt, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, gte, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import type {
-  DeploymentDetail,
-  DeploymentEvent,
-  DeploymentLogLine,
-  DeploymentSummary,
+import {
+  dataLeftBy,
+  hasRole,
+  rollbackInputSchema,
+  type DeploymentDetail,
+  type DeploymentEvent,
+  type DeploymentLogLine,
+  type DeploymentSummary,
 } from '@vercio/shared'
 import type { Database } from '../db/client.js'
 import {
@@ -101,7 +104,8 @@ export const deploymentRoutes: FastifyPluginAsync<{
     deployer,
     async (request, reply) => {
       const params = parseInput(envParams.extend({ deploymentId: z.uuid() }), request.params, reply)
-      if (!params) return
+      const input = params && parseInput(rollbackInputSchema, request.body ?? undefined, reply)
+      if (!params || !input) return
       const found = await findEnvironment(params.id, params.envId)
       if (!found) return reply.code(404).send({ error: 'Environnement introuvable' })
       const [target] = await db
@@ -116,6 +120,37 @@ export const deploymentRoutes: FastifyPluginAsync<{
         return reply
           .code(400)
           .send({ error: 'Seul un déploiement réussi peut servir de version de retour' })
+      }
+      let restoreBackupId: string | null = null
+      if (input.restoreData) {
+        if (!hasRole(request.user!.roles, 'vercio-admin')) {
+          return reply
+            .code(403)
+            .send({ error: 'Seul un administrateur peut remettre les données en arrière' })
+        }
+        if (input.confirm.trim() !== found.project.name) {
+          return reply
+            .code(400)
+            .send({ error: 'Retapez le nom du projet pour confirmer', field: 'confirm' })
+        }
+        const history = await db
+          .select()
+          .from(deployments)
+          .where(
+            and(
+              eq(deployments.environmentId, params.envId),
+              gte(deployments.createdAt, target.createdAt),
+            ),
+          )
+        restoreBackupId = dataLeftBy(
+          history.map((row) => toSummary(row, null)),
+          target.id,
+        )
+        if (!restoreBackupId) {
+          return reply
+            .code(409)
+            .send({ error: 'Aucune sauvegarde fiable des données de cette version' })
+        }
       }
       // L'environnement est verrouillé sur la version rétablie : un webhook ou un nouveau
       // déploiement ne remet pas en service la version qu'on vient de quitter.
@@ -135,6 +170,7 @@ export const deploymentRoutes: FastifyPluginAsync<{
         trigger: 'rollback',
         userId: request.user!.id,
         rollbackOfId: target.id,
+        restoreBackupId,
       })
       await auditAction(
         db,
@@ -144,6 +180,7 @@ export const deploymentRoutes: FastifyPluginAsync<{
         {
           deploymentId: deployment.id,
           to: target.id,
+          ...(restoreBackupId ? { restoreBackupId } : {}),
         },
       )
       return reply.code(202).send(deployment)
@@ -194,6 +231,7 @@ export const deploymentRoutes: FastifyPluginAsync<{
       projectSlug: row.project.slug,
       environmentName: row.env.name,
       composeOverride: row.deployment.composeOverride,
+      variables: await engine.deployedVariables(row.deployment),
       logs: logs.map(toLogLine),
     }
     return detail

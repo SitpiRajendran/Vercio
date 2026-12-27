@@ -11,18 +11,20 @@ updated: 2026-12-26
 
 La tabla describe Portainer Community Edition. La Business Edition añade funciones y se paga por nodo.
 
+## Elige Vercio si…
+
+- quieres copias probadas de verdad: cada semana, Vercio restaura tus bases en un contenedor desechable y cuenta las filas;
+- quieres poder volver atrás con las variables de entonces y, si hace falta, con los datos previos al despliegue;
+- quieres un historial de despliegues con el commit de cada versión;
+- quieres que un despliegue fallido se repare solo;
+- quieres hacer copias de seguridad de PostgreSQL, MySQL, MariaDB o MongoDB. La copia de seguridad de Portainer cubre su propia configuración, no los datos de tus contenedores;
+- quieres una interfaz en francés o en inglés. Portainer solo está disponible en inglés.
+
 ## Elige Portainer si…
 
 - administras Kubernetes o Docker Swarm;
 - gestionas muchos entornos remotos;
 - quieres ajustarlo todo a mano: redes, volúmenes, imágenes, contenedores.
-
-## Elige Vercio si…
-
-- quieres un historial de despliegues con el commit de cada versión;
-- quieres que un despliegue fallido se repare solo;
-- quieres hacer copias de seguridad de PostgreSQL, MySQL, MariaDB o MongoDB. La copia de seguridad de Portainer cubre su propia configuración, no los datos de tus contenedores;
-- te manejas bien con una interfaz en francés. Portainer solo está disponible en inglés.
 
 ## ¿Se pueden usar los dos?
 

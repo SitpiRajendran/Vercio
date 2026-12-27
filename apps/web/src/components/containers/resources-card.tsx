@@ -7,9 +7,10 @@ import { api } from '@/lib/api'
 import { formatBytes } from '@/lib/format'
 import { Sparkline } from './sparkline'
 import { ScrollRegion } from '@/components/common/scroll-region'
+import { LOCALE } from '@/lib/i18n'
 
 const percent = (value: number) =>
-  `${value.toLocaleString('fr-FR', { maximumFractionDigits: value < 10 ? 1 : 0 })} %`
+  `${value.toLocaleString(LOCALE, { maximumFractionDigits: value < 10 ? 1 : 0 })} %`
 const rate = (value: number) => `${formatBytes(value)}/s`
 
 /** Débit moyen entre les deux dernières mesures. */

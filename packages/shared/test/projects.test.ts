@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { composeCandidates, defaultComposeFile } from '../src/projects.js'
+import { composeCandidates, dataLeftBy, defaultComposeFile } from '../src/projects.js'
 
 describe('Fichiers Compose d’un dépôt', () => {
   const tree = [
@@ -25,5 +25,25 @@ describe('Fichiers Compose d’un dépôt', () => {
   it('détecte le fichier Compose standard à la racine', () => {
     expect(defaultComposeFile(['docker-compose.yml', 'compose.yaml'])).toBe('compose.yaml')
     expect(defaultComposeFile(composeCandidates(tree))).toBeNull()
+  })
+})
+
+describe('Données laissées par une version', () => {
+  const deployment = (id: string, backupId: string | null, status = 'succeeded' as const) => ({
+    id,
+    backupId,
+    status,
+    createdAt: `2026-01-0${id}T00:00:00.000Z`,
+  })
+
+  it('prend la sauvegarde du déploiement qui suit immédiatement', () => {
+    const history = [deployment('3', 'b3'), deployment('2', 'b2'), deployment('1', null)]
+    expect(dataLeftBy(history, '1')).toBe('b2')
+    expect(dataLeftBy(history, '3')).toBeNull()
+  })
+
+  it('ne saute pas un déploiement sans sauvegarde', () => {
+    const history = [deployment('3', 'b3'), deployment('2', null), deployment('1', null)]
+    expect(dataLeftBy(history, '1')).toBeNull()
   })
 })

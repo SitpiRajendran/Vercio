@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { AlertCircle, KeyRound, LifeBuoy, Loader2, ShieldCheck } from 'lucide-react'
+import { AlertCircle, KeyRound, LifeBuoy, Languages, Loader2, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   PASSWORD_MIN_LENGTH,
@@ -28,6 +28,7 @@ import { Label } from '@/components/ui/label'
 import { Field } from '@/pages/settings/form-fields'
 import { Separator } from '@/components/ui/separator'
 import rails from '@/assets/rails.svg'
+import { chooseLanguage, LANGUAGES, otherLanguage } from '@/lib/i18n'
 import { api, ApiError } from '@/lib/api'
 import { meQueryKey } from '@/lib/auth'
 
@@ -73,6 +74,16 @@ export function LoginPage() {
         </p>
       </div>
       <div className="flex w-full max-w-md flex-col justify-center justify-self-center p-4 py-8 sm:p-8">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mb-3 self-end"
+          lang={otherLanguage}
+          onClick={() => chooseLanguage(otherLanguage)}
+        >
+          <Languages />
+          {LANGUAGES[otherLanguage]}
+        </Button>
         {step === 'credentials' && config?.setupRequired && (
           <FirstRun
             onNext={(name) => {

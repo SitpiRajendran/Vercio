@@ -123,11 +123,15 @@ export const backupPlanInputSchema = z.object({
     .record(z.string().max(300), z.boolean())
     .refine((value) => Object.keys(value).length <= 200, { message: 'Trop d’éléments' })
     .default({}),
+  beforeDeploy: z.boolean().default(false),
+  verifyEveryDays: z.number().int().min(1).max(90).nullable().default(null),
 })
 export type BackupPlanInput = z.input<typeof backupPlanInputSchema>
 
 export const DEFAULT_BACKUP_SCHEDULE: BackupSchedule = { kind: 'daily', time: '03:00' }
 export const DEFAULT_BACKUP_KEEP = 7
+export const DEFAULT_VERIFY_EVERY_DAYS = 7
+export const MIN_DEPLOY_BACKUPS_KEPT = 5
 
 export interface BackupPlanView {
   enabled: boolean
@@ -135,6 +139,8 @@ export interface BackupPlanView {
   schedule: BackupSchedule
   keep: number
   selection: Record<string, boolean>
+  beforeDeploy: boolean
+  verifyEveryDays: number | null
   nextRunAt: string | null
 }
 
@@ -180,7 +186,34 @@ export interface BackupPlanPage {
 // --- Historique -------------------------------------------------------------------------
 
 export type BackupStatus = 'running' | 'succeeded' | 'partial' | 'failed'
-export type BackupTrigger = 'manual' | 'schedule'
+export type BackupTrigger = 'manual' | 'schedule' | 'deploy'
+
+export type BackupVerificationStatus = 'running' | 'succeeded' | 'failed'
+
+export interface BackupVerificationResult {
+  key: string
+  kind: BackupItemKind
+  name: string
+  status: 'ok' | 'failed'
+  durationMs: number
+  tables: number | null
+  rows: number | null
+  files: number | null
+  error: string | null
+}
+
+export interface BackupVerificationView {
+  id: string
+  backupId: string | null
+  backupStartedAt: string
+  status: BackupVerificationStatus
+  results: BackupVerificationResult[]
+  logs: string[]
+  error: string | null
+  username: string | null
+  startedAt: string
+  finishedAt: string | null
+}
 
 export interface BackupItem {
   key: string
@@ -196,6 +229,8 @@ export interface BackupItem {
   hmac?: string
   /** Base de Vercio : migrations appliquées au moment de la sauvegarde. */
   migrations?: number
+  image?: string
+  tables?: number
 }
 
 export interface BackupView {
@@ -242,6 +277,7 @@ export interface BackupSummary {
 /** Onglet « Sauvegardes » d'un environnement. */
 export interface BackupEnvironmentPage extends BackupPlanPage {
   backups: BackupView[]
+  verifications: BackupVerificationView[]
 }
 
 export interface BackupDetail extends BackupView {
@@ -261,7 +297,11 @@ export interface BackupDestinationChoice {
 // --- Sauvegarde de Vercio lui-même ------------------------------------------------------
 
 /** Base de données de Vercio (projets, comptes, secrets chiffrés, historique). */
-export const vercioBackupPlanInputSchema = backupPlanInputSchema.omit({ selection: true })
+export const vercioBackupPlanInputSchema = backupPlanInputSchema.omit({
+  selection: true,
+  beforeDeploy: true,
+  verifyEveryDays: true,
+})
 export type VercioBackupPlanInput = z.input<typeof vercioBackupPlanInputSchema>
 
 export interface VercioBackupPage {

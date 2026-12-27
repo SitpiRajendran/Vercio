@@ -38,6 +38,7 @@ import { useCurrentUser } from '@/lib/auth'
 import { formatBytes } from '@/lib/format'
 import { ScrollRegion } from '@/components/common/scroll-region'
 import { cn } from '@/lib/utils'
+import { translateMessage } from '@/lib/i18n'
 
 export function ContainersPage() {
   const { data: user } = useCurrentUser()
@@ -237,7 +238,7 @@ function Cleanup() {
       const failures = Object.entries(result.targets).filter(([, item]) => item?.error)
       if (failures.length) {
         toast.error(
-          `Nettoyage partiel : ${failures.map(([target, item]) => `${CLEANUP_LABELS[target as CleanupTarget].label} (${item!.error})`).join(', ')}`,
+          `Nettoyage partiel : ${failures.map(([target, item]) => `${CLEANUP_LABELS[target as CleanupTarget].label} (${translateMessage(item!.error!)})`).join(', ')}`,
         )
       } else {
         toast.success(`${formatBytes(result.totalBytes)} récupérés`)

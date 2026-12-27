@@ -43,6 +43,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { api, ApiError } from '@/lib/api'
 import { useDebounced } from '@/lib/use-debounced'
 import { cn } from '@/lib/utils'
+import { translateMessage } from '@/lib/i18n'
 
 type Kind = 'compose' | 'single' | 'import'
 type ComposeMode = 'git' | 'inline'
@@ -367,7 +368,8 @@ export function NewProjectPage() {
               />
               {imported && 'error' in imported.compose && (
                 <p className="text-warning mt-3 text-sm">
-                  {imported.compose.path ?? 'Fichier Compose'} : {imported.compose.error}
+                  {imported.compose.path ?? 'Fichier Compose'} :{' '}
+                  {translateMessage(imported.compose.error)}
                 </p>
               )}
             </CardContent>

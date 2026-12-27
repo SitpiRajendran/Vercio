@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { api } from '@/lib/api'
 import { useProjectCompose } from '@/lib/project-compose'
+import { translateMessage } from '@/lib/i18n'
 
 /**
  * Services mis à jour sans coupure : la nouvelle version démarre à côté de l'ancienne, qui ne
@@ -63,7 +64,7 @@ function Form({
                 </Label>
                 <p className="text-muted-foreground text-xs">
                   {!info.eligible
-                    ? `Impossible : ${info.reason}.`
+                    ? `Impossible : ${translateMessage(info.reason)}.`
                     : service.ports.length
                       ? `Ports ${service.ports.join(', ')} repris par un relais, qui reste en place pendant la bascule.`
                       : 'Joint par les autres services par son nom : rien à relayer.'}
@@ -77,7 +78,7 @@ function Form({
                 {info.warning && on && (
                   <p className="text-warning mt-1 flex items-start gap-1 text-xs">
                     <TriangleAlert className="mt-0.5 size-3 shrink-0" />
-                    {info.warning}
+                    {translateMessage(info.warning)}
                   </p>
                 )}
               </div>

@@ -44,6 +44,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { api } from '@/lib/api'
 import { formatDateTime, formatRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { translateMessage } from '@/lib/i18n'
 
 export function WebhooksTab({
   project,
@@ -552,7 +553,7 @@ function EventsCard({
                     {result.label}
                   </Badge>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate">{event.reason}</p>
+                    <p className="truncate">{translateMessage(event.reason)}</p>
                     <p className="text-muted-foreground truncate text-xs">
                       <span title={formatDateTime(event.createdAt)}>
                         {formatRelative(event.createdAt)}

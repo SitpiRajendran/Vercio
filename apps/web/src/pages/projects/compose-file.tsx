@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/lib/api'
 import { formatDateTime, formatRelative } from '@/lib/format'
+import { translateMessage } from '@/lib/i18n'
 
 function download(content: string, filename: string) {
   const url = URL.createObjectURL(new Blob([content], { type: 'text/yaml;charset=utf-8' }))
@@ -125,7 +126,7 @@ export function ComposeFileCard({
                   <FileView content={data.source.content} filename={`${prefix}-compose.yml`} />
                 ) : (
                   <Alert variant="destructive">
-                    <AlertDescription>{data.source.error}</AlertDescription>
+                    <AlertDescription>{translateMessage(data.source.error)}</AlertDescription>
                   </Alert>
                 )}
               </TabsContent>

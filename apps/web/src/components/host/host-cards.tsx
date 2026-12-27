@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
+import { translateMessage } from '@/lib/i18n'
 import { formatBytes } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -141,7 +142,9 @@ function DiskCard({ usage }: { usage: DiskUsageView[] }) {
           return (
             <div key={item.path} className="space-y-1.5">
               <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                <span className="font-medium first-letter:uppercase">{item.label}</span>
+                <span className="font-medium first-letter:uppercase">
+                  {translateMessage(item.label)}
+                </span>
                 <span className="text-muted-foreground text-xs tabular-nums">
                   {formatBytes(item.freeBytes)} libres sur {formatBytes(item.totalBytes)}
                 </span>
@@ -149,7 +152,7 @@ function DiskCard({ usage }: { usage: DiskUsageView[] }) {
               <div
                 className="bg-muted relative h-2 overflow-hidden rounded-full"
                 role="meter"
-                aria-label={`Espace utilisé : ${item.label}`}
+                aria-label={`Espace utilisé : ${translateMessage(item.label)}`}
                 aria-valuenow={percent}
                 aria-valuemin={0}
                 aria-valuemax={100}

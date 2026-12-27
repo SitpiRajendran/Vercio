@@ -5,6 +5,7 @@ import { and, desc, eq, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import { parse as parseYaml } from 'yaml'
 import type { VulnerabilityScanner } from '../security/scanner.js'
 import type { FastifyBaseLogger } from 'fastify'
+import { DataReplacedError, type BackupService } from '../backups/service.js'
 import {
   composeProjectName,
   channelTag,
@@ -14,6 +15,7 @@ import {
   type DeploymentLogLine,
   type CommitInfo,
   type DeploymentSummary,
+  type DeploymentVariable,
   type EnvironmentComposeView,
   type EnvironmentUpdateCheck,
   type PublishedPortRule,
@@ -35,6 +37,7 @@ import {
   sharedNetworks,
   trackedServices,
   users,
+  type DeployedVariable,
 } from '../db/schema.js'
 import type { SecretBox } from '../lib/crypto.js'
 import { deploymentMessage, type DeploymentOutcome } from '../notifications/deployments.js'
@@ -94,6 +97,11 @@ const RESERVED_VARIABLES = /^(PATH|HOME|DOCKER_.*|COMPOSE_.*)$/
 const UNSAFE_FOR_CLI =
   /^(LD_.*|DYLD_.*|GCONV_PATH|NODE_OPTIONS|BASH_ENV|ENV|TMPDIR|GODEBUG|GOTRACEBACK|LOCALDOMAIN|RES_OPTIONS|HOSTALIASES|SSL_CERT_(FILE|DIR)|(HTTPS?|NO|ALL)_PROXY)$/i
 
+type DataProtection = Pick<
+  BackupService,
+  'backupBeforeDeploy' | 'restoreForRollback' | 'putBackData' | 'databasesIn'
+>
+
 class DeployError extends Error {
   constructor(
     message: string,
@@ -122,6 +130,12 @@ export class DeploymentEngine {
   /** Analyse des failles : bloque les déploiements si l'environnement le demande. */
   useScanner(scanner: Pick<VulnerabilityScanner, 'blockingFindings'>): void {
     this.#scanner = scanner
+  }
+
+  #backups: DataProtection | null = null
+
+  useBackups(backups: DataProtection): void {
+    this.#backups = backups
   }
 
   readonly #updateChecks = new Map<
@@ -201,6 +215,7 @@ export class DeploymentEngine {
       trigger: DeploymentRow['trigger']
       userId?: string | null
       rollbackOfId?: string | null
+      restoreBackupId?: string | null
     },
   ): Promise<DeploymentSummary> {
     const [row] = await this.db
@@ -210,6 +225,7 @@ export class DeploymentEngine {
         trigger: request.trigger,
         userId: request.userId ?? null,
         rollbackOfId: request.rollbackOfId ?? null,
+        restoreBackupId: request.restoreBackupId ?? null,
       })
       .returning()
     const previous = this.#queues.get(environmentId) ?? Promise.resolve()
@@ -541,6 +557,8 @@ export class DeploymentEngine {
       this.appendLog(deploymentId, maskSecrets(line, secrets), stream)
     let workDir: string | null = null
     let secretsDir: string | null = null
+    let dataRestored = false
+    let safetyBackupId: string | null = null
     let envFiles: string[] = []
     /** Projet lancé hors de Vercio, arrêté pour ce déploiement : relancé si celui-ci échoue. */
     let replaced: {
@@ -553,8 +571,7 @@ export class DeploymentEngine {
       const context = await this.loadContext(deployment.environmentId)
       const { project, environment } = context
       const name = composeProjectName(project.slug, environment.slug)
-      const variables = this.variables(context.variables, log)
-      secrets = context.variables.filter((v) => v.secret).map((v) => this.box.decrypt(v.valueEnc))
+      let applied = effectiveVariables(context.variables)
 
       let compose: string
       let images: Record<string, string>
@@ -574,6 +591,20 @@ export class DeploymentEngine {
         rolledPass = passedVariables(target.composeOverride)
         images = target.digests as Record<string, string>
         versions = target.versions as DeploymentSummary['versions']
+        if (target.variables) {
+          const different = this.compareVariables(target.variables, applied)
+            .filter((item) => item.since !== 'same')
+            .map((item) => item.key)
+          applied = target.variables
+          if (different.length) {
+            await log(`Variables reprises de ce déploiement : ${different.join(', ')}`)
+          }
+        } else {
+          await log(
+            'Ce déploiement date d’avant l’historique des variables : valeurs actuelles utilisées',
+            'stderr',
+          )
+        }
       } else {
         compose = await this.composeContent(context, log)
         // Ports ouverts depuis Vercio ; un retour arrière reprend le fichier tel quel.
@@ -596,6 +627,8 @@ export class DeploymentEngine {
         ;({ images, versions } = await this.resolveImages(context, log))
       }
 
+      const variables = this.variables(applied, log)
+      secrets = applied.filter((item) => item.secret).map((item) => this.box.decrypt(item.valueEnc))
       const analysis = analyzeCompose(compose)
       if (analysis.error) throw new DeployError(`Fichier Compose invalide : ${analysis.error}`)
       for (const service of Object.keys(images)) {
@@ -662,7 +695,13 @@ export class DeploymentEngine {
       })
       await this.db
         .update(deployments)
-        .set({ versions, digests: images, composeRendered: compose, composeOverride: override })
+        .set({
+          versions,
+          digests: images,
+          composeRendered: compose,
+          composeOverride: override,
+          variables: applied,
+        })
         .where(eq(deployments.id, deploymentId))
 
       // Dossier de l'environnement : les chemins relatifs du Compose y sont résolus.
@@ -728,6 +767,19 @@ export class DeploymentEngine {
       if (environment.blockCriticalVulnerabilities && this.#scanner) {
         await this.checkVulnerabilities(name, workDir, env, analysis, log)
       }
+      const startDatabases = async (services: string[]) => {
+        const present = services.filter((service) =>
+          analysis.services.some((item) => item.name === service),
+        )
+        if (!present.length) return
+        const wait = ['--wait', '--wait-timeout', String(environment.healthcheckTimeoutSeconds)]
+        await compose$(
+          ['up', '--detach', '--no-deps', ...wait, ...present],
+          `Démarrage des bases (${present.join(', ')})`,
+        )
+      }
+      safetyBackupId = await this.protectData(deployment, startDatabases, log)
+      dataRestored = deployment.trigger !== 'auto_rollback' && !!deployment.restoreBackupId
       if (environment.migratingFrom) {
         replaced = await this.stopReplacedProject(environment.migratingFrom, workDir, env, log)
       }
@@ -811,9 +863,16 @@ export class DeploymentEngine {
       await log(`✖ ${message}`, 'stderr')
       if (replaced) await replaced.restart()
       // Le retour est préparé et annoncé avant de marquer l'échec : le journal en direct le montre.
+      const afterStart = dataRestored || (error instanceof DeployError && error.afterStart)
+      if (dataRestored && !safetyBackupId) {
+        await log(
+          'Aucune sauvegarde des données d’avant : la version relancée utilise les données restaurées',
+          'stderr',
+        )
+      }
       const rollbackId =
-        error instanceof DeployError && error.afterStart && deployment.trigger !== 'auto_rollback'
-          ? await this.prepareAutoRollback(deployment, log)
+        afterStart && deployment.trigger !== 'auto_rollback'
+          ? await this.prepareAutoRollback(deployment, dataRestored ? safetyBackupId : null, log)
           : null
       await this.setStatus(deploymentId, {
         status: 'failed',
@@ -821,7 +880,7 @@ export class DeploymentEngine {
         error: maskSecrets(message, secrets),
       })
       this.#failures.set(deploymentId, {
-        afterStart: error instanceof DeployError && error.afterStart,
+        afterStart,
         rollbackId,
       })
       // Exécuté dans le même créneau de la file : aucun autre déploiement ne s'intercale.
@@ -849,6 +908,7 @@ export class DeploymentEngine {
   /** Crée le déploiement de retour vers la dernière version saine, s'il en existe une. */
   private async prepareAutoRollback(
     failed: DeploymentRow,
+    restoreBackupId: string | null,
     log: (line: string, stream?: DeploymentLogLine['stream']) => Promise<void>,
   ): Promise<string | null> {
     const [previous] = await this.db
@@ -873,6 +933,7 @@ export class DeploymentEngine {
         environmentId: failed.environmentId,
         trigger: 'auto_rollback',
         rollbackOfId: previous.id,
+        restoreBackupId,
       })
       .returning()
     await log(`↺ Retour automatique à la dernière version saine (déploiement ${rollback!.id})`)
@@ -1442,30 +1503,91 @@ export class DeploymentEngine {
     return { ...row, sources, envSources, tracked, variables }
   }
 
-  /** Variables partagées, remplacées par celles de l'environnement. */
+  private async protectData(
+    deployment: DeploymentRow,
+    startDatabases: (services: string[]) => Promise<void>,
+    log: (line: string, stream?: DeploymentLogLine['stream']) => Promise<void>,
+  ): Promise<string | null> {
+    if (!this.#backups) return null
+    if (deployment.trigger === 'auto_rollback') {
+      if (!deployment.restoreBackupId) return null
+      try {
+        await startDatabases(await this.#backups.databasesIn(deployment.restoreBackupId))
+        await this.#backups.putBackData(deployment.restoreBackupId, null, log)
+      } catch (error) {
+        throw new DeployError(
+          `Données d’avant non remises, version non relancée : ${error instanceof Error ? error.message : String(error)}`,
+        )
+      }
+      return null
+    }
+    const [user] = deployment.userId
+      ? await this.db
+          .select({ id: users.id, username: users.username })
+          .from(users)
+          .where(eq(users.id, deployment.userId))
+      : []
+    try {
+      const backupId = deployment.restoreBackupId
+        ? await this.#backups.restoreForRollback(deployment.restoreBackupId, user ?? null, log)
+        : await this.#backups.backupBeforeDeploy(deployment.environmentId, user ?? null, log)
+      if (backupId) {
+        await this.db.update(deployments).set({ backupId }).where(eq(deployments.id, deployment.id))
+      }
+      return backupId
+    } catch (error) {
+      if (error instanceof DataReplacedError) {
+        if (error.safetyBackupId) {
+          await this.db
+            .update(deployments)
+            .set({ backupId: error.safetyBackupId })
+            .where(eq(deployments.id, deployment.id))
+        }
+        throw new DeployError(`${error.message}. L’application reste arrêtée.`)
+      }
+      throw new DeployError(
+        `${error instanceof Error ? error.message : String(error)}. Déploiement annulé, rien n’a été remplacé.`,
+      )
+    }
+  }
+
+  async deployedVariables(deployment: DeploymentRow): Promise<DeploymentVariable[] | null> {
+    if (!deployment.variables) return null
+    const context = await this.loadContext(deployment.environmentId)
+    return this.compareVariables(deployment.variables, effectiveVariables(context.variables))
+  }
+
+  private compareVariables(
+    deployed: DeployedVariable[],
+    current: DeployedVariable[],
+  ): DeploymentVariable[] {
+    const now = new Map(current.map((item) => [item.key, item]))
+    return deployed.map((item) => {
+      const value = this.box.decrypt(item.valueEnc)
+      const other = now.get(item.key)
+      return {
+        key: item.key,
+        secret: item.secret || !!other?.secret,
+        value: item.secret || other?.secret ? null : value,
+        scope: item.scope,
+        since: !other ? 'removed' : this.box.decrypt(other.valueEnc) === value ? 'same' : 'changed',
+      }
+    })
+  }
+
   private variables(
-    rows: (typeof envVariables.$inferSelect)[],
+    rows: DeployedVariable[],
     log: (line: string, stream?: DeploymentLogLine['stream']) => Promise<void>,
   ): Record<string, string> {
     const result: Record<string, string> = {}
     const origin = new Map<string, string>()
-    const ordered = [...rows].sort(
-      (a, b) => Number(a.environmentId !== null) - Number(b.environmentId !== null),
-    )
-    for (const row of ordered) {
+    for (const row of rows) {
       if (RESERVED_VARIABLES.test(row.key)) {
         void log(`Variable ${row.key} réservée à Vercio : ignorée`, 'stderr')
         continue
       }
       result[row.key] = this.box.decrypt(row.valueEnc)
-      origin.set(
-        row.key,
-        row.environmentId === null
-          ? 'partagée'
-          : origin.has(row.key)
-            ? 'environnement, remplace la partagée'
-            : 'environnement',
-      )
+      origin.set(row.key, SCOPE_LABELS[row.scope])
     }
     // Les noms et leur origine seulement, jamais les valeurs.
     if (origin.size) {
@@ -1749,6 +1871,25 @@ export class DeploymentEngine {
   }
 }
 
+const SCOPE_LABELS: Record<DeployedVariable['scope'], string> = {
+  shared: 'partagée',
+  environment: 'environnement',
+  override: 'environnement, remplace la partagée',
+}
+
+function effectiveVariables(rows: (typeof envVariables.$inferSelect)[]): DeployedVariable[] {
+  const shared = rows.filter((row) => row.environmentId === null)
+  const own = rows.filter((row) => row.environmentId !== null)
+  const result = new Map<string, DeployedVariable>()
+  for (const { key, valueEnc, secret } of shared) {
+    result.set(key, { key, valueEnc, secret, scope: 'shared' })
+  }
+  for (const { key, valueEnc, secret } of own) {
+    result.set(key, { key, valueEnc, secret, scope: result.has(key) ? 'override' : 'environment' })
+  }
+  return [...result.values()].sort((a, b) => a.key.localeCompare(b.key))
+}
+
 export function toSummary(row: DeploymentRow, username: string | null): DeploymentSummary {
   return {
     id: row.id,
@@ -1760,6 +1901,8 @@ export function toSummary(row: DeploymentRow, username: string | null): Deployme
     images: row.digests as Record<string, string>,
     error: row.error,
     rollbackOfId: row.rollbackOfId,
+    backupId: row.backupId,
+    restoreBackupId: row.restoreBackupId,
     createdAt: row.createdAt.toISOString(),
     startedAt: row.startedAt?.toISOString() ?? null,
     finishedAt: row.finishedAt?.toISOString() ?? null,

@@ -87,7 +87,7 @@ const INTRO = `# Vercio
 
 > Vercio is a free, open source (AGPL-3.0), self-hosted web application that deploys Docker Compose projects to your own server and returns to the last healthy version by itself when a deployment fails. Current version: ${latest.version} (${latest.date}).
 
-Vercio does not build images, does not manage a reverse proxy or HTTPS certificates, controls a single server, and has an interface in French only. It controls Docker, which amounts to root access: it must sit behind a VPN or an IP allowlist.
+Vercio does not build images, does not manage a reverse proxy or HTTPS certificates, and controls a single server. Its interface is in French and English. It controls Docker, which amounts to root access: it must sit behind a VPN or an IP allowlist.
 `
 const COMMUNITY = `## Project
 

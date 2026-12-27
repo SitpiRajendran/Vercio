@@ -1,22 +1,24 @@
 import { createReadStream, createWriteStream } from 'node:fs'
-import { mkdir, rm, stat } from 'node:fs/promises'
+import { mkdir, rm, stat, statfs } from 'node:fs/promises'
 import { timingSafeEqual, type Hmac } from 'node:crypto'
 import { hostname } from 'node:os'
 import { join, resolve } from 'node:path'
 import { Readable, Transform } from 'node:stream'
 import { finished, pipeline } from 'node:stream/promises'
 import { createGunzip, createGzip } from 'node:zlib'
-import { and, desc, eq, inArray, isNull, lte, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, isNull, lte, ne, notInArray, sql } from 'drizzle-orm'
 import type { FastifyBaseLogger } from 'fastify'
 import {
   composeProjectName,
   isBackupItemIncluded,
+  MIN_DEPLOY_BACKUPS_KEPT,
   s3CredentialsSchema,
   type BackupCandidate,
   type BackupItem,
   type BackupSchedule,
   type BackupStatus,
   type BackupTrigger,
+  type BackupVerificationResult,
   type ContainerView,
   type DatabaseEngine,
   type LocalDestinationConfig,
@@ -33,6 +35,7 @@ import {
   backupPlans,
   backupRestores,
   backups,
+  backupVerifications,
   environments,
   projects,
 } from '../db/schema.js'
@@ -42,7 +45,17 @@ import type { SecretBox } from '../lib/crypto.js'
 import { buildMessage } from '../notifications/message.js'
 import type { NotificationService } from '../notifications/service.js'
 import { decryptStream, encryptStream } from './crypto.js'
-import { databaseEngine, DUMP_EXTENSION, dumpScript, restoreScript } from './databases.js'
+import {
+  countScript,
+  databaseEngine,
+  disposableEnv,
+  DUMP_EXTENSION,
+  dumpScript,
+  importErrors,
+  parseCount,
+  readyScript,
+  restoreScript,
+} from './databases.js'
 import { LocalStore, S3Store, type BackupStore } from './store.js'
 
 /** Image des copies de volumes (tar) : récupérée une fois, puis réutilisée. */
@@ -50,6 +63,13 @@ export const BACKUP_HELPER_IMAGE = 'alpine:3.20'
 const MANIFEST = 'manifest.json'
 /** Sauvegardes en échec gardées dans l'historique (les réussies suivent la rétention). */
 const FAILED_KEPT = 10
+const VERIFICATIONS_KEPT = 30
+const VERIFICATION_LABEL = 'vercio.verification'
+const DAY_MS = 24 * 3_600_000
+const VERIFICATION_SLACK_MS = 3_600_000
+const EXPANSION_RESERVE = 2
+const MONGO_COMPRESSION_ESTIMATE = 10
+const FREE_SPACE_KEPT = 0.1
 
 type DestinationRow = typeof backupDestinations.$inferSelect
 type User = { id: string; username: string } | null
@@ -106,6 +126,22 @@ export function createStore(row: DestinationRow, box: SecretBox): BackupStore {
 /** Erreur lisible renvoyée par une étape, sans pile. */
 class StepError extends Error {}
 
+/** Des données ont été remplacées sans pouvoir être remises : l'application reste arrêtée. */
+export class DataReplacedError extends StepError {
+  constructor(
+    message: string,
+    readonly safetyBackupId: string | null,
+  ) {
+    super(message)
+  }
+}
+
+interface RestoreOutcome {
+  error: string | null
+  dataChanged: boolean
+  stopped: ContainerView[]
+}
+
 /**
  * Sauvegardes des environnements : volumes nommés (archive tar) et bases de données (export
  * logique), envoyés vers un dossier du serveur ou un stockage S3, chiffrés si une phrase est
@@ -144,10 +180,15 @@ export class BackupService {
       .update(backupRestores)
       .set({ status: 'failed', error, finishedAt: this.#now() })
       .where(eq(backupRestores.status, 'running'))
+    await db
+      .update(backupVerifications)
+      .set({ status: 'failed', error, finishedAt: this.#now() })
+      .where(eq(backupVerifications.status, 'running'))
     await rm(this.#staging, { recursive: true, force: true })
   }
 
   start(): void {
+    void this.#enqueue(() => this.#removeOrphanVerifications())
     this.#timer = setInterval(() => void this.tick(), 60_000)
     this.#timer.unref()
   }
@@ -265,6 +306,25 @@ export class BackupService {
       .where(and(eq(backups.environmentId, environmentId), eq(backups.status, 'running')))
       .limit(1)
     if (running) return running.id
+    const id = await this.#createBackup(
+      environmentId,
+      `${row.project.slug}/${row.env.slug}`,
+      row.destination,
+      trigger,
+      user,
+    )
+    void this.#enqueue(() => this.#backup(id))
+    return id
+  }
+
+  async #createBackup(
+    environmentId: string | null,
+    folder: string,
+    destination: DestinationRow,
+    trigger: BackupTrigger,
+    user: User,
+  ): Promise<string> {
+    const { db } = this.options
     const started = this.#now()
     const stamp = started
       .toISOString()
@@ -274,27 +334,211 @@ export class BackupService {
       .insert(backups)
       .values({
         environmentId,
-        destinationId: row.destination.id,
+        destinationId: destination.id,
         status: 'running',
         trigger,
         location: '',
-        encrypted: !!row.destination.passphraseEnc,
+        encrypted: !!destination.passphraseEnc,
         userId: user?.id ?? null,
         username: user?.username ?? null,
         startedAt: started,
       })
       .returning({ id: backups.id })
     const id = created!.id
-    const location = `${row.project.slug}/${row.env.slug}/${stamp}-${id.slice(0, 8)}`
-    await db.update(backups).set({ location }).where(eq(backups.id, id))
-    this.#enqueue(() => this.#backup(id))
+    await db
+      .update(backups)
+      .set({ location: `${folder}/${stamp}-${id.slice(0, 8)}` })
+      .where(eq(backups.id, id))
     return id
   }
 
-  #enqueue(task: () => Promise<void>): void {
-    this.#queue = this.#queue.then(task).catch((error: unknown) => {
-      this.options.log.error({ err: error }, 'Opération de sauvegarde en échec')
+  // --- Données et déploiements --------------------------------------------------------------
+
+  async backupBeforeDeploy(
+    environmentId: string,
+    user: User,
+    log: (line: string) => Promise<void>,
+  ): Promise<string | null> {
+    const [plan] = await this.options.db
+      .select()
+      .from(backupPlans)
+      .where(eq(backupPlans.environmentId, environmentId))
+    if (!plan?.beforeDeploy) return null
+    return this.#snapshotDatabases(environmentId, plan.destinationId, user, log, { prune: true })
+  }
+
+  /**
+   * Remet les bases dans l'état de la sauvegarde et laisse l'application arrêtée : relancée ici,
+   * la version à quitter rejouerait ses migrations. Les données actuelles sont sauvegardées avant.
+   */
+  async restoreForRollback(
+    backupId: string,
+    user: User,
+    log: (line: string) => Promise<void>,
+  ): Promise<string | null> {
+    const { db } = this.options
+    const [backup] = await db.select().from(backups).where(eq(backups.id, backupId))
+    if (!backup?.environmentId || !backup.destinationId) {
+      throw new StepError('Sauvegarde ou destination supprimée')
+    }
+    const current = await this.#snapshotDatabases(
+      backup.environmentId,
+      backup.destinationId,
+      user,
+      log,
+      { prune: false },
+    )
+    await log(`Restauration des données du ${backup.startedAt.toLocaleString('fr-FR')}`)
+    return this.#exclusive(async () => {
+      const outcome = await this.#restoreDatabases(backup, user)
+      if (!outcome.error) {
+        await log('Données restaurées')
+        return current
+      }
+      const failure = `Restauration des données impossible : ${outcome.error}`
+      if (!outcome.dataChanged) throw new StepError(failure)
+      await log(`${failure}. Remise en place des données d’avant…`)
+      await this.#putBack(current, user, failure)
+      await this.#startAll(outcome.stopped, log)
+      throw new StepError(`${failure}. Les données d’avant ont été remises`)
     })
+  }
+
+  /** Après un retour arrière raté : données d'avant ce retour, application laissée arrêtée. */
+  async putBackData(
+    backupId: string,
+    user: User,
+    log: (line: string) => Promise<void>,
+  ): Promise<void> {
+    await log('Remise en place des données d’avant le retour arrière')
+    await this.#exclusive(() => this.#putBack(backupId, user, 'Retour arrière interrompu'))
+    await log('Données remises en place')
+  }
+
+  async databasesIn(backupId: string): Promise<string[]> {
+    const [backup] = await this.options.db.select().from(backups).where(eq(backups.id, backupId))
+    return backup ? savedDatabases(backup).map((item) => item.name) : []
+  }
+
+  async #putBack(backupId: string | null, user: User, failure: string): Promise<void> {
+    const [backup] = backupId
+      ? await this.options.db.select().from(backups).where(eq(backups.id, backupId))
+      : []
+    if (!backup) {
+      throw new DataReplacedError(
+        `${failure}. Aucune sauvegarde des données d’avant : elles n’ont pas pu être remises`,
+        null,
+      )
+    }
+    const { error } = await this.#restoreDatabases(backup, user)
+    if (error) {
+      throw new DataReplacedError(
+        `${failure}. Les données d’avant n’ont pas pu être remises (${error}) : restaurez la sauvegarde du ${backup.startedAt.toLocaleString('fr-FR')} depuis l’onglet Sauvegardes`,
+        backup.id,
+      )
+    }
+  }
+
+  async #restoreDatabases(
+    backup: typeof backups.$inferSelect,
+    user: User,
+  ): Promise<RestoreOutcome> {
+    const keys = savedDatabases(backup).map((item) => item.key)
+    const restoreId = await this.#createRestore(backup.id, keys, user)
+    return this.#restore(restoreId, { restart: false })
+  }
+
+  async #startAll(
+    containers: ContainerView[],
+    log: (line: string) => Promise<void>,
+  ): Promise<void> {
+    if (!containers.length) return
+    await log(`Redémarrage de ${containers.map((item) => item.service).join(', ')}`)
+    for (const container of containers) {
+      await this.options.host
+        .containerAction(container.id, 'start')
+        .catch((cause: unknown) => log(`✗ ${container.service} : ${(cause as Error).message}`))
+    }
+  }
+
+  async #snapshotDatabases(
+    environmentId: string,
+    destinationId: string,
+    user: User,
+    log: (line: string) => Promise<void>,
+    { prune }: { prune: boolean },
+  ): Promise<string | null> {
+    const { db } = this.options
+    const [row] = await db
+      .select({ env: environments, project: projects, destination: backupDestinations })
+      .from(environments)
+      .innerJoin(projects, eq(projects.id, environments.projectId))
+      .innerJoin(backupDestinations, eq(backupDestinations.id, destinationId))
+      .where(eq(environments.id, environmentId))
+    if (!row) throw new StepError('Destination de sauvegarde introuvable')
+    const databases = await this.#runningDatabases(row.project.slug, row.env.slug, environmentId)
+    if (!databases.length) {
+      await log('Aucune base de données en marche : rien à sauvegarder avant le déploiement')
+      return null
+    }
+    await log(`Sauvegarde avant déploiement : ${databases.map((item) => item.name).join(', ')}`)
+    const id = await this.#createBackup(
+      environmentId,
+      `${row.project.slug}/${row.env.slug}`,
+      row.destination,
+      'deploy',
+      user,
+    )
+    await this.#enqueue(() => this.#backup(id, { prune }))
+    const [done] = await db.select().from(backups).where(eq(backups.id, id))
+    if (done?.status !== 'succeeded') {
+      const failed = (done?.items as BackupItem[] | undefined)?.find((item) => item.error)
+      throw new StepError(
+        `Sauvegarde avant déploiement impossible : ${failed?.error ?? done?.error ?? 'échec'}`,
+      )
+    }
+    await log(`Bases sauvegardées (${formatSize(done.sizeBytes)})`)
+    return id
+  }
+
+  async #runningDatabases(projectSlug: string, environmentSlug: string, environmentId: string) {
+    const [plan] = await this.options.db
+      .select({ selection: backupPlans.selection })
+      .from(backupPlans)
+      .where(eq(backupPlans.environmentId, environmentId))
+    const containers = await this.options.host.listContainers(
+      composeProjectName(projectSlug, environmentSlug),
+    )
+    const running = new Set(
+      containers
+        .filter((item) => item.state === 'running' && !item.relayFor)
+        .map((item) => item.service),
+    )
+    return (await this.candidates(projectSlug, environmentSlug)).filter(
+      (item) =>
+        item.kind === 'database' &&
+        running.has(item.name) &&
+        isBackupItemIncluded(item, plan?.selection ?? {}),
+    )
+  }
+
+  #enqueue(task: () => Promise<unknown>): Promise<void> {
+    this.#queue = this.#queue.then(task).then(
+      () => undefined,
+      (error: unknown) => {
+        this.options.log.error({ err: error }, 'Opération de sauvegarde en échec')
+      },
+    )
+    return this.#queue
+  }
+
+  #exclusive<T>(task: () => Promise<T>): Promise<T> {
+    const result = this.#queue.then(task)
+    this.#queue = result.then(
+      () => undefined,
+      () => undefined,
+    )
+    return result
   }
 
   #docker(
@@ -320,7 +564,7 @@ export class BackupService {
       .then(({ code }) => ({ code, errors: errors.filter(Boolean) }))
   }
 
-  async #backup(id: string): Promise<void> {
+  async #backup(id: string, { prune = true } = {}): Promise<void> {
     const { db } = this.options
     const [row] = await db
       .select({
@@ -352,9 +596,12 @@ export class BackupService {
       const store = this.store(row.destination)
       const passphrase = this.passphrase(row.destination)
       const selection = row.plan?.selection ?? {}
-      const candidates = (await this.candidates(scope.project.slug, scope.env.slug)).filter(
-        (item) => isBackupItemIncluded(item, selection),
-      )
+      const candidates =
+        row.backup.trigger === 'deploy'
+          ? await this.#runningDatabases(scope.project.slug, scope.env.slug, scope.env.id)
+          : (await this.candidates(scope.project.slug, scope.env.slug)).filter((item) =>
+              isBackupItemIncluded(item, selection),
+            )
       if (!candidates.length) {
         throw new StepError(
           'Rien à sauvegarder : aucun volume ni base de données (environnement arrêté ou sans données ?)',
@@ -390,7 +637,12 @@ export class BackupService {
           const staged = join(dir, file.replace('/', '__'))
           await log(`→ ${label}…`)
           if (candidate.kind === 'volume') await this.#dumpVolume(candidate.name, staged)
-          else await this.#dumpDatabase(containers, candidate.name, candidate.engine!, staged)
+          else {
+            Object.assign(
+              item,
+              await this.#dumpDatabase(containers, candidate.name, candidate.engine!, staged),
+            )
+          }
           const target = `${row.backup.location}/${file}${passphrase ? '.enc' : ''}`
           Object.assign(item, await this.#upload(store, target, staged, passphrase))
           await rm(staged, { force: true })
@@ -475,10 +727,340 @@ export class BackupService {
         }),
       )
     }
-    if (status !== 'failed' && row.plan && row.destination) {
-      await this.#prune(row.backup.environmentId, row.plan.keep, row.destination)
+    if (prune && status !== 'failed' && row.plan && row.destination) {
+      await this.#prune(
+        row.backup.environmentId,
+        row.backup.trigger === 'deploy'
+          ? Math.max(row.plan.keep, MIN_DEPLOY_BACKUPS_KEPT)
+          : row.plan.keep,
+        row.destination,
+        row.backup.trigger === 'deploy',
+      )
     }
     await this.#pruneFailed(row.backup.environmentId)
+    if (row.backup.trigger === 'schedule' && status !== 'failed' && row.plan?.verifyEveryDays) {
+      await this.#verifyIfDue(id, scope.env.id, row.plan.verifyEveryDays)
+    }
+  }
+
+  // --- Test de restauration ------------------------------------------------------------------
+
+  async #verifyIfDue(backupId: string, environmentId: string, everyDays: number): Promise<void> {
+    const since = new Date(this.#now().getTime() - everyDays * DAY_MS + VERIFICATION_SLACK_MS)
+    const [recent] = await this.options.db
+      .select({ id: backupVerifications.id })
+      .from(backupVerifications)
+      .where(
+        and(
+          eq(backupVerifications.environmentId, environmentId),
+          gt(backupVerifications.startedAt, since),
+        ),
+      )
+      .limit(1)
+    if (!recent) await this.requestVerification(backupId, null)
+  }
+
+  async requestVerification(backupId: string, user: User): Promise<string> {
+    const { db } = this.options
+    const [backup] = await db.select().from(backups).where(eq(backups.id, backupId))
+    if (!backup?.environmentId) throw new StepError('Sauvegarde introuvable')
+    if (!(backup.items as BackupItem[]).some((item) => item.status === 'ok')) {
+      throw new StepError('Cette sauvegarde ne contient aucun élément à tester')
+    }
+    const [running] = await db
+      .select({ id: backupVerifications.id })
+      .from(backupVerifications)
+      .where(
+        and(
+          eq(backupVerifications.environmentId, backup.environmentId),
+          eq(backupVerifications.status, 'running'),
+        ),
+      )
+      .limit(1)
+    if (running) return running.id
+    const [created] = await db
+      .insert(backupVerifications)
+      .values({
+        environmentId: backup.environmentId,
+        backupId,
+        backupStartedAt: backup.startedAt,
+        status: 'running',
+        username: user?.username ?? null,
+        startedAt: this.#now(),
+      })
+      .returning({ id: backupVerifications.id })
+    void this.#enqueue(() => this.#verify(created!.id))
+    return created!.id
+  }
+
+  async #verify(id: string): Promise<void> {
+    const { db } = this.options
+    const [row] = await db
+      .select({
+        verification: backupVerifications,
+        backup: backups,
+        destination: backupDestinations,
+        env: environments,
+        project: projects,
+      })
+      .from(backupVerifications)
+      .innerJoin(environments, eq(environments.id, backupVerifications.environmentId))
+      .innerJoin(projects, eq(projects.id, environments.projectId))
+      .leftJoin(backups, eq(backups.id, backupVerifications.backupId))
+      .leftJoin(backupDestinations, eq(backupDestinations.id, backups.destinationId))
+      .where(eq(backupVerifications.id, id))
+    if (!row) return
+    const logs: string[] = []
+    const results: BackupVerificationResult[] = []
+    const save = (values: Partial<typeof backupVerifications.$inferInsert> = {}) =>
+      db
+        .update(backupVerifications)
+        .set({ logs, results, ...values })
+        .where(eq(backupVerifications.id, id))
+    const log = async (line: string) => {
+      logs.push(`${this.#now().toISOString()} ${line}`)
+      await save()
+    }
+    const dir = join(this.#staging, `verification-${id}`)
+    let error: string | null = null
+    try {
+      if (!row.backup || !row.destination)
+        throw new StepError('Sauvegarde ou destination supprimée')
+      const store = this.store(row.destination)
+      const passphrase = row.backup.encrypted ? this.passphrase(row.destination) : null
+      if (row.backup.encrypted && !passphrase) {
+        throw new StepError(
+          'Sauvegarde chiffrée, mais la destination n’a plus de phrase de chiffrement',
+        )
+      }
+      await mkdir(dir, { recursive: true })
+      const containers = await this.options.host.listContainers(
+        composeProjectName(row.project.slug, row.env.slug),
+      )
+      for (const item of (row.backup.items as BackupItem[]).filter(
+        (entry) => entry.status === 'ok',
+      )) {
+        const startedAt = Date.now()
+        const result: BackupVerificationResult = {
+          key: item.key,
+          kind: item.kind,
+          name: item.name,
+          status: 'failed',
+          durationMs: 0,
+          tables: null,
+          rows: null,
+          files: null,
+          error: null,
+        }
+        const file = join(dir, item.key.replace(/[^\w.-]/g, '_'))
+        await log(`→ ${item.kind === 'volume' ? 'volume' : 'base'} ${item.name}`)
+        try {
+          await this.#download(store, `${row.backup.location}/${item.file}`, item, passphrase, file)
+          if (item.kind === 'volume') result.files = await this.#readArchive(file)
+          else {
+            const service = containers.find(
+              (entry) => entry.service === item.name && !entry.relayFor,
+            )
+            Object.assign(result, await this.#restoreElsewhere(id, item, file, service ?? null))
+          }
+          result.status = 'ok'
+        } catch (cause) {
+          result.error = (cause as Error).message
+        } finally {
+          await rm(file, { force: true })
+        }
+        result.durationMs = Date.now() - startedAt
+        results.push(result)
+        await log(verificationLine(result))
+      }
+    } catch (cause) {
+      error = (cause as Error).message
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+    const failed = results.filter((item) => item.status === 'failed')
+    error ??= failed.length
+      ? failed.map((item) => `${item.name} : ${item.error}`).join(' · ')
+      : null
+    await log(error ? `Test échoué : ${error}` : 'Cette sauvegarde se restaure')
+    await save({ status: error ? 'failed' : 'succeeded', error, finishedAt: this.#now() })
+    await this.#pruneVerifications(row.env.id)
+    await audit(db, {
+      username: row.verification.username ?? 'planification',
+      action: 'backup.verify',
+      target: `${row.project.slug}/${row.env.slug}`,
+      success: !error,
+      details: { verificationId: id, backupId: row.verification.backupId },
+    })
+    if (!error) return
+    await this.options.notifications.notify(
+      buildMessage({
+        event: 'backup.failed',
+        severity: 'critical',
+        title: `Sauvegarde non restaurable · ${row.project.name} / ${row.env.name}`,
+        summary: 'Le test de restauration a échoué : cette sauvegarde ne vous protège pas.',
+        facts: [
+          {
+            label: 'Sauvegarde du',
+            value: row.verification.backupStartedAt.toLocaleString('fr-FR'),
+          },
+        ],
+        details: error,
+        url: this.options.notifications.link(
+          `/projets/${row.project.slug}?env=${row.env.slug}&onglet=sauvegardes`,
+        ),
+        linkLabel: 'Voir les sauvegardes',
+        project: { id: row.project.id, slug: row.project.slug, name: row.project.name },
+        environment: { id: row.env.id, slug: row.env.slug, name: row.env.name },
+        incident: null,
+        data: { verificationId: id, backupId: row.verification.backupId },
+      }),
+    )
+  }
+
+  async #readArchive(file: string): Promise<number> {
+    const { code, errors: lines } = await this.#docker(
+      [
+        'run',
+        '--rm',
+        '-i',
+        '--network',
+        'none',
+        BACKUP_HELPER_IMAGE,
+        'sh',
+        '-c',
+        'set -o pipefail; tar tzf - | wc -l',
+      ],
+      { stdin: createReadStream(file) },
+    )
+    const count = Number(lines.at(-1))
+    if (code !== 0 || !Number.isInteger(count)) {
+      throw new StepError(`archive illisible : ${lines.at(-1) ?? `code ${code}`}`)
+    }
+    return count
+  }
+
+  async #restoreElsewhere(
+    verificationId: string,
+    item: BackupItem,
+    file: string,
+    service: ContainerView | null,
+  ): Promise<{ tables: number; rows: number }> {
+    const engine = item.engine!
+    const image = item.image ?? service?.image
+    if (!image) throw new StepError('image de la base inconnue (service absent)')
+    await this.#requireSpace(engine, file)
+    const env = disposableEnv(engine, service ? await this.#containerEnv(service.id) : [])
+    const name = `vercio-verification-${verificationId.slice(0, 8)}`
+    const failure = (step: string, lines: string[], code: number) =>
+      new StepError(`${step} : ${lines.at(-1) ?? `code ${code}`}`)
+    try {
+      const created = await this.#docker(
+        [
+          'run',
+          '--detach',
+          '--name',
+          name,
+          '--label',
+          'vercio.managed=true',
+          '--label',
+          `${VERIFICATION_LABEL}=${verificationId}`,
+          '--network',
+          'none',
+          '--cpus',
+          '1',
+          ...Object.keys(env).flatMap((key) => ['-e', key]),
+          image,
+        ],
+        { env },
+      )
+      if (created.code !== 0) throw failure('base jetable', created.errors, created.code)
+      const ready = await this.#docker(['exec', name, 'sh', '-c', readyScript(engine)])
+      if (ready.code !== 0)
+        throw failure('la base jetable ne démarre pas', ready.errors, ready.code)
+      const dump = createReadStream(file)
+      const imported = await this.#docker(['exec', '-i', name, 'sh', '-c', restoreScript(engine)], {
+        stdin: engine === 'mongo' ? dump : dump.pipe(createGunzip()),
+      })
+      if (imported.code !== 0) throw failure('import refusé', imported.errors, imported.code)
+      const [firstError] = engine === 'postgres' ? importErrors(imported.errors) : []
+      if (firstError) throw new StepError(`import incomplet : ${firstError}`)
+      const counted = await this.#docker([
+        'exec',
+        name,
+        'sh',
+        '-c',
+        countScript(engine, { rows: true }),
+      ])
+      const count = parseCount(counted.errors)
+      if (!count) throw failure('relecture impossible', counted.errors, counted.code)
+      if (item.tables !== undefined && count.tables < item.tables) {
+        throw new StepError(`${count.tables} table(s) retrouvée(s) sur ${item.tables}`)
+      }
+      return count
+    } finally {
+      await this.#docker(['rm', '--force', '--volumes', name])
+    }
+  }
+
+  async #requireSpace(engine: DatabaseEngine, file: string): Promise<void> {
+    let expanded = 0
+    if (engine === 'mongo') expanded = (await stat(file)).size * MONGO_COMPRESSION_ESTIMATE
+    else {
+      for await (const chunk of createReadStream(file).pipe(createGunzip())) {
+        expanded += (chunk as Buffer).length
+      }
+    }
+    const disk = await statfs(this.#staging)
+    const free = disk.bavail * disk.bsize
+    const kept = disk.blocks * disk.bsize * FREE_SPACE_KEPT
+    if (free - expanded * EXPANSION_RESERVE < kept) {
+      throw new StepError(
+        `espace disque insuffisant pour tester sans risque (${formatSize(free)} libres, environ ${formatSize(expanded * EXPANSION_RESERVE)} nécessaires)`,
+      )
+    }
+  }
+
+  async #containerEnv(containerId: string): Promise<string[]> {
+    const { code, errors: lines } = await this.#docker([
+      'inspect',
+      '--format',
+      '{{json .Config.Env}}',
+      containerId,
+    ])
+    if (code !== 0) return []
+    return (JSON.parse(lines.at(-1) ?? 'null') as string[] | null) ?? []
+  }
+
+  async #pruneVerifications(environmentId: string): Promise<void> {
+    const { db } = this.options
+    const kept = db
+      .select({ id: backupVerifications.id })
+      .from(backupVerifications)
+      .where(eq(backupVerifications.environmentId, environmentId))
+      .orderBy(desc(backupVerifications.startedAt))
+      .limit(VERIFICATIONS_KEPT)
+    await db
+      .delete(backupVerifications)
+      .where(
+        and(
+          eq(backupVerifications.environmentId, environmentId),
+          notInArray(backupVerifications.id, kept),
+        ),
+      )
+  }
+
+  async #removeOrphanVerifications(): Promise<void> {
+    await mkdir(this.options.dataDir, { recursive: true })
+    const { errors: ids } = await this.#docker([
+      'ps',
+      '--all',
+      '--quiet',
+      '--filter',
+      `label=${VERIFICATION_LABEL}`,
+    ])
+    const valid = ids.filter((id) => /^[0-9a-f]{12,64}$/.test(id))
+    if (valid.length) await this.#docker(['rm', '--force', '--volumes', ...valid])
   }
 
   // --- Sauvegarde de Vercio ---------------------------------------------------------------
@@ -519,8 +1101,8 @@ export class BackupService {
       .where(and(isNull(backups.environmentId), eq(backups.status, 'running')))
       .limit(1)
     if (running) return running.id
-    const id = await this.#createVercioBackup(destination, trigger, user)
-    this.#enqueue(() => this.#backup(id))
+    const id = await this.#createBackup(null, VERCIO_LOCATION, destination, trigger, user)
+    void this.#enqueue(() => this.#backup(id))
     return id
   }
 
@@ -573,40 +1155,6 @@ export class BackupService {
     } finally {
       await rm(raw, { force: true })
     }
-  }
-
-  /** Ligne d'historique d'une sauvegarde de Vercio, prête à être exécutée. */
-  async #createVercioBackup(
-    destination: DestinationRow,
-    trigger: BackupTrigger,
-    user: User,
-  ): Promise<string> {
-    const { db } = this.options
-    const started = this.#now()
-    const stamp = started
-      .toISOString()
-      .replace(/\.\d+Z$/, 'Z')
-      .replaceAll(':', '-')
-    const [created] = await db
-      .insert(backups)
-      .values({
-        environmentId: null,
-        destinationId: destination.id,
-        status: 'running',
-        trigger,
-        location: '',
-        encrypted: !!destination.passphraseEnc,
-        userId: user?.id ?? null,
-        username: user?.username ?? null,
-        startedAt: started,
-      })
-      .returning({ id: backups.id })
-    const id = created!.id
-    await db
-      .update(backups)
-      .set({ location: `${VERCIO_LOCATION}/${stamp}-${id.slice(0, 8)}` })
-      .where(eq(backups.id, id))
-    return id
   }
 
   async #backupVercio(
@@ -785,7 +1333,7 @@ export class BackupService {
           .where(eq(backupDestinations.id, plan.destinationId))
       : []
     if (destination) {
-      const id = await this.#createVercioBackup(destination, 'manual', user)
+      const id = await this.#createBackup(null, VERCIO_LOCATION, destination, 'manual', user)
       await this.#backup(id)
       const [done] = await db.select().from(backups).where(eq(backups.id, id))
       if (done?.status !== 'succeeded') {
@@ -845,7 +1393,7 @@ export class BackupService {
       logs: [],
       startedAt: this.#now().toISOString(),
     }
-    this.#enqueue(() => this.#restoreVercio(backupId, user))
+    void this.#enqueue(() => this.#restoreVercio(backupId, user))
   }
 
   /**
@@ -899,7 +1447,9 @@ export class BackupService {
             .from(backupDestinations)
             .where(eq(backupDestinations.id, plan.destinationId))
         : []
-      const safetyId = await this.#createVercioBackup(
+      const safetyId = await this.#createBackup(
+        null,
+        VERCIO_LOCATION,
         planDestination ?? destination,
         'manual',
         user,
@@ -1031,11 +1581,19 @@ export class BackupService {
     service: string,
     engine: DatabaseEngine,
     file: string,
-  ): Promise<void> {
+  ): Promise<{ image: string; tables?: number }> {
     const container = containers.find(
       (item) => item.service === service && item.state === 'running' && !item.relayFor,
     )
     if (!container) throw new StepError('service arrêté : démarrez-le pour exporter la base')
+    const counted = await this.#docker([
+      'exec',
+      container.id,
+      'sh',
+      '-c',
+      countScript(engine, { rows: false }),
+    ])
+    const count = parseCount(counted.errors)
     const out = createWriteStream(file, { mode: 0o600 })
     const sink = engine === 'mongo' ? null : createGzip()
     const written = sink ? pipeline(sink, out) : finished(out)
@@ -1051,6 +1609,7 @@ export class BackupService {
       )
     }
     if ((await stat(file)).size < 20) throw new StepError('export vide')
+    return { image: container.image, ...(count ? { tables: count.tables } : {}) }
   }
 
   /** Garde les `keep` dernières sauvegardes réussies (ou incomplètes) de l'environnement. */
@@ -1058,12 +1617,19 @@ export class BackupService {
     environmentId: string | null,
     keep: number,
     destination: DestinationRow,
+    deploy = false,
   ): Promise<void> {
     const { db } = this.options
     const rows = await db
       .select({ id: backups.id, location: backups.location, destinationId: backups.destinationId })
       .from(backups)
-      .where(and(sameScope(environmentId), inArray(backups.status, ['succeeded', 'partial'])))
+      .where(
+        and(
+          sameScope(environmentId),
+          inArray(backups.status, ['succeeded', 'partial']),
+          deploy ? eq(backups.trigger, 'deploy') : ne(backups.trigger, 'deploy'),
+        ),
+      )
       .orderBy(desc(backups.startedAt))
     for (const old of rows.slice(keep)) {
       try {
@@ -1162,7 +1728,13 @@ export class BackupService {
       .where(and(eq(backups.environmentId, environmentId), eq(backupRestores.status, 'running')))
       .limit(1)
     if (busy) throw new StepError('Une restauration est déjà en cours sur cet environnement')
-    const [created] = await db
+    const id = await this.#createRestore(backupId, keys, user)
+    void this.#enqueue(() => this.#restore(id))
+    return id
+  }
+
+  async #createRestore(backupId: string, keys: string[], user: User): Promise<string> {
+    const [created] = await this.options.db
       .insert(backupRestores)
       .values({
         backupId,
@@ -1173,11 +1745,10 @@ export class BackupService {
         startedAt: this.#now(),
       })
       .returning({ id: backupRestores.id })
-    this.#enqueue(() => this.#restore(created!.id))
     return created!.id
   }
 
-  async #restore(restoreId: string): Promise<void> {
+  async #restore(restoreId: string, { restart = true } = {}): Promise<RestoreOutcome> {
     const { db, host } = this.options
     const [row] = await db
       .select({
@@ -1193,7 +1764,7 @@ export class BackupService {
       .innerJoin(projects, eq(projects.id, environments.projectId))
       .leftJoin(backupDestinations, eq(backupDestinations.id, backups.destinationId))
       .where(eq(backupRestores.id, restoreId))
-    if (!row) return
+    if (!row) return { error: 'Sauvegarde introuvable', dataChanged: false, stopped: [] }
     const logs: string[] = []
     const log = async (line: string) => {
       logs.push(`${this.#now().toISOString()} ${line}`)
@@ -1206,6 +1777,7 @@ export class BackupService {
     let error: string | null = null
     // Conteneurs arrêtés par la restauration : redémarrés à la fin, même en cas d'échec.
     let toRestart: ContainerView[] = []
+    let dataChanged = false
     try {
       if (!row.destination) throw new StepError('Destination supprimée')
       const store = this.store(row.destination)
@@ -1255,6 +1827,7 @@ export class BackupService {
       // 3. Volumes : contenu remplacé.
       for (const item of items.filter((entry) => entry.kind === 'volume')) {
         await log(`→ volume ${item.name}`)
+        dataChanged = true
         const { code, errors } = await this.#docker(
           [
             'run',
@@ -1287,6 +1860,7 @@ export class BackupService {
           container = { ...container, state: 'running' }
         }
         await log(`→ base ${item.name}`)
+        dataChanged = true
         const file = createReadStream(staged.get(item.key)!)
         const input = item.engine === 'mongo' ? file : file.pipe(createGunzip())
         const { code, errors } = await this.#docker(
@@ -1295,12 +1869,7 @@ export class BackupService {
         )
         if (code !== 0)
           throw new StepError(`base ${item.name} : ${errors.at(-1) ?? `code ${code}`}`)
-        // Attendu avec `pg_dumpall --clean` : le rôle courant ne peut pas être recréé.
-        const warnings = errors.filter(
-          (line) =>
-            /ERROR|error/.test(line) &&
-            !/current user cannot be dropped|role "[^"]+" already exists/.test(line),
-        )
+        const warnings = importErrors(errors)
         if (warnings.length)
           await log(`  ${warnings.length} avertissement(s), ex. : ${warnings[0]}`)
       }
@@ -1309,14 +1878,7 @@ export class BackupService {
       await log(`Échec : ${error}`)
     } finally {
       await rm(dir, { recursive: true, force: true })
-      if (toRestart.length) {
-        await log(`Redémarrage de ${toRestart.map((item) => item.service).join(', ')}`)
-        for (const container of toRestart) {
-          await host.containerAction(container.id, 'start').catch(async (cause: unknown) => {
-            await log(`✗ ${container.service} : ${(cause as Error).message}`)
-          })
-        }
-      }
+      if (restart || !dataChanged) await this.#startAll(toRestart, log)
     }
     await log(error ? 'Restauration échouée' : 'Restauration terminée')
     await db
@@ -1331,6 +1893,7 @@ export class BackupService {
       success: !error,
       details: { backupId: row.backup.id, restoreId, items: row.restore.items },
     })
+    return { error, dataChanged, stopped: toRestart }
   }
 
   /** Destinations utilisées par un plan : suppression interdite. */
@@ -1364,6 +1927,20 @@ export function formatSize(bytes: number): string {
     unit++
   }
   return `${value.toFixed(value < 10 ? 1 : 0).replace('.', ',')} ${units[unit]}`
+}
+
+function verificationLine(result: BackupVerificationResult): string {
+  const seconds = `${Math.max(1, Math.round(result.durationMs / 1000))} s`
+  if (result.error) return `✗ ${result.name} : ${result.error}`
+  if (result.kind === 'volume')
+    return `✓ ${result.name} : ${result.files} fichiers relus en ${seconds}`
+  return `✓ ${result.name} : ${result.tables} tables, ${result.rows} lignes restaurées en ${seconds}`
+}
+
+function savedDatabases(backup: typeof backups.$inferSelect): BackupItem[] {
+  return (backup.items as BackupItem[]).filter(
+    (item) => item.kind === 'database' && item.status === 'ok',
+  )
 }
 
 export { StepError as BackupError }

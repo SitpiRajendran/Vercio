@@ -11,18 +11,20 @@ updated: 2026-12-26
 
 Le tableau décrit Portainer Community Edition. La Business Edition ajoute des fonctions et se paie au nœud.
 
+## Choisissez Vercio si…
+
+- vous voulez des sauvegardes testées pour de vrai : chaque semaine, Vercio restaure vos bases dans un conteneur jetable et compte les lignes ;
+- vous voulez pouvoir revenir en arrière avec les variables d’époque et, si besoin, les données d’avant le déploiement ;
+- vous voulez un historique de déploiements avec le commit de chaque version ;
+- vous voulez que l’échec d’un déploiement se répare seul ;
+- vous voulez sauvegarder PostgreSQL, MySQL, MariaDB ou MongoDB. La sauvegarde de Portainer couvre sa propre configuration, pas les données de vos conteneurs ;
+- vous voulez une interface en français ou en anglais. Portainer n’existe qu’en anglais.
+
 ## Choisissez Portainer si…
 
 - vous administrez Kubernetes ou Docker Swarm ;
 - vous gérez beaucoup d’environnements distants ;
 - vous voulez tout régler à la main : réseaux, volumes, images, conteneurs.
-
-## Choisissez Vercio si…
-
-- vous voulez un historique de déploiements avec le commit de chaque version ;
-- vous voulez que l’échec d’un déploiement se répare seul ;
-- vous voulez sauvegarder PostgreSQL, MySQL, MariaDB ou MongoDB. La sauvegarde de Portainer couvre sa propre configuration, pas les données de vos conteneurs ;
-- vous voulez une interface en français. Portainer n’existe qu’en anglais.
 
 ## Peut-on utiliser les deux ?
 

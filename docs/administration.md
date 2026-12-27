@@ -2,7 +2,7 @@
 
 Settings, accounts, SSO, backups and recovery. For a first installation, start with the [README](../README.md#get-started). For how Vercio works inside, troubleshooting and adding an application step by step, see the [operations guide](exploitation.md) (in French).
 
-> The interface is in French for now. Menu names below are given in French, with their meaning.
+> The interface is available in English and French: each person chooses in their account menu. Menu names below are given in French, with their meaning.
 
 - [Configuration](#configuration)
 - [Everyday use](#everyday-use)
@@ -78,6 +78,22 @@ services:
       - ./ca.pem:/etc/vercio/ca.pem:ro
 ```
 
+### API tokens
+
+An administrator creates a token in **Paramètres → API** (Settings → API), with a role (`vercio-deployer` or `vercio-viewer`) and an expiry. It is shown only once. A token reaches neither the administrator settings nor the accounts, and stops working if the account that created it is disabled.
+
+```sh
+curl -H "Authorization: Bearer $VERCIO_TOKEN" https://vercio.example.com/api/projects
+```
+
+This list gives the identifier of each project and of its environments. To deploy, then follow the result (`status`):
+
+```sh
+curl -X POST -H "Authorization: Bearer $VERCIO_TOKEN" \
+  https://vercio.example.com/api/projects/PROJECT/environments/ENVIRONMENT/deployments
+curl -H "Authorization: Bearer $VERCIO_TOKEN" https://vercio.example.com/api/deployments/DEPLOYMENT
+```
+
 ## Backups
 
 Add a destination in **Paramètres → Sauvegardes** (Settings → Backups), an S3 bucket or a folder, then configure each project in its **Sauvegardes** tab. On the same settings page, also turn on the backup of Vercio itself.
@@ -88,6 +104,13 @@ If you encrypt backups, write the passphrase down somewhere else: without it the
 docker run --rm -i -v "$PWD:/w" ghcr.io/sitpirajendran/vercio \
   node dist/cli.js decrypt-backup /w/db.sql.gz.enc /w/db.sql.gz
 ```
+
+### Backup before deployment and restore test
+
+Two options in the **Sauvegardes** (Backups) tab of a project, on by default for a new configuration:
+
+- **Avant chaque déploiement** (Before each deployment): running databases are backed up right before the version changes. If this backup fails, the deployment is cancelled and nothing is replaced. To return to an older version, **Revenir** (Roll back) brings back its images, its Compose file and its variables. An administrator can also tick **Remettre aussi les données de cette version** (Also restore this version's data): the current state is backed up, then the databases are replaced. Whatever was written since is gone from the databases. Volumes do not change.
+- **Tester la restauration chaque semaine** (Test the restore every week): after a scheduled backup, each database is restored into a throwaway container, with no network, from the same image. Vercio counts the tables and rows and shows how long it took. Volume archives are read in full, not restored. A failure sends the failed backup notification. Allow room for a copy of your databases during the test.
 
 ### Restoring Vercio by hand (if it no longer starts)
 

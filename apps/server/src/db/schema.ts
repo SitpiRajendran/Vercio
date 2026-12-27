@@ -14,7 +14,14 @@ import {
   unique,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
+import type {
+  ApiTokenRole,
+  BackupVerificationResult,
+  BackupVerificationStatus,
+  DeploymentVariable,
+} from '@vercio/shared'
 
 const id = () => uuid('id').primaryKey().defaultRandom()
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
@@ -144,6 +151,20 @@ export const sessions = pgTable(
     index('sessions_oidc_sid_idx').on(t.oidcSid),
   ],
 )
+
+export const apiTokens = pgTable('api_tokens', {
+  id: id(),
+  name: text('name').notNull(),
+  tokenHash: text('token_hash').notNull().unique(),
+  preview: text('preview').notNull(),
+  role: text('role').$type<ApiTokenRole>().notNull(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
+  lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  createdAt: createdAt(),
+})
 
 // --- Infrastructure -------------------------------------------------------------
 
@@ -389,6 +410,13 @@ export const environmentNetworks = pgTable(
 
 // --- Déploiements -------------------------------------------------------------------
 
+export interface DeployedVariable {
+  key: string
+  valueEnc: string
+  secret: boolean
+  scope: DeploymentVariable['scope']
+}
+
 export const deployments = pgTable(
   'deployments',
   {
@@ -406,6 +434,13 @@ export const deployments = pgTable(
     composeRendered: text('compose_rendered'),
     /** Surcharge générée par Vercio : images épinglées par digest, labels. */
     composeOverride: text('compose_override'),
+    variables: jsonb('variables').$type<DeployedVariable[]>(),
+    backupId: uuid('backup_id').references((): AnyPgColumn => backups.id, {
+      onDelete: 'set null',
+    }),
+    restoreBackupId: uuid('restore_backup_id').references((): AnyPgColumn => backups.id, {
+      onDelete: 'set null',
+    }),
     status: deploymentStatus('status').notNull().default('queued'),
     error: text('error'),
     rollbackOfId: uuid('rollback_of_id'),
@@ -616,6 +651,8 @@ export const backupPlans = pgTable('backup_plans', {
   schedule: jsonb('schedule').notNull(),
   keep: integer('keep').notNull().default(7),
   selection: jsonb('selection').$type<Record<string, boolean>>().notNull().default({}),
+  beforeDeploy: boolean('before_deploy').notNull().default(false),
+  verifyEveryDays: integer('verify_every_days'),
   nextRunAt: timestamp('next_run_at', { withTimezone: true }),
   updatedAt: updatedAt(),
 })
@@ -665,6 +702,26 @@ export const backupRestores = pgTable(
     finishedAt: timestamp('finished_at', { withTimezone: true }),
   },
   (t) => [index('backup_restores_backup_idx').on(t.backupId, t.startedAt)],
+)
+
+export const backupVerifications = pgTable(
+  'backup_verifications',
+  {
+    id: id(),
+    environmentId: uuid('environment_id')
+      .notNull()
+      .references(() => environments.id, { onDelete: 'cascade' }),
+    backupId: uuid('backup_id').references(() => backups.id, { onDelete: 'set null' }),
+    backupStartedAt: timestamp('backup_started_at', { withTimezone: true }).notNull(),
+    status: text('status').$type<BackupVerificationStatus>().notNull(),
+    results: jsonb('results').$type<BackupVerificationResult[]>().notNull().default([]),
+    logs: jsonb('logs').$type<string[]>().notNull().default([]),
+    error: text('error'),
+    username: text('username'),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (t) => [index('backup_verifications_env_idx').on(t.environmentId, t.startedAt)],
 )
 
 // --- Failles des images (analyse Trivy) ---------------------------------------------------

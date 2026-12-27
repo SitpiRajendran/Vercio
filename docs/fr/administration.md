@@ -2,7 +2,7 @@
 
 Réglages, comptes, SSO, sauvegardes et récupération. Pour une première installation, commencez par le [README](../../README.md#get-started). Pour le fonctionnement interne de Vercio, le dépannage et l'ajout d'une application pas à pas, consultez le [guide d'exploitation](../exploitation.md).
 
-> L'interface est en français pour l'instant. Les noms de menus ci-dessous sont ceux affichés à l'écran.
+> L'interface existe en français et en anglais : chacun choisit dans le menu de son compte. Les noms de menus ci-dessous sont ceux de la version française.
 
 - [Configuration](#configuration)
 - [Utilisation au quotidien](#utilisation-au-quotidien)
@@ -78,6 +78,22 @@ services:
       - ./ca.pem:/etc/vercio/ca.pem:ro
 ```
 
+### Jetons d'API
+
+Un administrateur crée un jeton dans **Paramètres → API**, avec un rôle (`vercio-deployer` ou `vercio-viewer`) et une expiration. Il ne s'affiche qu'une fois. Un jeton n'accède ni aux paramètres réservés aux administrateurs, ni aux comptes, et cesse de fonctionner si le compte qui l'a créé est désactivé.
+
+```sh
+curl -H "Authorization: Bearer $VERCIO_TOKEN" https://vercio.example.com/api/projects
+```
+
+Cette liste donne l'identifiant de chaque projet et de ses environnements. Pour déployer, puis suivre le résultat (`status`) :
+
+```sh
+curl -X POST -H "Authorization: Bearer $VERCIO_TOKEN" \
+  https://vercio.example.com/api/projects/PROJET/environments/ENVIRONNEMENT/deployments
+curl -H "Authorization: Bearer $VERCIO_TOKEN" https://vercio.example.com/api/deployments/DEPLOIEMENT
+```
+
 ## Sauvegardes
 
 Ajoutez une destination dans **Paramètres → Sauvegardes**, un bucket S3 ou un dossier, puis configurez chaque projet dans son onglet **Sauvegardes**. Sur la même page de paramètres, activez aussi la sauvegarde de Vercio lui-même.
@@ -88,6 +104,13 @@ Si vous chiffrez les sauvegardes, notez la phrase de chiffrement ailleurs : sans
 docker run --rm -i -v "$PWD:/w" ghcr.io/sitpirajendran/vercio \
   node dist/cli.js decrypt-backup /w/db.sql.gz.enc /w/db.sql.gz
 ```
+
+### Sauvegarde avant déploiement et test de restauration
+
+Deux options de l'onglet **Sauvegardes** d'un projet, activées par défaut pour une nouvelle configuration :
+
+- **Avant chaque déploiement** : les bases en marche sont sauvegardées juste avant de changer de version. Si cette sauvegarde échoue, le déploiement est annulé et rien n'est remplacé. Pour revenir à une ancienne version, **Revenir** reprend ses images, son fichier Compose et ses variables. Un administrateur peut cocher **Remettre aussi les données de cette version** : l'état actuel est sauvegardé, puis les bases sont remplacées. Ce qui a été écrit depuis disparaît des bases. Les volumes ne changent pas.
+- **Tester la restauration chaque semaine** : après une sauvegarde planifiée, chaque base est restaurée dans un conteneur jetable, sans réseau, à partir de la même image. Vercio compte les tables et les lignes et affiche la durée. Les archives de volumes sont relues en entier, sans être restaurées. Un échec envoie la notification des sauvegardes échouées. Prévoyez la place pour une copie de vos bases pendant le test.
 
 ### Restaurer Vercio à la main (s'il ne démarre plus)
 

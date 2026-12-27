@@ -9,18 +9,20 @@ updated: 2026-12-26
 
 {{table:komodo}}
 
+## Wähle Vercio, wenn…
+
+- du Backups willst, die wirklich getestet sind: Jede Woche stellt Vercio deine Datenbanken in einem Wegwerf-Container wieder her und zählt die Zeilen;
+- du mit den damaligen Variablen zurückwillst und bei Bedarf mit den Daten von vor dem Deployment;
+- jedes fehlgeschlagene Deployment von selbst zur letzten fehlerfreien Version zurückkehren soll;
+- du Backups deiner Datenbanken in der Oberfläche planen und wiederherstellen willst;
+- du die bekannten Schwachstellen deiner Images und die zum Internet offenen Ports sehen willst;
+- du lieber klickst, als ein Konfigurationsformat zu lernen.
+
 ## Wähle Komodo, wenn…
 
 - du mehrere Server hast. Komodo begrenzt ihre Anzahl nicht;
 - du deine gesamte Infrastruktur in Dateien beschreiben willst, die Git verfolgt;
 - du deine Images auf deinen eigenen Maschinen bauen willst.
-
-## Wähle Vercio, wenn…
-
-- jedes fehlgeschlagene Deployment von selbst zur letzten fehlerfreien Version zurückkehren soll;
-- du Backups deiner Datenbanken in der Oberfläche planen und wiederherstellen willst;
-- du die bekannten Schwachstellen deiner Images und die zum Internet offenen Ports sehen willst;
-- du lieber klickst, als ein Konfigurationsformat zu lernen, und dir eine französische Oberfläche recht ist.
 
 ## Kannst du vom einen zum anderen wechseln?
 

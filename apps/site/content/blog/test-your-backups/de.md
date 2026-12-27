@@ -45,4 +45,6 @@ Stell dir alle drei Monate eine Erinnerung. Notiere, wie lange es dauert: So lan
 
 Vercio plant Backups von PostgreSQL, MySQL, MariaDB, MongoDB und deinen Volumes, nach S3 oder in einen Ordner, auf Wunsch verschlüsselt. Die Wiederherstellung startest du in der Oberfläche.
 
+Den Test übernimmt es auch: Jede Woche stellt es deine Datenbanken in einem Wegwerf-Container ohne Netzwerk wieder her, zählt Tabellen und Zeilen und hält die Dauer fest. Kommt eine Datenbank nicht zurück, wirst du benachrichtigt.
+
 Denk auch daran, Vercio selbst zu sichern und `VERCIO_SECRET_KEY` außerhalb des Servers aufzubewahren. Alles dazu steht in [der Backup-Anleitung](page:docs/backups).

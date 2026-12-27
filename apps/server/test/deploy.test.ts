@@ -415,6 +415,45 @@ describe.skipIf(!TEST_DATABASE_URL)('Déploiements', () => {
     }
   })
 
+  it('retour automatique avec les variables de la version saine', async () => {
+    const variables = (value: string) =>
+      call('PUT', `/projects/${project.id}/variables?environment=${prod().id}`, {
+        variables: [{ key: 'DATABASE_HOST', value, secret: false }],
+      })
+    await variables('db')
+    const healthy = await deploy()
+    expect((await detail(healthy.id)).status).toBe('succeeded')
+
+    const original = docker.run.bind(docker)
+    docker.run = async (command, args, options) => {
+      const result = await original(command, args, options)
+      const wrongHost = args.includes('up') && options.env.DATABASE_HOST === 'faute-de-frappe'
+      return wrongHost ? { code: 1 } : result
+    }
+    try {
+      await variables('faute-de-frappe')
+      const failed = await detail((await deploy()).id)
+      expect(failed.status).toBe('rolled_back')
+      const rollback = await detail(failed.autoRollbackId!)
+      expect(rollback.status).toBe('succeeded')
+      expect(rollback.variables).toContainEqual({
+        key: 'DATABASE_HOST',
+        secret: false,
+        value: 'db',
+        scope: 'environment',
+        since: 'changed',
+      })
+      expect(rollback.variables).toContainEqual(
+        expect.objectContaining({ key: 'DB_PASSWORD', secret: true, value: null, since: 'same' }),
+      )
+    } finally {
+      docker.run = original
+      await call('PUT', `/projects/${project.id}/variables?environment=${prod().id}`, {
+        variables: [],
+      })
+    }
+  })
+
   it('revient manuellement à un déploiement réussi', async () => {
     const history: DeploymentSummary[] = (
       await call('GET', `/projects/${project.id}/environments/${prod().id}/deployments`)

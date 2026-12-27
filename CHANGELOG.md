@@ -4,17 +4,21 @@ All notable changes to Vercio are listed here. Versions follow [semantic version
 
 ## [Unreleased]
 
-## [0.2.9] - 2026-12-27
+## [0.2.10] - 2026-12-27
 
 ### Added
 
-- Blog: 12 new articles in French, English, Spanish and German (healthchecks, full disk, PostgreSQL upgrade, `depends_on`, Watchtower, secrets, `latest`, GitHub Actions, log rotation, exit code 137, Trivy, zero downtime), published one at a time from 31 December 2026 to 8 February 2027. An article appears on its date, never on a weekend or a French public holiday.
+- Variable history: each deployment keeps the variables it ran with (encrypted), shown on its page with the ones changed or removed since. Going back to a version now brings them back too, automatic rollbacks included. Deployments made before this version have no history: current values are used, and the log says so.
+- Backup before each deployment (project → « Sauvegardes »): running databases are saved right before the version changes. If the backup fails, the deployment is cancelled and nothing is replaced. Administrators can then go back with the data as well, after typing the project name; the current state is saved first. If a database cannot be restored, or if the old version does not start, the current data is put back before the current version restarts. When that is not possible either, the message names the backup to restore.
+- Restore tests: every week after a scheduled backup, or on demand, each database is restored into a throwaway container with no network, then its tables and rows are counted. Volume archives are read in full. The result, the duration and the log are shown in « Sauvegardes », and a failure is notified.
+- API tokens (Settings → « API »): limited to the deployer or viewer role, with an expiry, revocable, stored as a hash.
+- Interface in English, chosen in the account menu or on the sign-in page. It follows the browser language by default. Notifications and the command line stay in French.
+
+### Fixed
+
+- Restoring a MySQL 8 backup no longer fails with “Access to system schema 'mysql' is rejected”.
 
 ## [0.2.8] - 2026-12-27
-
-### Added
-
-- Website at [vercio.sitpi.pro](https://vercio.sitpi.pro): tour, guides, comparisons, blog and changelog in French, English, Spanish and German. The guides are built from the Markdown files of this repository, now translated in `docs/`.
 
 ### Changed
 

@@ -2,7 +2,7 @@
 
 Ajustes, cuentas, SSO, copias de seguridad y recuperación. Para una primera instalación, empieza por el [README](../../README.md#get-started). Para saber cómo funciona Vercio por dentro, resolver problemas y añadir una aplicación paso a paso, consulta la [guía de explotación](exploitation.md).
 
-> Por ahora, la interfaz está en francés. Los nombres de los menús se indican a continuación en francés, con su significado.
+> La interfaz está disponible en francés y en inglés: cada persona elige en el menú de su cuenta. Los nombres de los menús se indican a continuación en francés, con su significado.
 
 - [Configuración](#configuración)
 - [Uso diario](#uso-diario)
@@ -78,6 +78,22 @@ services:
       - ./ca.pem:/etc/vercio/ca.pem:ro
 ```
 
+### Tokens de API
+
+Un administrador crea un token en **Paramètres → API** (Ajustes → API), con un rol (`vercio-deployer` o `vercio-viewer`) y una caducidad. Solo se muestra una vez. Un token no accede ni a los ajustes de administrador ni a las cuentas, y deja de funcionar si se desactiva la cuenta que lo creó.
+
+```sh
+curl -H "Authorization: Bearer $VERCIO_TOKEN" https://vercio.example.com/api/projects
+```
+
+Esta lista da el identificador de cada proyecto y de sus entornos. Para desplegar y luego seguir el resultado (`status`):
+
+```sh
+curl -X POST -H "Authorization: Bearer $VERCIO_TOKEN" \
+  https://vercio.example.com/api/projects/PROYECTO/environments/ENTORNO/deployments
+curl -H "Authorization: Bearer $VERCIO_TOKEN" https://vercio.example.com/api/deployments/DESPLIEGUE
+```
+
 ## Copias de seguridad
 
 Añade un destino en **Paramètres → Sauvegardes** (Ajustes → Copias de seguridad), un bucket S3 o una carpeta, y configura después cada proyecto en su pestaña **Sauvegardes** (Copias de seguridad). En la misma página de ajustes, activa también la copia de seguridad del propio Vercio.
@@ -88,6 +104,13 @@ Si cifras las copias de seguridad, anota la frase de cifrado en otro lugar: sin 
 docker run --rm -i -v "$PWD:/w" ghcr.io/sitpirajendran/vercio \
   node dist/cli.js decrypt-backup /w/db.sql.gz.enc /w/db.sql.gz
 ```
+
+### Copia antes del despliegue y prueba de restauración
+
+Dos opciones de la pestaña **Sauvegardes** (Copias de seguridad) de un proyecto, activadas por defecto en una configuración nueva:
+
+- **Avant chaque déploiement** (Antes de cada despliegue): las bases en marcha se copian justo antes de cambiar de versión. Si esta copia falla, el despliegue se cancela y no se reemplaza nada. Para volver a una versión anterior, **Revenir** (Volver) recupera sus imágenes, su archivo Compose y sus variables. Un administrador también puede marcar **Remettre aussi les données de cette version** (Restaurar también los datos de esta versión): se copia el estado actual y luego se reemplazan las bases. Lo escrito desde entonces desaparece de las bases. Los volúmenes no cambian.
+- **Tester la restauration chaque semaine** (Probar la restauración cada semana): tras una copia programada, cada base se restaura en un contenedor desechable, sin red, con la misma imagen. Vercio cuenta las tablas y las filas y muestra la duración. Los archivos de volúmenes se leen por completo, sin restaurarse. Un fallo envía la notificación de copia fallida. Reserva espacio para una copia de tus bases durante la prueba.
 
 ### Restaurar Vercio a mano (si ya no arranca)
 

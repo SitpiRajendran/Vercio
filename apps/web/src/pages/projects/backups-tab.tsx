@@ -11,6 +11,8 @@ import {
   Loader2,
   Play,
   RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
   Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -18,12 +20,15 @@ import {
   DATABASE_ENGINE_LABELS,
   DEFAULT_BACKUP_KEEP,
   DEFAULT_BACKUP_SCHEDULE,
+  DEFAULT_VERIFY_EVERY_DAYS,
   isBackupItemIncluded,
   type BackupCandidate,
   type BackupEnvironmentPage,
   type BackupPlanView,
   type BackupSchedule,
   type BackupStatus,
+  type BackupTrigger,
+  type BackupVerificationResult,
   type BackupView,
   type ProjectView,
 } from '@vercio/shared'
@@ -52,6 +57,7 @@ import { Switch } from '@/components/ui/switch'
 import { api } from '@/lib/api'
 import { formatBytes, formatDateTime, formatRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { language, LOCALE, translateMessage } from '@/lib/i18n'
 
 const STATUS: Record<BackupStatus, { label: string; dot: string; text: string }> = {
   running: { label: 'En cours', dot: 'bg-warning animate-pulse', text: 'text-warning' },
@@ -60,9 +66,15 @@ const STATUS: Record<BackupStatus, { label: string; dot: string; text: string }>
   failed: { label: 'Échouée', dot: 'bg-destructive', text: 'text-destructive' },
 }
 
+const BACKUP_ORIGIN: Record<BackupTrigger, string> = {
+  manual: ' · à la demande',
+  schedule: ' · planifiée',
+  deploy: ' · avant un déploiement',
+}
+
 export function scheduleLabel(schedule: BackupSchedule): string {
   return schedule.kind === 'daily'
-    ? `chaque jour à ${schedule.time.replace(':', ' h ')}`
+    ? `chaque jour à ${language === 'fr' ? schedule.time.replace(':', ' h ') : schedule.time}`
     : `toutes les ${schedule.hours} h`
 }
 
@@ -86,7 +98,7 @@ export function BackupsTab({
     refetchInterval: (query) =>
       query.state.data?.backups.some(
         (item) => item.status === 'running' || item.lastRestore?.status === 'running',
-      )
+      ) || query.state.data?.verifications[0]?.status === 'running'
         ? 2000
         : // Sauvegardes planifiées : apparaissent sans recharger la page.
           60_000,
@@ -132,6 +144,7 @@ export function BackupsTab({
             </Button>
           )}
         </div>
+        <VerificationCard page={data} />
         {data.backups.length === 0 ? (
           <p className="text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm">
             {data.plan
@@ -148,11 +161,97 @@ export function BackupsTab({
                 envName={envName}
                 backup={backup}
                 isAdmin={can.isAdmin}
+                canVerify={can.canDeploy}
               />
             ))}
           </ul>
         )}
       </section>
+    </div>
+  )
+}
+
+function ProtectionSwitch({
+  id,
+  label,
+  description,
+  checked,
+  onChange,
+}: {
+  id: string
+  label: string
+  description: string
+  checked: boolean
+  onChange: (value: boolean) => void
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <div className="space-y-1">
+        <Label htmlFor={id}>{label}</Label>
+        <p className="text-muted-foreground text-xs">{description}</p>
+      </div>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
+    </div>
+  )
+}
+
+function resultLabel(result: BackupVerificationResult): string {
+  if (result.error) return translateMessage(result.error)
+  const seconds = Math.max(1, Math.round(result.durationMs / 1000))
+  return result.kind === 'volume'
+    ? `${result.files} fichier(s) relu(s) en ${seconds} s`
+    : `${result.tables} table(s), ${result.rows} ligne(s) en ${seconds} s`
+}
+
+function VerificationCard({ page }: { page: BackupEnvironmentPage }) {
+  const [latest] = page.verifications
+  const [open, setOpen] = useState(false)
+  if (!latest) return null
+  const failed = latest.status === 'failed'
+  return (
+    <div
+      className={cn('rounded-lg border p-3 text-sm', failed && 'border-destructive/40')}
+      role={failed ? 'alert' : undefined}
+    >
+      <div className="flex items-start gap-3">
+        {latest.status === 'running' ? (
+          <Loader2 className="text-muted-foreground mt-0.5 size-5 shrink-0 animate-spin" />
+        ) : failed ? (
+          <ShieldAlert className="text-destructive mt-0.5 size-5 shrink-0" />
+        ) : (
+          <ShieldCheck className="text-success mt-0.5 size-5 shrink-0" />
+        )}
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="font-medium">
+            {latest.status === 'running'
+              ? 'Test de restauration en cours…'
+              : failed
+                ? 'Le dernier test de restauration a échoué'
+                : `Restauration prouvée ${formatRelative(latest.finishedAt ?? latest.startedAt)}`}
+          </p>
+          <p className="text-muted-foreground text-xs">
+            Sauvegarde du {formatDateTime(latest.backupStartedAt)}
+          </p>
+          <ul className="space-y-0.5 text-xs">
+            {latest.results.map((result) => (
+              <li key={result.key} className={cn(result.error && 'text-destructive')}>
+                <span className="font-medium">{result.name}</span> : {resultLabel(result)}
+              </li>
+            ))}
+          </ul>
+          {failed && !latest.results.some((result) => result.error) && (
+            <p className="text-destructive text-xs">{translateMessage(latest.error)}</p>
+          )}
+        </div>
+        <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
+          Journal
+        </Button>
+      </div>
+      {open && (
+        <div className="mt-3">
+          <Journal title="Test de restauration" lines={latest.logs} />
+        </div>
+      )}
     </div>
   )
 }
@@ -201,6 +300,10 @@ function PlanForm({
   )
   const [keep, setKeep] = useState(String(plan?.keep ?? DEFAULT_BACKUP_KEEP))
   const [selection, setSelection] = useState<Record<string, boolean>>(plan?.selection ?? {})
+  const [beforeDeploy, setBeforeDeploy] = useState(plan?.beforeDeploy ?? true)
+  const [verifyEveryDays, setVerifyEveryDays] = useState(
+    plan ? plan.verifyEveryDays : DEFAULT_VERIFY_EVERY_DAYS,
+  )
   const chosen = destinationId || destinations.data?.[0]?.id || ''
 
   const save = useMutation({
@@ -211,6 +314,8 @@ function PlanForm({
         schedule,
         keep: Number(keep),
         selection,
+        beforeDeploy,
+        verifyEveryDays,
       }),
     onSuccess: async () => {
       toast.success('Sauvegarde enregistrée')
@@ -292,6 +397,20 @@ function PlanForm({
               />
               dernières
             </div>
+            <ProtectionSwitch
+              id="bk-before-deploy"
+              label="Avant chaque déploiement"
+              description="Sauvegarde les bases juste avant de changer de version. Le retour arrière peut alors remettre aussi les données."
+              checked={beforeDeploy}
+              onChange={setBeforeDeploy}
+            />
+            <ProtectionSwitch
+              id="bk-verify"
+              label="Tester la restauration chaque semaine"
+              description="Restaure la sauvegarde planifiée dans une base jetable, sans réseau, puis compte les tables et les lignes."
+              checked={verifyEveryDays !== null}
+              onChange={(value) => setVerifyEveryDays(value ? DEFAULT_VERIFY_EVERY_DAYS : null)}
+            />
 
             <fieldset className="space-y-2">
               <legend className="mb-2 text-sm font-medium">
@@ -441,12 +560,14 @@ function BackupRow({
   envName,
   backup,
   isAdmin,
+  canVerify,
 }: {
   project: ProjectView
   envId: string
   envName: string
   backup: BackupView
   isAdmin: boolean
+  canVerify: boolean
 }) {
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
@@ -468,6 +589,14 @@ function BackupRow({
     onSuccess: async () => {
       setDeleting(false)
       toast.success('Sauvegarde supprimée')
+      await queryClient.invalidateQueries({ queryKey: ['backups', envId] })
+    },
+    onError: (error) => toast.error(error.message),
+  })
+  const verify = useMutation({
+    mutationFn: () => api.backups.verify(project.id, envId, backup.id),
+    onSuccess: async () => {
+      toast.success('Test de restauration lancé')
       await queryClient.invalidateQueries({ queryKey: ['backups', envId] })
     },
     onError: (error) => toast.error(error.message),
@@ -496,7 +625,8 @@ function BackupRow({
               <span className={status.text}>{status.label}</span>
               {backup.status !== 'running' && ` · ${formatBytes(backup.sizeBytes)}`}
               {` · ${ok.length} élément${ok.length > 1 ? 's' : ''}`}
-              {backup.trigger === 'schedule' ? ' · planifiée' : ` · par ${backup.username ?? '?'}`}
+              {BACKUP_ORIGIN[backup.trigger]}
+              {backup.username && ` · par ${backup.username}`}
               {backup.destination && ` · ${backup.destination.name}`}
             </span>
           </span>
@@ -507,6 +637,19 @@ function BackupRow({
             className={cn('text-muted-foreground ml-auto size-4 shrink-0', open && 'rotate-180')}
           />
         </button>
+        {canVerify && backup.status !== 'running' && ok.length > 0 && (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-8"
+            aria-label="Tester la restauration"
+            title="Tester la restauration"
+            onClick={() => verify.mutate()}
+            disabled={verify.isPending}
+          >
+            {verify.isPending ? <Loader2 className="animate-spin" /> : <ShieldCheck />}
+          </Button>
+        )}
         {isAdmin && backup.status !== 'running' && (
           <div className="flex shrink-0 items-center">
             {ok.length > 0 && (
@@ -539,7 +682,7 @@ function BackupRow({
       </div>
       {backup.error && backup.status !== 'running' && (
         <p role="alert" className="text-destructive px-3 pb-2 pl-8 text-xs">
-          {backup.error}
+          {translateMessage(backup.error)}
         </p>
       )}
       {restore && (
@@ -553,7 +696,7 @@ function BackupRow({
             ? 'Restauration en cours…'
             : restore.status === 'succeeded'
               ? `Restaurée ${formatRelative(restore.finishedAt ?? restore.startedAt)} par ${restore.username ?? '?'}`
-              : `Restauration échouée : ${restore.error}`}
+              : `Restauration échouée : ${translateMessage(restore.error)}`}
         </p>
       )}
       {open && (
@@ -643,8 +786,8 @@ function Journal({ title, lines }: { title: string; lines: string[] }) {
             const [at, ...rest] = line.split(' ')
             const time = new Date(at!)
             return Number.isNaN(time.getTime())
-              ? line
-              : `${time.toLocaleTimeString('fr-FR')}  ${rest.join(' ')}`
+              ? translateMessage(line)
+              : `${time.toLocaleTimeString(LOCALE)}  ${translateMessage(rest.join(' '))}`
           })
           .join('\n')}
       </pre>

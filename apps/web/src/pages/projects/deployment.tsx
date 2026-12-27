@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { ArrowLeft, Loader2, RotateCcw, Undo2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { useQuery } from '@tanstack/react-query'
+import { Link, useParams } from '@tanstack/react-router'
+import { ArrowLeft, Undo2 } from 'lucide-react'
 import { hasRole, type DeploymentDetail } from '@vercio/shared'
 import { PageHeader } from '@/components/layout/app-layout'
 import { DeploymentLog, useDeploymentStream } from '@/components/projects/deployment-log'
@@ -13,12 +12,15 @@ import {
   isFinal,
   TRIGGER_LABELS,
 } from '@/components/projects/deployment-status'
+import { DeploymentVariables } from '@/components/projects/deployment-variables'
+import { RollbackButton } from '@/components/projects/rollback-button'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { useCurrentUser } from '@/lib/auth'
 import { formatDateTime } from '@/lib/format'
+import { translateMessage } from '@/lib/i18n'
 
 export function DeploymentPage() {
   const { slug, deploymentId } = useParams({
@@ -64,8 +66,6 @@ function DeploymentView({
   slug: string
   canDeploy: boolean
 }) {
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const project = useQuery({ queryKey: ['projects', slug], queryFn: () => api.projects.get(slug) })
   const { logs, summary } = useDeploymentStream(detail)
   // Retour automatique lancé par l'échec de ce déploiement (connu en direct par le journal).
@@ -78,17 +78,10 @@ function DeploymentView({
   const environment = project.data?.environments.find((env) => env.id === summary.environmentId)
   const isCurrent = environment?.current?.id === summary.id
 
-  const rollback = useMutation({
-    mutationFn: () => api.deployments.rollback(project.data!.id, summary.environmentId, summary.id),
-    onSuccess: async (deployment) => {
-      toast.success('Retour à cette version lancé')
-      await queryClient.invalidateQueries({ queryKey: ['projects', slug] })
-      await navigate({
-        to: '/projets/$slug/deploiements/$deploymentId',
-        params: { slug, deploymentId: deployment.id },
-      })
-    },
-    onError: (error) => toast.error(error.message),
+  const history = useQuery({
+    queryKey: ['deployments', 'list', summary.environmentId],
+    queryFn: () => api.deployments.list(project.data!.id, summary.environmentId),
+    enabled: Boolean(project.data),
   })
 
   return (
@@ -165,19 +158,40 @@ function DeploymentView({
               )}
               {summary.error && (
                 <p className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-2 text-xs">
-                  {summary.error}
+                  {translateMessage(summary.error)}
                 </p>
               )}
-              {canDeploy && summary.status === 'succeeded' && !isCurrent && environment && (
-                <Button
-                  variant="secondary"
-                  className="w-full"
-                  onClick={() => rollback.mutate()}
-                  disabled={rollback.isPending}
-                >
-                  {rollback.isPending ? <Loader2 className="animate-spin" /> : <RotateCcw />}
-                  Revenir à cette version
-                </Button>
+              {canDeploy &&
+                summary.status === 'succeeded' &&
+                !isCurrent &&
+                environment &&
+                project.data &&
+                history.data && (
+                  <RollbackButton
+                    project={project.data}
+                    deployment={summary}
+                    history={history.data}
+                    label="Revenir à cette version"
+                    variant="secondary"
+                    className="w-full"
+                  />
+                )}
+              {summary.backupId && environment && (
+                <Info label="Données">
+                  <Link
+                    to="/projets/$slug"
+                    params={{ slug }}
+                    search={{ env: environment.slug, onglet: 'sauvegardes' }}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    Bases sauvegardées juste avant
+                  </Link>
+                </Info>
+              )}
+              {summary.restoreBackupId && summary.status === 'succeeded' && (
+                <p className="text-warning text-xs">
+                  Les données de cette version ont aussi été restaurées.
+                </p>
               )}
               {isCurrent && (
                 <p className="text-success text-xs">Version actuellement en service.</p>
@@ -185,6 +199,7 @@ function DeploymentView({
             </CardContent>
           </Card>
         </div>
+        <DeploymentVariables variables={detail.variables} />
       </div>
     </>
   )

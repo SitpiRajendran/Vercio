@@ -118,6 +118,7 @@ export const AUDIT_ACTION_GROUPS: { prefix: string; label: string }[] = [
   { prefix: 'network.', label: 'Réseaux partagés' },
   { prefix: 'webhook', label: 'Webhooks' },
   { prefix: 'settings.', label: 'Paramètres' },
+  { prefix: 'api_token.', label: 'Jetons d’API' },
   { prefix: 'cleanup.', label: 'Nettoyage' },
   { prefix: 'backup.', label: 'Sauvegardes' },
 ]

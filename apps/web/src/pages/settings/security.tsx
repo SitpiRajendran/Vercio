@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { translateMessage } from '@/lib/i18n'
 
 /** Failles de tous les environnements : où agir en premier. */
 export function SecuritySettingsTab() {
@@ -54,7 +55,7 @@ export function SecuritySettingsTab() {
         </CardDescription>
         {scanner.error && (
           <p role="alert" className="text-destructive text-sm">
-            {scanner.error}
+            {translateMessage(scanner.error)}
           </p>
         )}
       </CardHeader>

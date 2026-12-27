@@ -9,18 +9,20 @@ updated: 2026-12-26
 
 {{table:komodo}}
 
+## Elige Vercio si…
+
+- quieres copias probadas de verdad: cada semana, Vercio restaura tus bases en un contenedor desechable y cuenta las filas;
+- quieres poder volver atrás con las variables de entonces y, si hace falta, con los datos previos al despliegue;
+- quieres que cada despliegue fallido vuelva por sí solo a la última versión sana;
+- quieres programar y restaurar las copias de seguridad de tus bases de datos desde la interfaz;
+- quieres ver las vulnerabilidades conocidas de tus imágenes y los puertos abiertos a internet;
+- prefieres hacer clic a aprender un formato de configuración.
+
 ## Elige Komodo si…
 
 - tienes varios servidores. Komodo no limita su número;
 - quieres describir toda tu infraestructura en archivos versionados con Git;
 - quieres construir las imágenes en tus propias máquinas.
-
-## Elige Vercio si…
-
-- quieres que cada despliegue fallido vuelva por sí solo a la última versión sana;
-- quieres programar y restaurar las copias de seguridad de tus bases de datos desde la interfaz;
-- quieres ver las vulnerabilidades conocidas de tus imágenes y los puertos abiertos a internet;
-- prefieres hacer clic a aprender un formato de configuración, y te va bien una interfaz en francés.
 
 ## ¿Se puede pasar de uno a otro?
 

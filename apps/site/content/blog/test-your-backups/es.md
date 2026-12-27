@@ -45,4 +45,6 @@ Ponte un recordatorio cada tres meses. Anota cuánto tarda: es lo que durará tu
 
 Vercio programa las copias de seguridad de PostgreSQL, MySQL, MariaDB, MongoDB y de tus volúmenes, en S3 o en una carpeta, cifradas si lo pides. La restauración se inicia desde la interfaz.
 
+Y hace la prueba por ti: cada semana restaura tus bases en un contenedor desechable, sin red, cuenta las tablas y las filas y anota la duración. Si una base no vuelve, te avisa.
+
 Acuérdate también de hacer copias de seguridad del propio Vercio y de guardar `VERCIO_SECRET_KEY` fuera del servidor. Todo está en [la guía de copias de seguridad](page:docs/backups).

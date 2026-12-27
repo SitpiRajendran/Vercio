@@ -35,6 +35,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { formatRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { translateMessage } from '@/lib/i18n'
 
 export function useImageUpdates() {
   return useQuery({
@@ -190,7 +191,9 @@ function DockerCard({ docker }: { docker: DockerEngineUpdate | null }) {
                 </>
               )}
             </p>
-            {docker.message && <p className="text-muted-foreground">{docker.message}</p>}
+            {docker.message && (
+              <p className="text-muted-foreground">{translateMessage(docker.message)}</p>
+            )}
           </div>
         ) : (
           <p className="text-muted-foreground">Pas encore vérifié.</p>
@@ -204,7 +207,7 @@ function DockerCard({ docker }: { docker: DockerEngineUpdate | null }) {
           </p>
         ) : status && !status.supported ? (
           <div className="text-muted-foreground space-y-1">
-            <p>{status.reason}</p>
+            <p>{translateMessage(status.reason)}</p>
             <p>
               À la main, sur le serveur :{' '}
               <code className="text-xs">
@@ -333,7 +336,9 @@ function RunState({ run, offline }: { run: DockerUpgradeRun; offline: boolean })
         {formatRelative(run.finishedAt ?? run.startedAt)}
       </p>
       {run.message && (
-        <p className={run.phase === 'failed' ? 'text-destructive' : undefined}>{run.message}</p>
+        <p className={run.phase === 'failed' ? 'text-destructive' : undefined}>
+          {translateMessage(run.message)}
+        </p>
       )}
       {run.log && (
         <details>
@@ -405,7 +410,9 @@ function ImageRow({ item }: { item: ImageUpdate }) {
           </Link>{' '}
           · {item.environmentName} · {item.services.join(', ')}
         </p>
-        {item.message && <p className="text-muted-foreground text-xs">{item.message}</p>}
+        {item.message && (
+          <p className="text-muted-foreground text-xs">{translateMessage(item.message)}</p>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <StatusBadge status={item.status} />

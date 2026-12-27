@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { Check, Copy, Download } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { LOCALE } from '@/lib/i18n'
 
 /** Texte des codes, tel qu'il est copié ou téléchargé. */
 function codesText(codes: string[], username?: string): string {
   return [
     `Codes de secours Vercio${username ? ` (${username})` : ''} — ${window.location.host}`,
-    `Créés le ${new Date().toLocaleString('fr-FR')}. Chaque code ne sert qu’une fois.`,
+    `Créés le ${new Date().toLocaleString(LOCALE)}. Chaque code ne sert qu’une fois.`,
     '',
     ...codes,
     '',

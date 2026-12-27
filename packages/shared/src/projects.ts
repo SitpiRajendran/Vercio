@@ -648,6 +648,8 @@ export interface DeploymentSummary {
   images: Record<string, string>
   error: string | null
   rollbackOfId: string | null
+  backupId: string | null
+  restoreBackupId: string | null
   createdAt: string
   startedAt: string | null
   finishedAt: string | null
@@ -666,7 +668,36 @@ export interface DeploymentDetail extends DeploymentSummary {
   projectSlug: string
   environmentName: string
   composeOverride: string | null
+  variables: DeploymentVariable[] | null
   logs: DeploymentLogLine[]
+}
+
+export interface DeploymentVariable {
+  key: string
+  secret: boolean
+  value: string | null
+  scope: 'shared' | 'environment' | 'override'
+  since: 'same' | 'changed' | 'removed'
+}
+
+export const rollbackInputSchema = z
+  .object({ restoreData: z.boolean().default(false), confirm: z.string().max(200).default('') })
+  .default({ restoreData: false, confirm: '' })
+export type RollbackInput = z.input<typeof rollbackInputSchema>
+
+type SnapshotSource = Pick<DeploymentSummary, 'id' | 'status' | 'backupId' | 'createdAt'>
+
+/**
+ * Données telles que cette version les a laissées : la sauvegarde prise par le déploiement
+ * suivant. Un déploiement intermédiaire sans sauvegarde a pu les modifier : aucune n'est fiable.
+ */
+export function dataLeftBy(deployments: SnapshotSource[], id: string): string | null {
+  const target = deployments.find((item) => item.id === id)
+  if (!target) return null
+  const next = deployments
+    .filter((item) => item.createdAt > target.createdAt && item.status !== 'queued')
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0]
+  return next?.backupId ?? null
 }
 
 /** Événements diffusés en direct pendant un déploiement (SSE). */

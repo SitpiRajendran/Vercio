@@ -1,27 +1,26 @@
 ---
 slug: coolify-alternative
 title: Vercio oder Coolify?
-description: Coolify baut deine Images und regelt HTTPS. Vercio behält deine CI und deinen Proxy und bringt Compose-Projekte zur letzten fehlerfreien Version zurück.
+description: Bei Compose-Projekten kehrt Vercio von selbst zurück, sichert deine Daten vor jedem Update und testet jede Woche die Wiederherstellung.
 updated: 2026-12-26
 ---
 
-**Kurz gesagt.** Nimm Coolify, wenn du bei null anfängst und eine Plattform willst, die alles macht. Nimm Vercio, wenn du schon eine CI, einen Reverse Proxy und Compose-Dateien hast und sie ohne Risiko bereitstellen willst.
+**Kurz gesagt.** Vercio ist für Docker-Compose-Projekte gemacht, die nicht ausfallen dürfen. Es nutzt deine CI und deinen Proxy, kehrt von selbst zur gesunden Version zurück und testet deine Backups wirklich.
+
+## Was Vercio deinen Compose-Projekten zusätzlich bringt
+
+- **Automatisches Rollback.** Ein Container startet nicht? Die letzte gesunde Version kommt von selbst zurück. Laut Coolify gelten seine [Rolling Updates](https://coolify.io/docs/applications/deployments/rolling-updates) und [Rollbacks](https://coolify.io/docs/applications/deployments/rollbacks) nicht für Docker Compose.
+- **Ein vollständiger Weg zurück.** Images, Compose-Datei und Variablen kommen gemeinsam zurück, so wie sie waren. Auf Wunsch auch deine Daten: Datenbanken werden direkt vor jedem Deployment gesichert.
+- **Geprüfte Backups.** Jede Woche stellt Vercio deine Datenbanken in einem Wegwerf-Container wieder her und zählt die Zeilen. Du weißt, wie lange eine Wiederherstellung dauert, bevor du sie brauchst.
+- **Datenbanken und Volumes aus der Oberfläche wiederherstellen**, auf Wunsch verschlüsselt und mit Integritätsprüfung.
+- **Updates ohne Ausfall** für Compose-Dienste, die das zulassen.
+- **Dein Setup bleibt deins.** Deine CI baut, dein nginx, Traefik oder Caddy behält seine Zertifikate. Wenn Vercio stoppt, laufen deine Seiten weiter.
 
 {{table:coolify}}
 
-## Wähle Coolify, wenn…
+## Wann Coolify besser passt
 
-- das Tool deine Images aus Git bauen soll;
-- du keinen Reverse Proxy hast und automatische Zertifikate willst;
-- du mehrere Server auf einem Bildschirm verwaltest;
-- du einen Katalog startfertiger Anwendungen suchst.
-
-## Wähle Vercio, wenn…
-
-- deine CI auf GitLab oder GitHub deine Images schon baut;
-- deine Projekte Compose-Dateien sind und du ein automatisches Rollback willst, wenn ein Deployment fehlschlägt. Laut der Dokumentation von Coolify gelten seine Rolling Updates nicht für Docker-Compose-Anwendungen;
-- dein nginx, Traefik oder Caddy genau so bleiben soll, wie er ist;
-- dir eine französische Oberfläche recht ist. Es ist vorerst die einzige Sprache.
+Coolify ist eine breitere Plattform: Es baut Images, regelt Zertifikate, verwaltet mehrere Server und bietet einen Anwendungskatalog. Wenn du bei null anfängst, ohne CI und ohne Proxy, ist es eine gute Wahl.
 
 ## Kannst du vom einen zum anderen wechseln?
 

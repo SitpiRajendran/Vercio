@@ -6,6 +6,7 @@ import { StickyTabsList } from '@/components/layout/sticky-tabs-list'
 import { Tabs, TabsContent, TabsTrigger } from '@/components/ui/tabs'
 import { useCurrentUser } from '@/lib/auth'
 import { CodeToImageFlow } from '@/components/projects/code-to-image-flow'
+import { ApiTokensTab } from './api-tokens'
 import { BackupsSettingsTab } from './backups'
 import { GitProvidersTab } from './git-providers'
 import { ImageUpdatesTab } from './image-updates'
@@ -23,6 +24,7 @@ const TABS = [
   'connexion',
   'code',
   'webhooks',
+  'api',
   'notifications',
   'sauvegardes',
   'mises-a-jour',
@@ -68,6 +70,7 @@ export function SettingsPage() {
               <TabsTrigger value="connexion">Connexion SSO</TabsTrigger>
               <TabsTrigger value="code">Code et images</TabsTrigger>
               <TabsTrigger value="webhooks">Webhooks</TabsTrigger>
+              <TabsTrigger value="api">API</TabsTrigger>
               <TabsTrigger value="notifications">Notifications</TabsTrigger>
               <TabsTrigger value="sauvegardes">Sauvegardes</TabsTrigger>
               <TabsTrigger value="mises-a-jour">Mises à jour</TabsTrigger>
@@ -93,6 +96,9 @@ export function SettingsPage() {
             </TabsContent>
             <TabsContent value="webhooks" className="pt-4">
               <WebhooksSettingsTab />
+            </TabsContent>
+            <TabsContent value="api" className="pt-4">
+              <ApiTokensTab />
             </TabsContent>
             <TabsContent value="notifications" className="pt-4">
               <NotificationsSettingsTab />

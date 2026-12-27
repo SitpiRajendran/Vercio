@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react'
 import type { ConnectionCheck } from '@vercio/shared'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
+import { LOCALE, translateMessage } from '@/lib/i18n'
 
 /** Résultat détaillé d'un test de connexion. */
 export function ConnectionResult({
@@ -26,7 +27,7 @@ export function ConnectionResult({
         ) : (
           <XCircle className="text-destructive mt-0.5 size-4 shrink-0" />
         )}
-        {check.message}
+        {translateMessage(check.message)}
       </p>
       {check.details.length > 0 && (
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 pl-6 text-xs">
@@ -51,12 +52,12 @@ export function ConnectionResult({
 /** Pastille d'état du dernier test. */
 export function ConnectionBadge({ check }: { check: ConnectionCheck | null }) {
   if (!check) return <Badge variant="outline">Non testé</Badge>
-  const date = new Date(check.checkedAt).toLocaleString('fr-FR', {
+  const date = new Date(check.checkedAt).toLocaleString(LOCALE, {
     dateStyle: 'short',
     timeStyle: 'short',
   })
   return (
-    <Badge variant="outline" title={`${check.message} — ${date}`}>
+    <Badge variant="outline" title={`${translateMessage(check.message)} — ${date}`}>
       <span className={cn('size-2 rounded-full', check.ok ? 'bg-success' : 'bg-destructive')} />
       {check.ok ? (check.warnings.length ? 'OK, avec alertes' : 'Connecté') : 'En échec'}
     </Badge>

@@ -43,16 +43,17 @@ You host a few websites or APIs on a server. SSH and scripts are getting old, an
 
 ## What you get
 
-| Feature                   | What it does for you                                                                                                                                                              |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🚀&nbsp;**Deployments**   | From GitLab, GitHub or any registry, by branch, by tag or after each build. Searchable history with the commit of each version, zero-downtime updates for services that allow it. |
-| ⏪&nbsp;**Rollbacks**     | Automatic when a deployment fails, one click the rest of the time.                                                                                                                |
-| 📊&nbsp;**Monitoring**    | Health, CPU, memory, live logs and a terminal in the browser. A map shows the traffic between containers and the ports open to the Internet.                                      |
-| 🛡️&nbsp;**Security**      | Running images scanned every day for known vulnerabilities, encrypted secrets, mandatory two-factor authentication, three roles, audit log, optional Keycloak SSO.                |
-| 💾&nbsp;**Backups**       | PostgreSQL, MySQL, MariaDB, MongoDB and volumes, to S3 or a folder. Scheduled, encrypted on request, restored from the interface.                                                 |
-| 🗄️&nbsp;**Databases**     | Browse PostgreSQL tables and run SQL without opening a port. Connect an app to another project's database in one window, on a private network.                                    |
-| 🔄&nbsp;**Updates**       | Told when postgres, redis or Docker itself has a new version. Vercio updates in one click, with a backup first and an automatic way back.                                         |
-| 🔔&nbsp;**Notifications** | Email, Microsoft Teams or webhook when something needs you.                                                                                                                       |
+| Feature                   | What it does for you                                                                                                                                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 🚀&nbsp;**Deployments**   | From GitLab, GitHub or any registry, by branch, by tag or after each build. Searchable history with the commit of each version, zero-downtime updates for services that allow it.                                                    |
+| ⏪&nbsp;**Rollbacks**     | Automatic when a deployment fails, one click the rest of the time. Images, Compose file and variables come back together, and your data too if you ask.                                                                              |
+| 📊&nbsp;**Monitoring**    | Health, CPU, memory, live logs and a terminal in the browser. A map shows the traffic between containers and the ports open to the Internet.                                                                                         |
+| 🛡️&nbsp;**Security**      | Running images scanned every day for known vulnerabilities, encrypted secrets, mandatory two-factor authentication, three roles, audit log, optional Keycloak SSO.                                                                   |
+| 💾&nbsp;**Backups**       | PostgreSQL, MySQL, MariaDB, MongoDB and volumes, to S3 or a folder. Scheduled, before each deployment, encrypted on request, restored from the interface. Every week, Vercio test-restores your databases to prove the backup works. |
+| 🗄️&nbsp;**Databases**     | Browse PostgreSQL tables and run SQL without opening a port. Connect an app to another project's database in one window, on a private network.                                                                                       |
+| 🔄&nbsp;**Updates**       | Told when postgres, redis or Docker itself has a new version. Vercio itself updates in one click, with a backup first and an automatic way back.                                                                                     |
+| 🔌&nbsp;**API**           | Deploy and read the state of your projects from a script, with tokens limited to a role.                                                                                                                                             |
+| 🔔&nbsp;**Notifications** | Email, Microsoft Teams or webhook when something needs you.                                                                                                                                                                          |
 
 <table>
   <tr>
@@ -73,7 +74,7 @@ You host a few websites or APIs on a server. SSH and scripts are getting old, an
   </tr>
 </table>
 
-> **Good to know**: the interface is in French for now. Vercio does not build images and does not manage the reverse proxy or certificates.
+> **Good to know**: the interface is in English and French. Vercio does not build images and does not manage the reverse proxy or certificates.
 
 ## Get started
 
@@ -144,7 +145,7 @@ server {
 
 **3. Open the public address** and create the administrator account with the setup code printed by the script.
 
-**4. Deploy your first project**: connect GitLab or GitHub in **Paramètres → Code et images** (Settings → Code and images), click **Nouveau projet** (New project), pick your Compose file, then **Déployer** (Deploy).
+**4. Deploy your first project**: connect GitLab or GitHub in **Settings → Code and images**, click **New project**, pick your Compose file, then **Deploy**.
 
 > **Warning**: Vercio controls Docker, which amounts to root access on the server. Do not expose it unprotected: ideally keep it behind a VPN or an IP allowlist. Also keep a copy of `VERCIO_SECRET_KEY` (in `.env`) outside the server.
 
