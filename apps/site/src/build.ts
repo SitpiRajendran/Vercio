@@ -104,4 +104,11 @@ export function build() {
   return { pages: keys.size * LANGS.length }
 }
 
-if (import.meta.main) console.log(`${build().pages} pages dans apps/site/dist`)
+if (import.meta.main) {
+  console.log(`${build().pages} pages dans ${DIST_DIR}`)
+  if (!process.env.SITE_DIST) {
+    const { buildEditions } = await import('./editions.ts')
+    const editions = await buildEditions()
+    console.log(`Prochains articles : ${editions.map(({ date }) => date).join(', ') || 'aucun'}`)
+  }
+}

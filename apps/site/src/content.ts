@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { LANGS, SITE_DIR, type Lang } from './config.ts'
+import { LANGS, SITE_DIR, TODAY, type Lang } from './config.ts'
 import { frontMatter } from './markdown.ts'
 
 export type Content = {
@@ -31,7 +31,10 @@ const load = (kind: ContentKind) =>
     ]),
   ) as Record<string, Record<Lang, Content>>
 
-export const blog = load('blog')
+export const allPosts = load('blog')
+export const blog = Object.fromEntries(
+  Object.entries(allPosts).filter(([, post]) => post.fr.date! <= TODAY),
+)
 export const compare = load('compare')
 export const pages = load('pages')
 export const blogIds = Object.keys(blog).sort((a, b) =>

@@ -4,6 +4,12 @@ All notable changes to Vercio are listed here. Versions follow [semantic version
 
 ## [Unreleased]
 
+## [0.2.9] - 2026-12-27
+
+### Added
+
+- Blog: 12 new articles in French, English, Spanish and German (healthchecks, full disk, PostgreSQL upgrade, `depends_on`, Watchtower, secrets, `latest`, GitHub Actions, log rotation, exit code 137, Trivy, zero downtime), published one at a time from 31 December 2026 to 8 February 2027. An article appears on its date, never on a weekend or a French public holiday.
+
 ## [0.2.8] - 2026-12-27
 
 ### Added

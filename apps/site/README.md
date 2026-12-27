@@ -27,6 +27,10 @@ Gardez les titres dans le même ordre d’une langue à l’autre : le site déc
 
 Cloudflare Workers lit `wrangler.jsonc`, à la racine. Reliez le dépôt dans Cloudflare (Workers & Pages, Create, Import a repository) : chaque push sur `main` met le site à jour, changelog et numéro de version compris.
 
+## Programmer un article
+
+Mettez une date future dans l’en-tête de l’article (`date`), la même dans toutes les langues, hors week-end et jour férié. Il apparaît tout seul ce jour-là, à minuit, heure de Paris : le site contient déjà la version du blog de chaque date à venir (`src/editions.ts`), et un petit Worker choisit la bonne (`src/worker.ts`).
+
 ## Statistiques
 
 Créez le site dans Umami, puis collez son identifiant dans `websiteId` (`site.config.json`). Tant qu’il est vide, aucun script de mesure n’est chargé et la page Confidentialité le dit.

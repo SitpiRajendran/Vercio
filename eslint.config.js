@@ -4,7 +4,15 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['.*/skills/**', '**/dist/**', '**/node_modules/**', 'apps/server/drizzle/**'] },
+  {
+    ignores: [
+      '.*/skills/**',
+      '**/dist/**',
+      '**/.worker/**',
+      '**/node_modules/**',
+      'apps/server/drizzle/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

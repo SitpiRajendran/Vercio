@@ -9,7 +9,7 @@
     "serve": "node src/build.ts && node src/serve.ts",
     "docs:stamp": "node src/stamp.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "SITE_DATE=9999-12-31 vitest run"
   },
   "devDependencies": {
     "@fontsource-variable/funnel-display": "^5.3.1",
