@@ -4,6 +4,8 @@ All notable changes to Vercio are listed here. Versions follow [semantic version
 
 ## [Unreleased]
 
+## [0.2.11] - 2026-12-28
+
 ### Added
 
 - The project page says when the saved configuration is not the running one, for example after a rollback or a failed deployment, and lists the differences. Administrators can go back to the running configuration in one click.
