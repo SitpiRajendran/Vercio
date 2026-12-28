@@ -13,13 +13,13 @@ Second frein : au moment de choisir une version, de vérifier ses variables ou d
 
 ## 2. Les 5 changements à faire en premier
 
-| # | Changement | Problèmes | Effort |
-| --- | --- | --- | --- |
-| 1 | Signaler « configuration enregistrée ≠ version en service » et montrer dans « Redéployer » ce qui va changer | [P1](#p1) | moyen |
-| 2 | Une seule liste de variables : toutes modifiables, les manquantes signalées, secrètes par défaut | [P2](#p2), [P3](#p3), [P4](#p4) | moyen |
-| 3 | Un historique où chaque ligne dit ce qui a changé, avec « Revenir » toujours visible, téléphone compris | [P5](#p5), [P6](#p6) | moyen |
-| 4 | Dire exactement ce que la suppression efface et garde, et laisser accès aux sauvegardes restantes | [P7](#p7) | petit pour le texte, moyen pour les sauvegardes |
-| 5 | Lister tous les ports ouverts du serveur, y compris hors de Vercio | [P8](#p8) | moyen |
+| #   | Changement                                                                                                   | Problèmes                       | Effort                                          |
+| --- | ------------------------------------------------------------------------------------------------------------ | ------------------------------- | ----------------------------------------------- |
+| 1   | Signaler « configuration enregistrée ≠ version en service » et montrer dans « Redéployer » ce qui va changer | [P1](#p1)                       | moyen                                           |
+| 2   | Une seule liste de variables : toutes modifiables, les manquantes signalées, secrètes par défaut             | [P2](#p2), [P3](#p3), [P4](#p4) | moyen                                           |
+| 3   | Un historique où chaque ligne dit ce qui a changé, avec « Revenir » toujours visible, téléphone compris      | [P5](#p5), [P6](#p6)            | moyen                                           |
+| 4   | Dire exactement ce que la suppression efface et garde, et laisser accès aux sauvegardes restantes            | [P7](#p7)                       | petit pour le texte, moyen pour les sauvegardes |
+| 5   | Lister tous les ports ouverts du serveur, y compris hors de Vercio                                           | [P8](#p8)                       | moyen                                           |
 
 Trois corrections à petit effort peuvent partir tout de suite : [P4](#p4) (secret par défaut), [P9](#p9) (message faux pour le lecteur) et [P10](#p10) (alerte d'échec qui tait le retour automatique).
 
@@ -27,30 +27,31 @@ Trois corrections à petit effort peuvent partir tout de suite : [P4](#p4) (secr
 
 « Court » est le chemin le plus court que nous avons trouvé après coup. Les clics comptent les essais ratés de Sam.
 
-| # | Objectif | Résultat | Clics / court | Fausses pistes | Mots ou éléments incompris | Savait-il que c'était fini ? |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | Installer, créer le compte | Réussi | 4 / 3 (un code faux exprès) | Aucune | Aucun | Oui |
-| 2 | Première app Compose | Réussi avec difficulté | 16 / 12 | Onglet « Depuis un dépôt », déploiement sans variable, bouton « Démarrer » | « Suivre la CI », « Tous suivent `latest` », « Visible » | Oui, mais sans lien vers le site |
-| 3 | Tout va bien ? Qu'est-ce qui est exposé ? | **Échoué sur l'exposition** | 2 / 2 | Aucune | Aucun | Il le croyait, à tort : le port 8085 manquait |
-| 4 | « Le site ne répond plus » | Réussi | 1 / 1 | Aucune | « Erreurs seulement » qui garde des `[notice]` | Oui |
-| 5 | Nouvelle version, puis version cassée | Réussi avec difficulté | 9 / 6 (nouvelle version) | Onglet « Déploiements », section « Fichier Compose » en lecture seule | « images fixes » | En partie : l'alerte ne dit pas que l'ancienne version est revenue |
-| 6 | Revenir à une version | Réussi avec difficulté | 4 / 3 | Ouvrir les journaux pour deviner la version | « images fixes » sur toutes les lignes | Oui, mais l'éditeur gardait la version cassée |
-| 7 | Changer un mot de passe | Réussi avec difficulté | environ 16 / 6 | Redéployer directement ; « Inspecter », où la valeur est masquée | « healthy » | Non, il a vérifié dans le conteneur |
-| 8 | Relier un projet à la base d'un autre | Réussi par contournement | 32 / 11 | « Modifier les variables », « Modifier Production », « Modifier les liaisons » | alias, exposer, liaison, réseau partagé | Non, jusqu'à la lecture des logs |
-| 9 | Lire quelques lignes | Réussi | 5 / 3 (2 clics dus à notre montage) | Aucune | Aucun | Oui |
-| 10 | Sauvegarder et restaurer | Réussi | 15 / 11 | Aller créer la destination dans les paramètres, puis revenir | « heure du serveur » | **Oui, avec confiance** |
-| 11 | Déployer à chaque push | Bloqué sans jeton | 8 / non établi | Section « Webhooks » du projet | « sans objet » | Sans objet |
-| 12 | Failles à corriger | Réussi avec difficulté | environ 3 / 3 | Pastille « 1.31 disponible », qui n'offre que la sourdine | Que faire d'une ligne CVE | Non |
-| 13 | Être prévenu d'un échec | Réussi | 14 / 6 (essais d'adresses compris) | Aucune | Aucun | Oui, alerte reçue |
-| 14 | Accès d'un collègue, puis lecture seule | Réussi avec difficulté | non compté | Menu « Paramètres » visible mais interdit | « vercio-admin » | Oui |
-| 15 | Reprendre un projet existant | Réussi | 10 / 8 | Le bouton « Reprendre » n'ouvre pas la reprise | Aucun | Oui, donnée conservée |
-| 16 | Supprimer un projet | **Échoué sur « savoir exactement »** | 7 / 5 | Aucune | Aucun | Non : rien sur les conteneurs, les volumes et les sauvegardes |
+| #   | Objectif                                  | Résultat                             | Clics / court                       | Fausses pistes                                                                 | Mots ou éléments incompris                               | Savait-il que c'était fini ?                                       |
+| --- | ----------------------------------------- | ------------------------------------ | ----------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------ |
+| 1   | Installer, créer le compte                | Réussi                               | 4 / 3 (un code faux exprès)         | Aucune                                                                         | Aucun                                                    | Oui                                                                |
+| 2   | Première app Compose                      | Réussi avec difficulté               | 16 / 12                             | Onglet « Depuis un dépôt », déploiement sans variable, bouton « Démarrer »     | « Suivre la CI », « Tous suivent `latest` », « Visible » | Oui, mais sans lien vers le site                                   |
+| 3   | Tout va bien ? Qu'est-ce qui est exposé ? | **Échoué sur l'exposition**          | 2 / 2                               | Aucune                                                                         | Aucun                                                    | Il le croyait, à tort : le port 8085 manquait                      |
+| 4   | « Le site ne répond plus »                | Réussi                               | 1 / 1                               | Aucune                                                                         | « Erreurs seulement » qui garde des `[notice]`           | Oui                                                                |
+| 5   | Nouvelle version, puis version cassée     | Réussi avec difficulté               | 9 / 6 (nouvelle version)            | Onglet « Déploiements », section « Fichier Compose » en lecture seule          | « images fixes »                                         | En partie : l'alerte ne dit pas que l'ancienne version est revenue |
+| 6   | Revenir à une version                     | Réussi avec difficulté               | 4 / 3                               | Ouvrir les journaux pour deviner la version                                    | « images fixes » sur toutes les lignes                   | Oui, mais l'éditeur gardait la version cassée                      |
+| 7   | Changer un mot de passe                   | Réussi avec difficulté               | environ 16 / 6                      | Redéployer directement ; « Inspecter », où la valeur est masquée               | « healthy »                                              | Non, il a vérifié dans le conteneur                                |
+| 8   | Relier un projet à la base d'un autre     | Réussi par contournement             | 32 / 11                             | « Modifier les variables », « Modifier Production », « Modifier les liaisons » | alias, exposer, liaison, réseau partagé                  | Non, jusqu'à la lecture des logs                                   |
+| 9   | Lire quelques lignes                      | Réussi                               | 5 / 3 (2 clics dus à notre montage) | Aucune                                                                         | Aucun                                                    | Oui                                                                |
+| 10  | Sauvegarder et restaurer                  | Réussi                               | 15 / 11                             | Aller créer la destination dans les paramètres, puis revenir                   | « heure du serveur »                                     | **Oui, avec confiance**                                            |
+| 11  | Déployer à chaque push                    | Bloqué sans jeton                    | 8 / non établi                      | Section « Webhooks » du projet                                                 | « sans objet »                                           | Sans objet                                                         |
+| 12  | Failles à corriger                        | Réussi avec difficulté               | environ 3 / 3                       | Pastille « 1.31 disponible », qui n'offre que la sourdine                      | Que faire d'une ligne CVE                                | Non                                                                |
+| 13  | Être prévenu d'un échec                   | Réussi                               | 14 / 6 (essais d'adresses compris)  | Aucune                                                                         | Aucun                                                    | Oui, alerte reçue                                                  |
+| 14  | Accès d'un collègue, puis lecture seule   | Réussi avec difficulté               | non compté                          | Menu « Paramètres » visible mais interdit                                      | « vercio-admin »                                         | Oui                                                                |
+| 15  | Reprendre un projet existant              | Réussi                               | 10 / 8                              | Le bouton « Reprendre » n'ouvre pas la reprise                                 | Aucun                                                    | Oui, donnée conservée                                              |
+| 16  | Supprimer un projet                       | **Échoué sur « savoir exactement »** | 7 / 5                               | Aucune                                                                         | Aucun                                                    | Non : rien sur les conteneurs, les volumes et les sauvegardes      |
 
 ## 4. Problèmes, du plus grave au moins grave
 
 Gravité : **bloquant** = provoque une panne ou empêche d'aboutir sans contournement ; **majeur** = induit en erreur ou fait perdre beaucoup de temps ; **mineur** ; **cosmétique**.
 
 <a id="p1"></a>
+
 ### P1. « Redéployer » relance une version cassée sans prévenir · bloquant · effort moyen
 
 **Écran :** en-tête du projet et dialogue « Mettre à jour ».
@@ -63,13 +64,14 @@ Gravité : **bloquant** = provoque une panne ou empêche d'aboutir sans contourn
 
 **Solution.** Un bandeau dès que les deux diffèrent, avec « Reprendre la configuration en service ». Dans le dialogue, la liste de ce qui change par service. Chaque déploiement stocke déjà son Compose et ses variables, et le code sait déjà comparer les variables.
 
-| Actuel | Proposé ([HTML](maquettes/1-configuration-non-deployee.html)) |
-| --- | --- |
+| Actuel                                                      | Proposé ([HTML](maquettes/1-configuration-non-deployee.html))     |
+| ----------------------------------------------------------- | ----------------------------------------------------------------- |
 | ![Dialogue actuel](captures/43-redeployer-apres-retour.png) | ![Maquette 1](captures/maquette-1-configuration-non-deployee.png) |
 
 Résultat de ce clic : [capture 44](captures/44-redeployer-relance-version-cassee.png).
 
 <a id="p2"></a>
+
 ### P2. Une variable créée par un lien est impossible à modifier · bloquant · effort petit
 
 **Écran :** Stats › Variables.
@@ -82,13 +84,14 @@ Résultat de ce clic : [capture 44](captures/44-redeployer-relance-version-casse
 
 **Solution.** Correctif minimal : afficher aussi ces variables quand il n'y a qu'un environnement. À terme : une seule liste modifiable, avec l'origine sur chaque ligne.
 
-| Actuel | Proposé ([HTML](maquettes/3-variables.html)) |
-| --- | --- |
+| Actuel                                                            | Proposé ([HTML](maquettes/3-variables.html))     |
+| ----------------------------------------------------------------- | ------------------------------------------------ |
 | ![Variables actuelles](captures/58b-stats-variables-recharge.png) | ![Maquette 3](captures/maquette-3-variables.png) |
 
 La variable ajoutée en double : [capture 61](captures/61-stats-variable-en-double.png).
 
 <a id="p3"></a>
+
 ### P3. Une variable manquante n'est jamais signalée · majeur · effort petit
 
 **Écran :** création de projet, dialogue « Déployer », onglet « Variables ».
@@ -102,6 +105,7 @@ La variable ajoutée en double : [capture 61](captures/61-stats-variable-en-doub
 **Solution.** Préremplir « Variables » avec les noms cités, marqués « Valeur à renseigner », et afficher un avertissement dans « Déployer ». Voir la maquette 3. Capture : [17](captures/17-deploiement-sans-variable.png).
 
 <a id="p4"></a>
+
 ### P4. Les mots de passe sont visibles par défaut, même pour un lecteur · majeur · effort petit
 
 **Écran :** Variables.
@@ -115,6 +119,7 @@ La variable ajoutée en double : [capture 61](captures/61-stats-variable-en-doub
 **Solution.** Case à cocher « Secret », cochée d'office pour les noms contenant PASSWORD, SECRET, TOKEN ou KEY. Capture : [97b, vue du lecteur](captures/97b-noa-variables-apres-20s.png).
 
 <a id="p5"></a>
+
 ### P5. L'historique ne permet pas de choisir une version · majeur · effort moyen
 
 **Écran :** Déploiements, ordinateur et téléphone.
@@ -127,13 +132,14 @@ La variable ajoutée en double : [capture 61](captures/61-stats-variable-en-doub
 
 **Solution.** Première colonne : ce qui a changé (« web nginx:1.27 → 1.28 », « Fichier Compose modifié : web »). Colonne d'actions fixe. Sur téléphone, une carte par version.
 
-| Actuel | Proposé ([HTML](maquettes/2-historique-des-versions.html)) |
-| --- | --- |
+| Actuel                                                    | Proposé ([HTML](maquettes/2-historique-des-versions.html))     |
+| --------------------------------------------------------- | -------------------------------------------------------------- |
 | ![Historique actuel](captures/132-deploiements-clair.png) | ![Maquette 2](captures/maquette-2-historique-des-versions.png) |
 
 Sur téléphone : [arrivée sur l'onglet](captures/164-mobile-deploiements.png), [après défilement](captures/165-mobile-revenir-defile.png).
 
 <a id="p6"></a>
+
 ### P6. « Revenir » remet un ancien mot de passe sans prévenir · majeur · effort petit
 
 **Écran :** dialogue « Revenir à la version… ».
@@ -147,19 +153,20 @@ Sur téléphone : [arrivée sur l'onglet](captures/164-mobile-deploiements.png),
 **Solution.** Reprendre ce tableau de comparaison dans le dialogue, et garder les variables actuelles par défaut (décision D1). Capture : [166](captures/166-mobile-dialogue.png).
 
 <a id="p7"></a>
+
 ### P7. La suppression ne dit pas ce qui est effacé · majeur · effort petit (texte), moyen (sauvegardes)
 
 **Écran :** Paramètres du projet › Supprimer le projet.
 
 **Ce qui s'est passé.** Le dialogue dit seulement : « Ses environnements et variables seront supprimés. » Nous avons supprimé deux projets et vérifié dans Docker :
 
-| Élément | Sort réel | Annoncé ? |
-| --- | --- | --- |
-| Conteneurs et réseau | Supprimés | Non |
-| Volumes (données) | **Conservés** | Non |
-| Fichiers de sauvegarde | Conservés sur le disque | Non |
-| Accès à ces sauvegardes | **Plus aucun écran trouvé** ; la destination devient « Non utilisée » | Non |
-| Historique et activité | Effacés (le journal d'audit reste) | Non |
+| Élément                 | Sort réel                                                             | Annoncé ? |
+| ----------------------- | --------------------------------------------------------------------- | --------- |
+| Conteneurs et réseau    | Supprimés                                                             | Non       |
+| Volumes (données)       | **Conservés**                                                         | Non       |
+| Fichiers de sauvegarde  | Conservés sur le disque                                               | Non       |
+| Accès à ces sauvegardes | **Plus aucun écran trouvé** ; la destination devient « Non utilisée » | Non       |
+| Historique et activité  | Effacés (le journal d'audit reste)                                    | Non       |
 
 Point positif : la dépendance de Stats envers la base de Boutique était annoncée. Mais ensuite, Stats affiche « En marche » et l'accueil « Aucun service en erreur », alors que ses logs répètent « base injoignable ». Le lien a disparu de sa page sans laisser de trace.
 
@@ -170,6 +177,7 @@ Point positif : la dépendance de Stats envers la base de Boutique était annonc
 **Solution.** Deux listes, « Supprimé » et « Conservé », avec les noms réels des volumes et le nombre de sauvegardes. Montrer les sauvegardes sans projet dans Paramètres › Sauvegardes. Captures : [111](captures/111-supprimer-legacy.png), [110](captures/110-supprimer-boutique.png), [170](captures/170-stats-sans-base.png), [171](captures/171-sauvegardes-orphelines.png).
 
 <a id="p8"></a>
+
 ### P8. « Ports ouverts » oublie les conteneurs hors de Vercio · majeur · effort moyen
 
 **Écran :** Carte et ports.
@@ -183,6 +191,7 @@ Point positif : la dépendance de Stats envers la base de Boutique était annonc
 **Solution.** Ajouter les autres conteneurs avec l'étiquette « Hors Vercio », déjà utilisée dans « Hôte ». En attendant, écrire « projets Vercio uniquement ». Captures : [04b](captures/04b-ports-vide.png), [25](captures/25-ports-ouverts.png), [05](captures/05-hote.png).
 
 <a id="p9"></a>
+
 ### P9. Le lecteur reçoit une information fausse sur les variables · majeur · effort petit
 
 **Écran :** Variables, compte en lecture seule.
@@ -196,6 +205,7 @@ Point positif : la dépendance de Stats envers la base de Boutique était annonc
 **Solution.** Autoriser cette analyse au lecteur, qui voit déjà le fichier. À défaut, afficher « Non disponible avec votre rôle ». Capture : [97](captures/97-noa-variables.png).
 
 <a id="p10"></a>
+
 ### P10. L'alerte d'échec tait le retour automatique · majeur · effort petit
 
 **Écran :** panneau de déploiement.
@@ -290,12 +300,12 @@ Point positif : la dépendance de Stats envers la base de Boutique était annonc
 
 **Ce qui s'est passé.**
 
-| Objet | Noms rencontrés | Proposition |
-| --- | --- | --- |
-| Déployer à nouveau | Redéployer, Déployer, Mettre à jour, Télécharger et déployer | Redéployer |
-| Page d'activité | Activité (menu), Événements (titre) | Activité |
-| Lien entre projets | Liens, Connecter un service, liaisons, réseaux partagés, exposer, alias | Lien |
-| Rôle | Administrateur, vercio-admin | Administrateur |
+| Objet              | Noms rencontrés                                                         | Proposition    |
+| ------------------ | ----------------------------------------------------------------------- | -------------- |
+| Déployer à nouveau | Redéployer, Déployer, Mettre à jour, Télécharger et déployer            | Redéployer     |
+| Page d'activité    | Activité (menu), Événements (titre)                                     | Activité       |
+| Lien entre projets | Liens, Connecter un service, liaisons, réseaux partagés, exposer, alias | Lien           |
+| Rôle               | Administrateur, vercio-admin                                            | Administrateur |
 
 **Sam :** « Mettre à jour quoi ? J'ai cliqué sur Redéployer. »
 
@@ -375,12 +385,12 @@ Point positif : la dépendance de Stats envers la base de Boutique était annonc
 
 ### Désaccords entre Sam et Alix
 
-| # | Alix proposait | Sam répond | Décision |
-| --- | --- | --- | --- |
-| D1 | Un seul bouton « Revenir », avec les variables actuelles | Une version, c'est aussi ses variables : il veut choisir | **Tranché : les variables actuelles sont gardées par défaut.** Reprendre les anciennes reste possible avec le second bouton de la maquette |
-| D2 | Masquer le journal quand le déploiement réussit | **Veto** : il y vérifie les images réellement téléchargées | Le journal reste, avec un résumé au-dessus |
-| D3 | Remplacer la liste des CVE par un résumé par image | **Veto** : il a besoin des identifiants CVE | Résumé en tête, liste complète dépliable |
-| D4 | Retirer de l'en-tête les versions disponibles | Il veut les voir, mais avec les versions majeures à part | Gardé, avec la distinction mineure/majeure |
+| #   | Alix proposait                                           | Sam répond                                                 | Décision                                                                                                                                   |
+| --- | -------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| D1  | Un seul bouton « Revenir », avec les variables actuelles | Une version, c'est aussi ses variables : il veut choisir   | **Tranché : les variables actuelles sont gardées par défaut.** Reprendre les anciennes reste possible avec le second bouton de la maquette |
+| D2  | Masquer le journal quand le déploiement réussit          | **Veto** : il y vérifie les images réellement téléchargées | Le journal reste, avec un résumé au-dessus                                                                                                 |
+| D3  | Remplacer la liste des CVE par un résumé par image       | **Veto** : il a besoin des identifiants CVE                | Résumé en tête, liste complète dépliable                                                                                                   |
+| D4  | Retirer de l'en-tête les versions disponibles            | Il veut les voir, mais avec les versions majeures à part   | Gardé, avec la distinction mineure/majeure                                                                                                 |
 
 ### Avis de goût, à prendre comme tels
 
@@ -405,14 +415,14 @@ Point positif : la dépendance de Stats envers la base de Boutique était annonc
 
 ## 6. Ce qui n'a pas pu être testé
 
-| Sujet | Pourquoi |
-| --- | --- |
-| Déploiement après un push, suivi d'images de CI, choix d'un tag | Aucun jeton GitLab ou GitHub. Testé jusqu'au refus d'un faux jeton, dont le message est clair |
-| Mise à jour de Docker, live-restore, mise à jour de Vercio | Interdit par la consigne. L'écran « Mises à jour » a été lu sans rien confirmer. La mise à jour de Vercio n'y était pas proposée en mode développement |
-| Connexion SSO, e-mail, Teams | Aucun service disponible. Alertes testées avec un webhook |
-| Sauvegarde distante et restauration de Vercio lui-même | Seule une destination locale a été testée |
-| Mise à jour sans coupure | Réglage lu, non activé |
-| Projet à plusieurs environnements | Un seul environnement testé. P2 est donc confirmé uniquement dans ce cas |
-| Lecteur d'écran, Safari, Firefox, vrai téléphone | Chromium uniquement, téléphone simulé |
+| Sujet                                                           | Pourquoi                                                                                                                                               |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Déploiement après un push, suivi d'images de CI, choix d'un tag | Aucun jeton GitLab ou GitHub. Testé jusqu'au refus d'un faux jeton, dont le message est clair                                                          |
+| Mise à jour de Docker, live-restore, mise à jour de Vercio      | Interdit par la consigne. L'écran « Mises à jour » a été lu sans rien confirmer. La mise à jour de Vercio n'y était pas proposée en mode développement |
+| Connexion SSO, e-mail, Teams                                    | Aucun service disponible. Alertes testées avec un webhook                                                                                              |
+| Sauvegarde distante et restauration de Vercio lui-même          | Seule une destination locale a été testée                                                                                                              |
+| Mise à jour sans coupure                                        | Réglage lu, non activé                                                                                                                                 |
+| Projet à plusieurs environnements                               | Un seul environnement testé. P2 est donc confirmé uniquement dans ce cas                                                                               |
+| Lecteur d'écran, Safari, Firefox, vrai téléphone                | Chromium uniquement, téléphone simulé                                                                                                                  |
 
 **Biais du test.** Le service `api` utilisait l'image PostgreSQL. Vercio l'a donc pris pour une base de données ; les confusions qui en découlent ne sont pas comptées comme des défauts. Les clics étaient pilotés par un script : ils mesurent le chemin, pas l'hésitation d'une vraie personne. Avant un gros chantier, cinq tests avec de vrais utilisateurs confirmeraient les priorités.

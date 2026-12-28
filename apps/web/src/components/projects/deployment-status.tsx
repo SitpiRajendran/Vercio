@@ -37,7 +37,7 @@ export function DeploymentStatusBadge({
   const { label, icon: Icon, className: tone, spin } = STATUS[status]
   return (
     <Badge variant="outline" className={cn('gap-1.5', tone, className)}>
-      <Icon className={cn('size-3.5', spin && 'animate-spin')} />
+      <Icon className={cn('size-3.5 shrink-0', spin && 'animate-spin')} />
       {label}
     </Badge>
   )

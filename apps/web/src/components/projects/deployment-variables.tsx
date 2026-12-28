@@ -16,7 +16,8 @@ export function DeploymentVariables({ variables }: { variables: DeploymentVariab
       <CardHeader>
         <CardTitle>Variables de ce déploiement</CardTitle>
         <CardDescription>
-          Comparées aux réglages actuels. Un retour à cette version les reprend telles quelles.
+          Comparées aux réglages actuels. Un retour à cette version garde les valeurs actuelles,
+          sauf si vous demandez de reprendre celles-ci.
         </CardDescription>
       </CardHeader>
       <CardContent>

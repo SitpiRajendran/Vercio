@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events'
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
-import { and, desc, eq, isNull, lt, ne, or, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import { parse as parseYaml } from 'yaml'
 import type { VulnerabilityScanner } from '../security/scanner.js'
 import type { FastifyBaseLogger } from 'fastify'
@@ -11,16 +11,22 @@ import {
   channelTag,
   sharedNetworkDockerName,
   type ComposeAnalysis,
+  hasChanges,
+  type ConfigurationChanges,
   type DeploymentEvent,
+  type DeploymentHistoryItem,
   type DeploymentLogLine,
+  type DeploymentPreview,
   type CommitInfo,
   type DeploymentSummary,
   type DeploymentVariable,
   type EnvironmentComposeView,
   type EnvironmentUpdateCheck,
   type PublishedPortRule,
+  type RollbackPreview,
 } from '@vercio/shared'
-import { analyzeCompose } from '../compose/analyze.js'
+import { databaseEngine } from '../backups/databases.js'
+import { analyzeCompose, RESERVED_VARIABLES } from '../compose/analyze.js'
 import { maskComposeSecrets } from '../compose/mask.js'
 import type { Database } from '../db/client.js'
 import {
@@ -46,6 +52,13 @@ import { gitProviderClient } from '../providers/git.js'
 import { missingImageMessage } from '../providers/registry-diagnostics.js'
 import { registryClientFor, resolveRegistryCredentials } from '../providers/registry-access.js'
 import type { CommandRunner } from './command.js'
+import {
+  compareConfigurations,
+  compareVariableValues,
+  serviceImages,
+  type Configuration,
+  type TrackedImage,
+} from './changes.js'
 import { composeFailure, describeComposeFailure } from './diagnostics.js'
 import type { VersionService } from '../versions/service.js'
 import { addPublishedPorts, pageRelays, withPage } from './published-ports.js'
@@ -86,9 +99,6 @@ export interface EngineOptions {
 
 type DeploymentRow = typeof deployments.$inferSelect
 
-/** Variables qu'un projet ne peut pas redéfinir : elles pilotent l'exécution de Docker. */
-const RESERVED_VARIABLES = /^(PATH|HOME|DOCKER_.*|COMPOSE_.*)$/
-
 /**
  * Variables qui changeraient le comportement du programme `docker` lui-même (bibliothèque
  * chargée, proxy, certificats…) : écrites dans les fichiers env_file des conteneurs, mais jamais
@@ -96,6 +106,8 @@ const RESERVED_VARIABLES = /^(PATH|HOME|DOCKER_.*|COMPOSE_.*)$/
  */
 const UNSAFE_FOR_CLI =
   /^(LD_.*|DYLD_.*|GCONV_PATH|NODE_OPTIONS|BASH_ENV|ENV|TMPDIR|GODEBUG|GOTRACEBACK|LOCALDOMAIN|RES_OPTIONS|HOSTALIASES|SSL_CERT_(FILE|DIR)|(HTTPS?|NO|ALL)_PROXY)$/i
+
+const GENERATED_FILES = new Set(['compose.yml', 'compose.vercio.yml', '.vercio', '.docker', '.env'])
 
 type DataProtection = Pick<
   BackupService,
@@ -215,6 +227,7 @@ export class DeploymentEngine {
       trigger: DeploymentRow['trigger']
       userId?: string | null
       rollbackOfId?: string | null
+      reuseVariables?: boolean
       restoreBackupId?: string | null
     },
   ): Promise<DeploymentSummary> {
@@ -225,6 +238,7 @@ export class DeploymentEngine {
         trigger: request.trigger,
         userId: request.userId ?? null,
         rollbackOfId: request.rollbackOfId ?? null,
+        reuseVariables: request.reuseVariables ?? true,
         restoreBackupId: request.restoreBackupId ?? null,
       })
       .returning()
@@ -428,6 +442,334 @@ export class DeploymentEngine {
     }
   }
 
+  // --- Comparaison des versions ------------------------------------------------------------
+
+  private variableValues(rows: DeployedVariable[]): Map<string, string> {
+    return new Map(rows.map((row) => [row.key, this.box.decrypt(row.valueEnc)]))
+  }
+
+  /** Source applicative de chaque service suivi : c'est elle qui porte la version affichée. */
+  private async trackedSources(environmentId: string): Promise<Map<string, string>> {
+    const rows = await this.db
+      .select({ service: trackedServices.serviceName, sourceId: trackedServices.appSourceId })
+      .from(trackedServices)
+      .innerJoin(environments, eq(environments.projectId, trackedServices.projectId))
+      .where(eq(environments.id, environmentId))
+    return new Map(rows.map((row) => [row.service, row.sourceId]))
+  }
+
+  private deployedConfiguration(row: DeploymentRow, sources: Map<string, string>): Configuration {
+    const versions = row.versions as DeploymentSummary['versions']
+    return {
+      compose: row.composeRendered ?? '',
+      images: Object.fromEntries(
+        Object.entries(row.digests as Record<string, string>).map(([service, reference]) => {
+          const version = versions[sources.get(service) ?? '']
+          const label = !version
+            ? shortReference(reference)
+            : version.version && version.version !== version.tag
+              ? `${version.tag} (${version.version})`
+              : version.tag
+          return [service, { id: reference, label }]
+        }),
+      ),
+      variables: row.variables && this.variableValues(row.variables),
+    }
+  }
+
+  /**
+   * Version demandée (branche et tag), pas l'image qu'elle désigne : un nouveau build n'est pas
+   * une modification de la configuration.
+   */
+  private requestedImages(
+    context: Awaited<ReturnType<DeploymentEngine['loadContext']>>,
+    versions: Record<string, { branch: string; ref: string }>,
+  ): Record<string, TrackedImage> {
+    return Object.fromEntries(
+      context.tracked.flatMap(({ service }) => {
+        const version = versions[service.appSourceId]
+        const source = context.sources.find((item) => item.source.id === service.appSourceId)
+        if (!version || !source) return []
+        const label =
+          version.ref === 'latest' ? channelTag(version.branch, source.source) : version.ref
+        return [[service.serviceName, { id: `${version.branch}:${version.ref}`, label }]]
+      }),
+    )
+  }
+
+  private async savedConfiguration(
+    context: Awaited<ReturnType<DeploymentEngine['loadContext']>>,
+  ): Promise<Configuration> {
+    const rules = (context.environment.publishedPorts as PublishedPortRule[]) ?? []
+    return {
+      compose: addPublishedPorts(
+        await this.composeContent(context, async () => {}),
+        rules.filter((rule) => !withPage(rule)),
+      ).compose,
+      images: this.requestedImages(
+        context,
+        Object.fromEntries(context.envSources.map((item) => [item.appSourceId, item])),
+      ),
+      variables: this.variableValues(effectiveVariables(context.variables)),
+    }
+  }
+
+  async current(environmentId: string): Promise<DeploymentRow | null> {
+    const [row] = await this.db
+      .select()
+      .from(deployments)
+      .where(and(eq(deployments.environmentId, environmentId), eq(deployments.status, 'succeeded')))
+      .orderBy(desc(deployments.createdAt))
+      .limit(1)
+    return row ?? null
+  }
+
+  /** Historique, du plus récent au plus ancien, avec ce que chaque déploiement a changé. */
+  async history(environmentId: string): Promise<DeploymentHistoryItem[]> {
+    const [rows, sources] = await Promise.all([
+      this.db
+        .select({ deployment: deployments, username: users.username })
+        .from(deployments)
+        .leftJoin(users, eq(users.id, deployments.userId))
+        .where(eq(deployments.environmentId, environmentId))
+        .orderBy(desc(deployments.createdAt))
+        .limit(50),
+      this.trackedSources(environmentId),
+    ])
+    const items: DeploymentHistoryItem[] = []
+    let inService: Configuration | null = null
+    for (const { deployment, username } of rows.reverse()) {
+      const configuration = this.deployedConfiguration(deployment, sources)
+      items.unshift({
+        ...toSummary(deployment, username),
+        changes:
+          inService && deployment.composeRendered
+            ? compareConfigurations(inService, configuration)
+            : null,
+      })
+      if (deployment.status === 'succeeded') inService = configuration
+    }
+    return items
+  }
+
+  /** Ce que ferait un déploiement lancé maintenant, sans interroger les registries. */
+  async preview(environmentId: string): Promise<DeploymentPreview> {
+    const context = await this.loadContext(environmentId)
+    const current = await this.current(environmentId)
+    let saved: Configuration
+    try {
+      saved = await this.savedConfiguration(context)
+    } catch (error) {
+      return {
+        changes: null,
+        unchanged: [],
+        missingVariables: [],
+        failed: null,
+        restorable: false,
+        error: error instanceof Error ? error.message : String(error),
+      }
+    }
+    const secretKeys = [...context.variables, ...(current?.variables ?? [])]
+      .filter((row) => row.secret)
+      .map((row) => row.key)
+    const changes = current
+      ? compareConfigurations(this.requestedConfiguration(context, current), saved, {
+          valuesExcept: secretKeys,
+        })
+      : null
+    const latestSources = new Set(
+      context.envSources.filter((item) => item.ref === 'latest').map((item) => item.appSourceId),
+    )
+    const latestBuilds = new Set(
+      context.tracked
+        .filter(({ service }) => latestSources.has(service.appSourceId))
+        .map(({ service }) => service.serviceName),
+    )
+    const touched = new Set(changes?.services.map((item) => item.service))
+    const { services } = analyzeCompose(saved.compose)
+    const missing = new Map<string, string[]>()
+    for (const service of services) {
+      for (const key of service.requiredVariables) {
+        if (!saved.variables!.has(key))
+          missing.set(key, [...(missing.get(key) ?? []), service.name])
+      }
+    }
+    return {
+      changes,
+      unchanged: current
+        ? [...serviceImages(saved)]
+            .filter(([service]) => !touched.has(service))
+            .map(([service, image]) => ({
+              service,
+              image,
+              database: databaseEngine(image ?? '') !== null,
+              latestBuild: latestBuilds.has(service),
+            }))
+        : [],
+      missingVariables: [...missing].map(([key, names]) => ({ key, services: names })),
+      failed:
+        !changes || hasChanges(changes)
+          ? await this.failedBefore(
+              context,
+              saved,
+              current,
+              !changes || hasChanges({ ...changes, variables: null }),
+            )
+          : null,
+      restorable:
+        !!current &&
+        this.restorableCompose(context, current) !== null &&
+        !!changes &&
+        hasChanges(changes),
+      error: null,
+    }
+  }
+
+  private requestedConfiguration(
+    context: Awaited<ReturnType<DeploymentEngine['loadContext']>>,
+    row: DeploymentRow,
+  ): Configuration {
+    return {
+      compose: row.composeRendered ?? '',
+      images: this.requestedImages(context, row.versions as DeploymentSummary['versions']),
+      variables: row.variables && this.variableValues(row.variables),
+    }
+  }
+
+  private async failedBefore(
+    context: Awaited<ReturnType<DeploymentEngine['loadContext']>>,
+    saved: Configuration,
+    current: DeploymentRow | null,
+    composeDiffers: boolean,
+  ): Promise<DeploymentPreview['failed']> {
+    const rows = await this.db
+      .select()
+      .from(deployments)
+      .where(
+        and(
+          eq(deployments.environmentId, context.environment.id),
+          inArray(deployments.status, ['failed', 'rolled_back']),
+          current ? ne(deployments.id, current.id) : undefined,
+        ),
+      )
+      .orderBy(desc(deployments.createdAt))
+      .limit(10)
+    const attempts = rows
+      .filter((row) => row.composeRendered)
+      .map((row) => ({
+        row,
+        changes: compareConfigurations(this.requestedConfiguration(context, row), saved),
+      }))
+    // Échec dû aux seules variables : les corriger suffit à lever l'alerte.
+    const sameCompose = ({ changes }: (typeof attempts)[number]) =>
+      composeDiffers && !hasChanges({ ...changes, variables: null })
+    const same = attempts.find(({ changes }) => !hasChanges(changes)) ?? attempts.find(sameCompose)
+    return same
+      ? {
+          deploymentId: same.row.id,
+          at: same.row.createdAt.toISOString(),
+          error: same.row.error,
+          variablesChanged: hasChanges(same.changes),
+        }
+      : null
+  }
+
+  /** Fichier d'origine d'un déploiement, s'il peut redevenir celui du projet. */
+  private restorableCompose(
+    context: Awaited<ReturnType<DeploymentEngine['loadContext']>>,
+    row: DeploymentRow,
+  ): string | null {
+    if (context.project.composeSource !== 'inline') return null
+    if (row.composeSource) return row.composeSource
+    // Anciens déploiements : seul le fichier complété des ports ouverts par Vercio est connu.
+    const rules = (context.environment.publishedPorts as PublishedPortRule[]) ?? []
+    return rules.length ? null : row.composeRendered
+  }
+
+  /**
+   * Remplace la configuration enregistrée (fichier Compose, variables, versions suivies) par
+   * celle de la version en service.
+   */
+  async restoreCurrentConfiguration(environmentId: string): Promise<ConfigurationChanges | null> {
+    const context = await this.loadContext(environmentId)
+    const current = await this.current(environmentId)
+    const compose = current && this.restorableCompose(context, current)
+    if (!current || !compose) return null
+    const { project } = context
+    const changes = compareConfigurations(
+      await this.savedConfiguration(context),
+      this.requestedConfiguration(context, current),
+    )
+    const wasSingle = !!passedVariables(current.composeOverride)?.length
+    const versions = current.versions as DeploymentSummary['versions']
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(projects)
+        .set({ composeInline: compose, ...(wasSingle ? { type: 'single' as const } : {}) })
+        .where(eq(projects.id, project.id))
+      for (const [appSourceId, { branch, ref }] of Object.entries(versions)) {
+        await tx
+          .update(environmentSources)
+          .set({ branch, ref })
+          .where(
+            and(
+              eq(environmentSources.environmentId, environmentId),
+              eq(environmentSources.appSourceId, appSourceId),
+            ),
+          )
+      }
+      const deployed = new Map(current.variables?.map((item) => [item.key, item]))
+      for (const { key, kind } of changes.variables ?? []) {
+        const item = deployed.get(key)
+        const outdated = context.variables.filter(
+          (row) => row.key === key && (kind === 'removed' || row.environmentId !== null),
+        )
+        for (const row of outdated) await tx.delete(envVariables).where(eq(envVariables.id, row.id))
+        if (!item) continue
+        const scope = item.scope === 'shared' ? null : environmentId
+        await tx
+          .delete(envVariables)
+          .where(
+            and(
+              eq(envVariables.projectId, project.id),
+              eq(envVariables.key, key),
+              scope ? eq(envVariables.environmentId, scope) : isNull(envVariables.environmentId),
+            ),
+          )
+        await tx.insert(envVariables).values({
+          projectId: project.id,
+          environmentId: scope,
+          key,
+          valueEnc: item.valueEnc,
+          secret: item.secret,
+        })
+      }
+    })
+    return changes
+  }
+
+  async rollbackPreview(target: DeploymentRow): Promise<RollbackPreview> {
+    const [context, current, sources] = await Promise.all([
+      this.loadContext(target.environmentId),
+      this.current(target.environmentId),
+      this.trackedSources(target.environmentId),
+    ])
+    return {
+      changes: current
+        ? compareConfigurations(
+            this.deployedConfiguration(current, sources),
+            this.deployedConfiguration(target, sources),
+          )
+        : null,
+      variablesSince: target.variables
+        ? compareVariableValues(
+            this.variableValues(target.variables),
+            this.variableValues(effectiveVariables(context.variables)),
+          )
+        : null,
+    }
+  }
+
   /** Le registry a peut-être changé (webhook reçu) : la prochaine vérification le relit. */
   forgetUpdateCheck(environmentId: string): void {
     this.#updateChecks.delete(environmentId)
@@ -574,6 +916,7 @@ export class DeploymentEngine {
       let applied = effectiveVariables(context.variables)
 
       let compose: string
+      let composeSource: string | null
       let images: Record<string, string>
       let versions: DeploymentSummary['versions']
       const rules = (environment.publishedPorts as PublishedPortRule[]) ?? []
@@ -586,18 +929,29 @@ export class DeploymentEngine {
           .where(eq(deployments.id, deployment.rollbackOfId))
           .limit(1)
         if (!target?.composeRendered) throw new DeployError('Déploiement de référence introuvable')
-        await log(`▶ Retour à la version du ${target.createdAt.toLocaleString('fr-FR')}`)
+        const date = target.createdAt.toLocaleString('fr-FR')
+        await log(
+          deployment.trigger === 'user'
+            ? `▶ Nouveau déploiement de la version du ${date}`
+            : `▶ Retour à la version du ${date}`,
+        )
         compose = target.composeRendered
+        composeSource = target.composeSource
         rolledPass = passedVariables(target.composeOverride)
         images = target.digests as Record<string, string>
         versions = target.versions as DeploymentSummary['versions']
         if (target.variables) {
-          const different = this.compareVariables(target.variables, applied)
-            .filter((item) => item.since !== 'same')
-            .map((item) => item.key)
-          applied = target.variables
+          const different = compareVariableValues(
+            this.variableValues(target.variables),
+            this.variableValues(applied),
+          ).map((item) => item.key)
+          if (deployment.reuseVariables) applied = target.variables
           if (different.length) {
-            await log(`Variables reprises de ce déploiement : ${different.join(', ')}`)
+            await log(
+              deployment.reuseVariables
+                ? `Variables reprises de ce déploiement : ${different.join(', ')}`
+                : `Variables actuelles gardées, différentes de ce déploiement : ${different.join(', ')}`,
+            )
           }
         } else {
           await log(
@@ -607,6 +961,7 @@ export class DeploymentEngine {
         }
       } else {
         compose = await this.composeContent(context, log)
+        composeSource = compose
         // Ports ouverts depuis Vercio ; un retour arrière reprend le fichier tel quel.
         // Les ports avec page d'attente passent par un relais (plus bas), pas par le service.
         const ports = addPublishedPorts(
@@ -678,11 +1033,9 @@ export class DeploymentEngine {
           .map((service) => service.name),
         sharedNetworks: networking,
         passVariables:
-          rolledPass !== null
-            ? rolledPass.filter((key) => key in variables)
-            : project.type === 'single'
-              ? unused
-              : [],
+          project.type === 'single' && (rolledPass === null || !deployment.reuseVariables)
+            ? unused
+            : (rolledPass ?? []).filter((key) => key in variables),
         explicitNetworks: analysis.services
           .filter((service) => service.networks !== null)
           .map((service) => service.name),
@@ -699,6 +1052,7 @@ export class DeploymentEngine {
           versions,
           digests: images,
           composeRendered: compose,
+          composeSource,
           composeOverride: override,
           variables: applied,
         })
@@ -1847,6 +2201,13 @@ export class DeploymentEngine {
     }
   }
 
+  /** Données rangées dans le dossier de l'environnement (`./data`) : effacées avec lui. */
+  async environmentFiles(projectSlug: string, environmentSlug: string): Promise<string[]> {
+    const workDir = join(this.#dataDir, 'envs', projectSlug, environmentSlug)
+    const names = await readdir(workDir).catch(() => [])
+    return names.filter((name) => !GENERATED_FILES.has(name)).map((name) => `./${name}`)
+  }
+
   // --- Persistance -----------------------------------------------------------------------
 
   private async appendLog(deploymentId: string, line: string, stream: DeploymentLogLine['stream']) {
@@ -1907,6 +2268,13 @@ export function toSummary(row: DeploymentRow, username: string | null): Deployme
     startedAt: row.startedAt?.toISOString() ?? null,
     finishedAt: row.finishedAt?.toISOString() ?? null,
   }
+}
+
+/** `hôte/chemin@sha256:0123…` → `chemin@0123456` : lisible, mais encore distinct. */
+function shortReference(reference: string): string {
+  const [repository, digest] = reference.split('@sha256:')
+  const name = repository!.split('/').at(-1)!
+  return digest ? `${name}@${digest.slice(0, 7)}` : name
 }
 
 /** Chemin résolu dans `dir` : refuse `../` et les chemins absolus venant du fichier Compose. */

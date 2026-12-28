@@ -1,14 +1,107 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><title>Maquette 2 : historique des versions</title></head><body><div class="cols"><div style="flex:1">
-<h1>Boutique</h1><p class="muted">Déploiements</p>
-<section class="card" style="padding:6px"><table><tr><th>Version</th><th>Résultat</th><th>Lancé</th><th></th></tr>
-<tr><td><b>web nginx:1.27</b><p class="small muted">DB_PASSWORD modifiée</p></td><td><span class="badge ok">✓ En service</span></td><td class="small">il y a 12 min<br><span class="muted">sam</span></td><td class="right"><button class="btn ghost">Journal</button></td></tr>
-<tr><td><b>web nginx:1.27</b><p class="small muted">Ancienne valeur de DB_PASSWORD</p></td><td><span class="badge ok">✓ Réussi</span></td><td class="small">il y a 13 min<br><span class="muted">retour automatique</span></td><td class="right"><button class="btn ghost">Journal</button><button class="btn">Revenir</button></td></tr>
-<tr><td><b>Fichier Compose modifié : web</b><p class="small bad">web n’a pas passé son healthcheck</p></td><td><span class="badge warn">↺ Échec, version précédente rétablie</span></td><td class="small">il y a 17 min<br><span class="muted">sam</span></td><td class="right"><button class="btn ghost">Journal</button></td></tr>
-<tr><td><b>web nginx:1.27 → 1.28</b></td><td><span class="badge ok">✓ Réussi</span></td><td class="small">il y a 18 min<br><span class="muted">sam</span></td><td class="right"><button class="btn ghost">Journal</button><button class="btn">Revenir</button></td></tr></table></section>
-<section class="card"><h2>Revenir à la version de 00:54 ?</h2><p class="muted">Images, fichier Compose et variables de ce déploiement sont repris. Les données ne changent pas.</p>
-<p class="warn" style="margin-top:10px">⚠ DB_PASSWORD a changé depuis. Si le mot de passe a aussi été changé dans la base, l’ancienne valeur sera refusée.</p>
-<div class="row" style="margin-top:14px"><button class="btn primary">Revenir en gardant les variables actuelles</button><button class="btn">Revenir avec les anciennes variables</button><button class="btn ghost">Annuler</button></div></section></div>
-<div class="phone"><p class="small muted">390 px : une carte par version</p><h2>Déploiements</h2>
-<div class="card"><div class="row between"><b>web nginx:1.27</b><span class="badge ok">✓ En service</span></div><p class="small muted">il y a 12 min · sam</p><button class="btn ghost" style="padding-left:0">Journal</button></div>
-<div class="card"><div class="row between"><b>web nginx:1.27</b><span class="badge ok">✓ Réussi</span></div><p class="small muted">il y a 13 min · retour automatique</p><p class="small warn">Ancienne valeur de DB_PASSWORD</p><div class="row" style="margin-top:8px"><button class="btn">Revenir</button><button class="btn ghost">Journal</button></div></div>
-<div class="card"><b>Compose modifié : web</b><p><span class="badge warn">↺ Échec, précédente rétablie</span></p><p class="small muted">il y a 17 min · sam</p><button class="btn ghost" style="padding-left:0">Journal</button></div></div></div></body></html>
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="style.css" />
+    <title>Maquette 2 : historique des versions</title>
+  </head>
+  <body>
+    <div class="cols">
+      <div style="flex: 1">
+        <h1>Boutique</h1>
+        <p class="muted">Déploiements</p>
+        <section class="card" style="padding: 6px">
+          <table>
+            <tr>
+              <th>Version</th>
+              <th>Résultat</th>
+              <th>Lancé</th>
+              <th></th>
+            </tr>
+            <tr>
+              <td>
+                <b>web nginx:1.27</b>
+                <p class="small muted">DB_PASSWORD modifiée</p>
+              </td>
+              <td><span class="badge ok">✓ En service</span></td>
+              <td class="small">il y a 12 min<br /><span class="muted">sam</span></td>
+              <td class="right"><button class="btn ghost">Journal</button></td>
+            </tr>
+            <tr>
+              <td>
+                <b>web nginx:1.27</b>
+                <p class="small muted">Ancienne valeur de DB_PASSWORD</p>
+              </td>
+              <td><span class="badge ok">✓ Réussi</span></td>
+              <td class="small">
+                il y a 13 min<br /><span class="muted">retour automatique</span>
+              </td>
+              <td class="right">
+                <button class="btn ghost">Journal</button><button class="btn">Revenir</button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <b>Fichier Compose modifié : web</b>
+                <p class="small bad">web n’a pas passé son healthcheck</p>
+              </td>
+              <td><span class="badge warn">↺ Échec, version précédente rétablie</span></td>
+              <td class="small">il y a 17 min<br /><span class="muted">sam</span></td>
+              <td class="right"><button class="btn ghost">Journal</button></td>
+            </tr>
+            <tr>
+              <td><b>web nginx:1.27 → 1.28</b></td>
+              <td><span class="badge ok">✓ Réussi</span></td>
+              <td class="small">il y a 18 min<br /><span class="muted">sam</span></td>
+              <td class="right">
+                <button class="btn ghost">Journal</button><button class="btn">Revenir</button>
+              </td>
+            </tr>
+          </table>
+        </section>
+        <section class="card">
+          <h2>Revenir à la version de 00:54 ?</h2>
+          <p class="muted">
+            Images, fichier Compose et variables de ce déploiement sont repris. Les données ne
+            changent pas.
+          </p>
+          <p class="warn" style="margin-top: 10px">
+            ⚠ DB_PASSWORD a changé depuis. Si le mot de passe a aussi été changé dans la base,
+            l’ancienne valeur sera refusée.
+          </p>
+          <div class="row" style="margin-top: 14px">
+            <button class="btn primary">Revenir en gardant les variables actuelles</button
+            ><button class="btn">Revenir avec les anciennes variables</button
+            ><button class="btn ghost">Annuler</button>
+          </div>
+        </section>
+      </div>
+      <div class="phone">
+        <p class="small muted">390 px : une carte par version</p>
+        <h2>Déploiements</h2>
+        <div class="card">
+          <div class="row between">
+            <b>web nginx:1.27</b><span class="badge ok">✓ En service</span>
+          </div>
+          <p class="small muted">il y a 12 min · sam</p>
+          <button class="btn ghost" style="padding-left: 0">Journal</button>
+        </div>
+        <div class="card">
+          <div class="row between"><b>web nginx:1.27</b><span class="badge ok">✓ Réussi</span></div>
+          <p class="small muted">il y a 13 min · retour automatique</p>
+          <p class="small warn">Ancienne valeur de DB_PASSWORD</p>
+          <div class="row" style="margin-top: 8px">
+            <button class="btn">Revenir</button><button class="btn ghost">Journal</button>
+          </div>
+        </div>
+        <div class="card">
+          <b>Compose modifié : web</b>
+          <p><span class="badge warn">↺ Échec, précédente rétablie</span></p>
+          <p class="small muted">il y a 17 min · sam</p>
+          <button class="btn ghost" style="padding-left: 0">Journal</button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

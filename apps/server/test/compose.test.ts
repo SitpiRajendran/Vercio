@@ -40,6 +40,7 @@ services:
         networkMode: null,
         dependsOn: [],
         variables: ['VERSION'],
+        requiredVariables: [],
         envFile: false,
         zeroDowntime: { eligible: true, reason: null, warning: null },
       },
@@ -54,6 +55,7 @@ services:
         networkMode: null,
         dependsOn: ['redis'],
         variables: ['DB_USER', 'SECRET_KEY'],
+        requiredVariables: ['DB_USER', 'SECRET_KEY'],
         envFile: true,
         zeroDowntime: { eligible: true, reason: null, warning: null },
       },
@@ -68,6 +70,7 @@ services:
         networkMode: 'host',
         dependsOn: [],
         variables: [],
+        requiredVariables: [],
         envFile: false,
         zeroDowntime: {
           eligible: false,

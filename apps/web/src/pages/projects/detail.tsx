@@ -8,6 +8,7 @@ import { LogViewer } from '@/components/containers/log-viewer'
 import { PageHeader } from '@/components/layout/app-layout'
 import { StickyTabsList } from '@/components/layout/sticky-tabs-list'
 import { AppearanceDialog } from '@/components/projects/appearance-dialog'
+import { ConfigurationBanner } from '@/components/projects/configuration-banner'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
 import {
   BackupLine,
@@ -235,7 +236,8 @@ function EnvironmentPage({
           )
         }
       />
-      <div className="p-4 md:p-6">
+      <div className="space-y-8 p-4 md:space-y-10 md:p-6">
+        <ConfigurationBanner project={project} environment={environment} />
         <Tabs value={tab} onValueChange={(value) => onTab(value as Tab)}>
           <StickyTabsList>
             <TabsTrigger value="apercu">Vue d’ensemble</TabsTrigger>
@@ -273,11 +275,7 @@ function EnvironmentPage({
             <DeploymentsTab project={project} envId={environment.id} canDeploy={can.canDeploy} />
           </TabsContent>
           <TabsContent value="variables" className="pt-4">
-            <VariablesTab
-              project={project}
-              environmentId={environment.id}
-              canEdit={can.canDeploy}
-            />
+            <VariablesTab project={project} environment={environment} canEdit={can.canDeploy} />
           </TabsContent>
           <TabsContent value="carte" className="pt-4">
             <MapTab project={project} environment={environment} live={live} />

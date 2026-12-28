@@ -1,7 +1,8 @@
 import { Globe, Lock, TriangleAlert } from 'lucide-react'
 import { PortChip } from '@/components/containers/container-list'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
-import type { MapPort } from '@/lib/topology'
+import { Badge } from '@/components/ui/badge'
+import type { HostPort } from '@/lib/host-ports'
 import { ScrollRegion } from '@/components/common/scroll-region'
 
 /** Ports publiés sur l'hôte : qui écoute où, et qui peut y accéder. */
@@ -9,7 +10,7 @@ export function PortsTable({
   ports,
   showProject = true,
 }: {
-  ports: MapPort[]
+  ports: HostPort[]
   showProject?: boolean
 }) {
   const hasPublic = ports.some((item) => item.public)
@@ -33,8 +34,8 @@ export function PortsTable({
               </tr>
             </thead>
             <tbody className="divide-y">
-              {ports.map(({ item, port, public: open }) => (
-                <tr key={`${item.container.id}-${port.ip}-${port.hostPort}-${port.protocol}`}>
+              {ports.map(({ port, public: open, ...item }) => (
+                <tr key={`${item.containerId}-${port.ip}-${port.hostPort}-${port.protocol}`}>
                   <td className="px-3 py-2">
                     <PortChip port={port} />
                   </td>
@@ -53,16 +54,29 @@ export function PortsTable({
                   </td>
                   {showProject && (
                     <td className="px-3 py-2">
-                      <span className="flex items-center gap-2">
-                        <ProjectAvatar project={item.project} size="sm" />
-                        {item.project.name}
-                        {item.project.environments.length > 1 && (
-                          <span className="text-muted-foreground text-xs">{item.env.name}</span>
-                        )}
-                      </span>
+                      {item.project ? (
+                        <span className="flex items-center gap-2">
+                          <ProjectAvatar project={item.project} size="sm" />
+                          {item.project.name}
+                          {item.environment && (
+                            <span className="text-muted-foreground text-xs">
+                              {item.environment}
+                            </span>
+                          )}
+                        </span>
+                      ) : item.ownStack ? (
+                        'Vercio'
+                      ) : (
+                        <span className="flex flex-wrap items-center gap-2">
+                          <Badge variant="secondary">Hors Vercio</Badge>
+                          {item.composeProject && (
+                            <span className="font-mono text-xs">{item.composeProject}</span>
+                          )}
+                        </span>
+                      )}
                     </td>
                   )}
-                  <td className="px-3 py-2 font-medium">{item.container.service}</td>
+                  <td className="px-3 py-2 font-medium">{item.service}</td>
                   <td className="text-muted-foreground px-3 py-2 font-mono text-xs">
                     {port.containerPort}/{port.protocol}
                   </td>

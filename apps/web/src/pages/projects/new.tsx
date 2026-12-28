@@ -478,7 +478,7 @@ export function NewProjectPage() {
                   )}
                   {gitFile && (
                     <>
-                      <ComposeAnalysisView analysis={gitFile.analysis} />
+                      <ComposeAnalysisView analysis={gitFile.analysis} newProject />
                       <pre className="bg-muted max-h-64 overflow-auto rounded-lg p-3 font-mono text-xs">
                         {gitFile.content}
                       </pre>
@@ -500,7 +500,9 @@ export function NewProjectPage() {
                     value={inline}
                     onChange={(event) => setInline(event.target.value)}
                   />
-                  {inlineAnalysis.data && <ComposeAnalysisView analysis={inlineAnalysis.data} />}
+                  {inlineAnalysis.data && (
+                    <ComposeAnalysisView analysis={inlineAnalysis.data} newProject />
+                  )}
                 </TabsContent>
               </Tabs>
             </CardContent>
@@ -554,7 +556,9 @@ export function NewProjectPage() {
               <pre className="bg-muted overflow-auto rounded-lg p-3 font-mono text-xs">
                 {inlineContent}
               </pre>
-              {inlineAnalysis.data && <ComposeAnalysisView analysis={inlineAnalysis.data} />}
+              {inlineAnalysis.data && (
+                <ComposeAnalysisView analysis={inlineAnalysis.data} newProject />
+              )}
             </CardContent>
           </Card>
         )}

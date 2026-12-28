@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { PublishedPort } from './operations.js'
 
 /** Conteneur de l'hôte (page Conteneurs), géré ou non par Vercio. */
 export interface HostContainerView {
@@ -9,12 +10,15 @@ export interface HostContainerView {
   status: string
   health: 'healthy' | 'unhealthy' | 'starting' | null
   ports: string[]
+  published: PublishedPort[]
   createdAt: string
   /** Projet Compose, s'il y en a un. */
   composeProject: string | null
   service: string | null
   /** Projet et environnement Vercio (labels `vercio.*`). */
   vercio: { project: string; environment: string } | null
+  /** Vercio lui-même, ou un conteneur de sa pile (sa base de données). */
+  ownStack?: boolean
 }
 
 export const CLEANUP_TARGETS = [

@@ -6,6 +6,7 @@ import { useSharedNetworks } from '@/components/networks/dependencies'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useWorkbench } from '@/components/workbench/workbench'
 import { useOverview } from '@/lib/overview'
+import { projectPorts } from '@/lib/host-ports'
 import { buildTopology } from '@/lib/topology'
 
 /** Carte d'un environnement, avec les projets reliés par un réseau partagé. */
@@ -35,7 +36,7 @@ export function MapTab({
       />
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">Ports ouverts</h2>
-        <PortsTable ports={own} showProject={false} />
+        <PortsTable ports={projectPorts(own)} showProject={false} />
       </section>
     </div>
   )

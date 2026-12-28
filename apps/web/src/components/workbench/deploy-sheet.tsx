@@ -1,10 +1,25 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { CheckCircle2, ExternalLink, GitBranch, Loader2, Lock, Rocket, XCircle } from 'lucide-react'
-import type { DeploymentDetail, ProjectView } from '@vercio/shared'
+import {
+  CheckCircle2,
+  ExternalLink,
+  GitBranch,
+  Loader2,
+  Lock,
+  Rocket,
+  RotateCw,
+  XCircle,
+} from 'lucide-react'
+import {
+  hasChanges,
+  type DeploymentDetail,
+  type DeploymentInput,
+  type ProjectView,
+} from '@vercio/shared'
 import { LogViewer } from '@/components/containers/log-viewer'
 import { DeploymentLog, useDeploymentStream } from '@/components/projects/deployment-log'
+import { DeploymentPreviewDetails } from '@/components/projects/deployment-preview'
 import {
   DeploymentStatusBadge,
   deployedTags,
@@ -21,8 +36,11 @@ import {
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
+import { useDeploymentPreview } from '@/lib/deployment-preview'
 import type { EnvTarget } from './workbench'
 import { translateMessage } from '@/lib/i18n'
+
+type DeployedVersion = NonNullable<NonNullable<DeploymentInput>['version']>
 
 /**
  * Mise à jour d'un environnement sans quitter la page : confirmation, journal en direct,
@@ -62,7 +80,8 @@ function DeployPanel({ target, onClose }: { target: EnvTarget; onClose: () => vo
   const deploymentId = started ?? running
 
   const deploy = useMutation({
-    mutationFn: () => api.deployments.start(target.projectId, target.envId),
+    mutationFn: (version: DeployedVersion) =>
+      api.deployments.start(target.projectId, target.envId, { version }),
     onSuccess: (deployment) => {
       setStarted(deployment.id)
       void queryClient.invalidateQueries({ queryKey: ['overview'] })
@@ -85,9 +104,9 @@ function DeployPanel({ target, onClose }: { target: EnvTarget; onClose: () => vo
           <Confirm
             project={project.data}
             envId={target.envId}
-            pending={deploy.isPending}
+            pending={deploy.isPending ? deploy.variables : null}
             error={deploy.error?.message ?? null}
-            onDeploy={() => deploy.mutate()}
+            onDeploy={deploy.mutate}
             onCancel={onClose}
           />
         )}
@@ -107,65 +126,90 @@ function Confirm({
 }: {
   project: ProjectView
   envId: string
-  pending: boolean
+  pending: DeployedVersion | null
   error: string | null
-  onDeploy: () => void
+  onDeploy: (version: DeployedVersion) => void
   onCancel: () => void
 }) {
   const environment = project.environments.find((env) => env.id === envId)!
+  const preview = useDeploymentPreview(project, environment)
+  const differs = Boolean(
+    environment.current && preview.data?.changes && hasChanges(preview.data.changes),
+  )
+  const failedBefore = differs && preview.data!.failed !== null
   return (
     <div className="space-y-4">
       <p className="text-muted-foreground text-sm">
         {environment.current
-          ? 'Vercio télécharge les images (pull), puis remplace les conteneurs. Si le démarrage échoue, la dernière version saine est rétablie automatiquement.'
+          ? 'Vercio télécharge les images (pull), puis remplace les conteneurs. Si le démarrage échoue, la version en service est rétablie automatiquement.'
           : 'Vercio télécharge les images (pull), puis crée et démarre les conteneurs.'}
       </p>
-      <div className="space-y-2 rounded-lg border p-3 text-sm">
-        <p className="font-medium">Version déployée</p>
-        {environment.sources.length === 0 && (
-          <p className="text-muted-foreground">
-            Images écrites dans le fichier Compose, téléchargées à nouveau.
-          </p>
-        )}
-        {environment.sources.map((source) => {
-          const info = project.sources.find((item) => item.id === source.appSourceId)
-          return (
-            <div key={source.appSourceId} className="flex flex-wrap items-center gap-2">
-              <span className="text-muted-foreground">{info?.repository}</span>
-              <Badge variant="secondary" className="gap-1">
-                <GitBranch className="size-3" />
-                {source.branch}
-              </Badge>
-              <Badge variant="outline" className="font-mono">
-                {source.ref === 'latest' ? 'dernier build' : source.ref}
-              </Badge>
-              {source.mode === 'locked' && (
-                <Badge variant="outline" className="text-warning gap-1">
-                  <Lock className="size-3" />
-                  verrouillée
+      {preview.isPending && <Skeleton className="h-32 w-full" />}
+      {preview.error && (
+        <p role="alert" className="text-destructive text-sm">
+          {preview.error.message}
+        </p>
+      )}
+      {preview.data && (
+        <DeploymentPreviewDetails preview={preview.data} environment={environment} />
+      )}
+      {environment.sources.length > 0 && (
+        <div className="space-y-2 rounded-lg border p-3 text-sm">
+          <p className="font-medium">Version déployée</p>
+          {environment.sources.map((source) => {
+            const info = project.sources.find((item) => item.id === source.appSourceId)
+            return (
+              <div key={source.appSourceId} className="flex flex-wrap items-center gap-2">
+                <span className="text-muted-foreground">{info?.repository}</span>
+                <Badge variant="secondary" className="gap-1">
+                  <GitBranch className="size-3" />
+                  {source.branch}
                 </Badge>
-              )}
-            </div>
-          )
-        })}
-        {environment.current && (
-          <p className="text-muted-foreground text-xs">
-            En service : <span className="font-mono">{deployedTags(environment.current)}</span>
-          </p>
-        )}
-      </div>
+                <Badge variant="outline" className="font-mono">
+                  {source.ref === 'latest' ? 'dernier build' : source.ref}
+                </Badge>
+                {source.mode === 'locked' && (
+                  <Badge variant="outline" className="text-warning gap-1">
+                    <Lock className="size-3" />
+                    verrouillée
+                  </Badge>
+                )}
+              </div>
+            )
+          })}
+          {environment.current && (
+            <p className="text-muted-foreground text-xs">
+              En service : <span className="font-mono">{deployedTags(environment.current)}</span>
+            </p>
+          )}
+        </div>
+      )}
       {error && (
         <p role="alert" className="text-destructive text-sm">
           {error}
         </p>
       )}
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button variant="ghost" onClick={onCancel}>
           Annuler
         </Button>
-        <Button onClick={onDeploy} disabled={pending}>
-          {pending ? <Loader2 className="animate-spin" /> : <Rocket />}
-          Télécharger et déployer
+        {differs && (
+          <Button
+            variant={failedBefore ? 'default' : 'outline'}
+            onClick={() => onDeploy('current')}
+            disabled={pending !== null}
+          >
+            {pending === 'current' ? <Loader2 className="animate-spin" /> : <RotateCw />}
+            Redéployer la version en service
+          </Button>
+        )}
+        <Button
+          variant={failedBefore ? 'outline' : 'default'}
+          onClick={() => onDeploy('saved')}
+          disabled={pending !== null || preview.isPending}
+        >
+          {pending === 'saved' ? <Loader2 className="animate-spin" /> : <Rocket />}
+          {differs ? 'Déployer la configuration enregistrée' : 'Télécharger et déployer'}
         </Button>
       </div>
     </div>

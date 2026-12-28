@@ -244,6 +244,7 @@ export class LocalSocketDriver implements HostDriver {
               ),
             ),
           ],
+          published: publishedPorts(container.Ports),
           createdAt: new Date(container.Created * 1000).toISOString(),
           composeProject: labels['com.docker.compose.project'] ?? null,
           service: labels['com.docker.compose.service'] ?? null,
@@ -790,10 +791,9 @@ const byService = (a: ContainerView, b: ContainerView) =>
 const listenAddress = (ip: string | undefined) =>
   ip && ip !== '0.0.0.0' && ip !== '::' ? ip : null
 
-export function toContainerView(container: Docker.ContainerInfo): ContainerView {
-  const labels = container.Labels ?? {}
+function publishedPorts(ports: Docker.Port[] | undefined): PublishedPort[] {
   const published = new Map<string, PublishedPort>()
-  for (const port of container.Ports ?? []) {
+  for (const port of ports ?? []) {
     if (!port.PublicPort) continue
     const item = {
       ip: listenAddress(port.IP),
@@ -804,7 +804,12 @@ export function toContainerView(container: Docker.ContainerInfo): ContainerView 
     // IPv4 et IPv6 publient le même port : une seule entrée.
     published.set(`${item.ip}:${item.hostPort}/${item.protocol}`, item)
   }
-  const ports = [...published.values()]
+  return [...published.values()]
+}
+
+export function toContainerView(container: Docker.ContainerInfo): ContainerView {
+  const labels = container.Labels ?? {}
+  const ports = publishedPorts(container.Ports)
   return {
     id: container.Id,
     name: (container.Names[0] ?? container.Id).replace(/^\//, ''),

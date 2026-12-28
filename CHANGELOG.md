@@ -4,6 +4,20 @@ All notable changes to Vercio are listed here. Versions follow [semantic version
 
 ## [Unreleased]
 
+### Added
+
+- The project page says when the saved configuration is not the running one, for example after a rollback or a failed deployment, and lists the differences. Administrators can go back to the running configuration in one click.
+- Before a deployment, Vercio shows what will change, service by service, with the variables added, changed or removed, and warns when the same Compose file already failed. « Redéployer la version en service » redeploys exactly what is running.
+- Warning when the Compose file uses variables that have no value, on the « Variables » tab, before a deployment and when creating a project.
+- Deleting a project or an environment first lists what is deleted and what stays on the server (named volumes, backups). Backups of deleted projects can be downloaded or deleted in Settings → « Sauvegardes ».
+- « Carte et ports » lists every port published by Docker on the server, including containers started outside Vercio.
+
+### Changed
+
+- Variables: a single list to read and edit, shared and environment variables together, with the services that use each one and where it comes from. « Secret » is a checkbox, ticked by default for names such as `DB_PASSWORD` or `API_TOKEN`.
+- Deployment history: each version shows what it changed (images, settings, variables). On a phone, one card per version.
+- Going back to a version now keeps the current variables by default; a second button brings back the old ones. Automatic rollbacks still bring back the variables of the healthy version.
+
 ## [0.2.10] - 2026-12-27
 
 ### Added

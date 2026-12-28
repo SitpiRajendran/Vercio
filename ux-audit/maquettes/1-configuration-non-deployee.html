@@ -1,15 +1,81 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><title>Maquette 1 : configuration non déployée</title></head><body>
-<div class="row between"><div><h1>Boutique</h1><p class="small"><span class="ok">● 3 en marche</span> <span class="muted">· Déployé à l’instant · en service : web nginx:1.27-alpine</span></p></div>
-<div class="row"><button class="btn">Redéployer…</button><button class="btn">Redémarrer</button><button class="btn bad">Arrêter</button></div></div>
-<section class="card alert"><div class="row between"><div><h2 class="warn">⚠ La configuration enregistrée n’est pas celle en service</h2>
-<p class="muted">Vous êtes revenu à la version de 00:48. Le fichier Compose enregistré est toujours celui de 00:50, dont le déploiement a échoué.</p></div></div>
-<div class="row" style="margin-top:14px"><button class="btn primary">Reprendre la configuration en service</button><button class="btn">Voir les différences (1)</button></div></section>
-<section class="card"><h2>Redéployer Boutique</h2><p class="muted">Production · ce qui va changer par rapport à la version en service</p>
-<table style="margin-top:10px"><tr><th>Service</th><th>En service</th><th>Après le déploiement</th></tr>
-<tr><td><b>web</b></td><td><code>nginx:1.27-alpine</code></td><td><code class="warn">nginx:1.28-alpine</code> + <code class="warn">command</code> <span class="badge bad">déjà en échec à 00:51</span></td></tr>
-<tr><td><b>api</b></td><td><code>postgres:16-alpine</code></td><td class="muted">Identique, conteneur recréé</td></tr>
-<tr><td><b>db</b></td><td><code>postgres:16-alpine</code></td><td class="muted">Identique, conteneur recréé (courte coupure)</td></tr>
-<tr><td><b>Variables</b></td><td colspan="2" class="muted">Identiques</td></tr></table>
-<p class="small muted" style="margin-top:12px">Si le démarrage échoue, la version en service est rétablie automatiquement. Le site est coupé pendant ce temps.</p>
-<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost">Annuler</button><button class="btn">Déployer la configuration enregistrée</button><button class="btn primary">Redéployer la version en service</button></div></section>
-</body></html>
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="style.css" />
+    <title>Maquette 1 : configuration non déployée</title>
+  </head>
+  <body>
+    <div class="row between">
+      <div>
+        <h1>Boutique</h1>
+        <p class="small">
+          <span class="ok">● 3 en marche</span>
+          <span class="muted">· Déployé à l’instant · en service : web nginx:1.27-alpine</span>
+        </p>
+      </div>
+      <div class="row">
+        <button class="btn">Redéployer…</button><button class="btn">Redémarrer</button
+        ><button class="btn bad">Arrêter</button>
+      </div>
+    </div>
+    <section class="card alert">
+      <div class="row between">
+        <div>
+          <h2 class="warn">⚠ La configuration enregistrée n’est pas celle en service</h2>
+          <p class="muted">
+            Vous êtes revenu à la version de 00:48. Le fichier Compose enregistré est toujours celui
+            de 00:50, dont le déploiement a échoué.
+          </p>
+        </div>
+      </div>
+      <div class="row" style="margin-top: 14px">
+        <button class="btn primary">Reprendre la configuration en service</button
+        ><button class="btn">Voir les différences (1)</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Redéployer Boutique</h2>
+      <p class="muted">Production · ce qui va changer par rapport à la version en service</p>
+      <table style="margin-top: 10px">
+        <tr>
+          <th>Service</th>
+          <th>En service</th>
+          <th>Après le déploiement</th>
+        </tr>
+        <tr>
+          <td><b>web</b></td>
+          <td><code>nginx:1.27-alpine</code></td>
+          <td>
+            <code class="warn">nginx:1.28-alpine</code> + <code class="warn">command</code>
+            <span class="badge bad">déjà en échec à 00:51</span>
+          </td>
+        </tr>
+        <tr>
+          <td><b>api</b></td>
+          <td><code>postgres:16-alpine</code></td>
+          <td class="muted">Identique, conteneur recréé</td>
+        </tr>
+        <tr>
+          <td><b>db</b></td>
+          <td><code>postgres:16-alpine</code></td>
+          <td class="muted">Identique, conteneur recréé (courte coupure)</td>
+        </tr>
+        <tr>
+          <td><b>Variables</b></td>
+          <td colspan="2" class="muted">Identiques</td>
+        </tr>
+      </table>
+      <p class="small muted" style="margin-top: 12px">
+        Si le démarrage échoue, la version en service est rétablie automatiquement. Le site est
+        coupé pendant ce temps.
+      </p>
+      <div class="row" style="justify-content: flex-end; margin-top: 14px">
+        <button class="btn ghost">Annuler</button
+        ><button class="btn">Déployer la configuration enregistrée</button
+        ><button class="btn primary">Redéployer la version en service</button>
+      </div>
+    </section>
+  </body>
+</html>

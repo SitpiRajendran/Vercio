@@ -304,7 +304,15 @@ export async function buildApp({
         localEnabled: config.VERCIO_LOCAL_AUTH,
       })
       await api.register(catalogRoutes, { prefix: '/catalog', db, box })
-      await api.register(projectRoutes, { prefix: '/projects', db, box, versions, engine, host })
+      await api.register(projectRoutes, {
+        prefix: '/projects',
+        db,
+        box,
+        versions,
+        engine,
+        host,
+        backups: backupService,
+      })
       await api.register(deploymentRoutes, { db, engine, images: imageUpdates })
       await api.register(vulnerabilityRoutes, { db, scanner })
       await api.register(eventRoutes, { db })

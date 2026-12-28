@@ -37,6 +37,7 @@ import {
   backups,
   backupVerifications,
   environments,
+  orphanBackups,
   projects,
 } from '../db/schema.js'
 import type { HostDriver } from '../docker/host-driver.js'
@@ -73,6 +74,7 @@ const FREE_SPACE_KEPT = 0.1
 
 type DestinationRow = typeof backupDestinations.$inferSelect
 type User = { id: string; username: string } | null
+type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0]
 
 export interface BackupServiceOptions {
   db: Database
@@ -1690,14 +1692,22 @@ export class BackupService {
       (entry) => entry.key === key && entry.status === 'ok' && entry.file,
     )
     if (!row || !item) throw new StepError('Fichier introuvable')
-    if (!row.destination) throw new StepError('Destination supprimée')
-    const raw = await this.store(row.destination).get(`${row.backup.location}/${item.file}`)
-    const name = item
-      .file!.split('/')
+    return this.#open(row.backup, row.destination, item.file!)
+  }
+
+  async #open(
+    backup: { location: string; encrypted: boolean },
+    destination: DestinationRow | null,
+    file: string,
+  ): Promise<{ stream: Readable; name: string }> {
+    if (!destination) throw new StepError('Destination supprimée')
+    const raw = await this.store(destination).get(`${backup.location}/${file}`)
+    const name = file
+      .split('/')
       .at(-1)!
       .replace(/\.enc$/, '')
-    if (!row.backup.encrypted) return { stream: raw, name }
-    const passphrase = this.passphrase(row.destination)
+    if (!backup.encrypted) return { stream: raw, name }
+    const passphrase = this.passphrase(destination)
     if (!passphrase) {
       throw new StepError(
         'Sauvegarde chiffrée, mais la destination n’a plus de phrase de chiffrement',
@@ -1706,6 +1716,63 @@ export class BackupService {
     const plain = decryptStream(passphrase)
     raw.on('error', (error) => plain.destroy(error))
     return { stream: raw.pipe(plain), name }
+  }
+
+  // --- Environnements supprimés ------------------------------------------------------------
+
+  /** À appeler avant de supprimer des environnements : leurs sauvegardes restent accessibles. */
+  async keepOrphans(environmentIds: string[], tx: Transaction): Promise<void> {
+    if (!environmentIds.length) return
+    const rows = await tx
+      .select({ backup: backups, env: environments, project: projects })
+      .from(backups)
+      .innerJoin(environments, eq(environments.id, backups.environmentId))
+      .innerJoin(projects, eq(projects.id, environments.projectId))
+      .where(
+        and(
+          inArray(backups.environmentId, environmentIds),
+          inArray(backups.status, ['succeeded', 'partial']),
+        ),
+      )
+    if (!rows.length) return
+    await tx.insert(orphanBackups).values(
+      rows.map(({ backup, env, project }) => ({
+        id: backup.id,
+        projectSlug: project.slug,
+        projectName: project.name,
+        environmentSlug: env.slug,
+        environmentName: env.name,
+        destinationId: backup.destinationId,
+        location: backup.location,
+        encrypted: backup.encrypted,
+        items: backup.items as BackupItem[],
+        sizeBytes: backup.sizeBytes,
+        startedAt: backup.startedAt,
+      })),
+    )
+  }
+
+  async #orphan(id: string) {
+    const [row] = await this.options.db
+      .select({ backup: orphanBackups, destination: backupDestinations })
+      .from(orphanBackups)
+      .leftJoin(backupDestinations, eq(backupDestinations.id, orphanBackups.destinationId))
+      .where(eq(orphanBackups.id, id))
+    if (!row) throw new StepError('Sauvegarde introuvable')
+    return row
+  }
+
+  async downloadOrphan(id: string, key: string): Promise<{ stream: Readable; name: string }> {
+    const { backup, destination } = await this.#orphan(id)
+    const item = backup.items.find((entry) => entry.key === key && entry.status === 'ok')
+    if (!item?.file) throw new StepError('Fichier introuvable')
+    return this.#open(backup, destination, item.file)
+  }
+
+  async removeOrphan(id: string): Promise<void> {
+    const { backup, destination } = await this.#orphan(id)
+    if (destination && backup.location) await this.store(destination).removeFolder(backup.location)
+    await this.options.db.delete(orphanBackups).where(eq(orphanBackups.id, id))
   }
 
   // --- Restauration ------------------------------------------------------------------------

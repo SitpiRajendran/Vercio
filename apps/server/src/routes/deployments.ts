@@ -1,8 +1,9 @@
 import type { FastifyPluginAsync } from 'fastify'
-import { and, asc, desc, eq, gt, gte, sql } from 'drizzle-orm'
+import { and, asc, eq, gt, gte, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import {
   dataLeftBy,
+  deploymentInputSchema,
   hasRole,
   rollbackInputSchema,
   type DeploymentDetail,
@@ -52,15 +53,47 @@ export const deploymentRoutes: FastifyPluginAsync<{
     if (!(await findEnvironment(params.id, params.envId))) {
       return reply.code(404).send({ error: 'Environnement introuvable' })
     }
-    const rows = await db
-      .select({ deployment: deployments, username: users.username })
-      .from(deployments)
-      .leftJoin(users, eq(users.id, deployments.userId))
-      .where(eq(deployments.environmentId, params.envId))
-      .orderBy(desc(deployments.createdAt))
-      .limit(50)
-    return rows.map((row) => toSummary(row.deployment, row.username))
+    return engine.history(params.envId)
   })
+
+  /** Différences entre la configuration enregistrée et la version en service. */
+  app.get('/projects/:id/environments/:envId/preview', viewer, async (request, reply) => {
+    const params = parseInput(envParams, request.params, reply)
+    if (!params) return
+    if (!(await findEnvironment(params.id, params.envId))) {
+      return reply.code(404).send({ error: 'Environnement introuvable' })
+    }
+    return engine.preview(params.envId)
+  })
+
+  /** La configuration de la version en service remplace celle enregistrée. */
+  app.post(
+    '/projects/:id/environments/:envId/restore-configuration',
+    { preHandler: app.requireRole('vercio-admin') },
+    async (request, reply) => {
+      const params = parseInput(envParams, request.params, reply)
+      if (!params) return
+      const found = await findEnvironment(params.id, params.envId)
+      if (!found) return reply.code(404).send({ error: 'Environnement introuvable' })
+      const changes = await engine.restoreCurrentConfiguration(params.envId)
+      if (!changes) {
+        return reply
+          .code(409)
+          .send({ error: 'La configuration en service ne peut pas être reprise ici' })
+      }
+      await auditAction(
+        db,
+        request,
+        'project.compose.restore',
+        `${found.project.slug}/${found.env.slug}`,
+        {
+          services: changes.services.map((item) => item.service),
+          variables: changes.variables?.map((item) => item.key) ?? [],
+        },
+      )
+      return reply.code(204).send()
+    },
+  )
 
   /** Fichier Compose (source, ajouts de Vercio, fusion), secrets masqués. */
   app.get('/projects/:id/environments/:envId/compose', viewer, async (request, reply) => {
@@ -86,18 +119,46 @@ export const deploymentRoutes: FastifyPluginAsync<{
 
   app.post('/projects/:id/environments/:envId/deployments', deployer, async (request, reply) => {
     const params = parseInput(envParams, request.params, reply)
-    if (!params) return
+    const input = params && parseInput(deploymentInputSchema, request.body ?? undefined, reply)
+    if (!params || !input) return
     const found = await findEnvironment(params.id, params.envId)
     if (!found) return reply.code(404).send({ error: 'Environnement introuvable' })
+    const current = input.version === 'current' ? await engine.current(params.envId) : null
+    if (input.version === 'current' && !current) {
+      return reply.code(409).send({ error: 'Aucune version en service à redéployer' })
+    }
     const deployment = await engine.request(params.envId, {
       trigger: 'user',
       userId: request.user!.id,
+      rollbackOfId: current?.id,
     })
     await auditAction(db, request, 'deployment.create', `${found.project.slug}/${found.env.slug}`, {
       deploymentId: deployment.id,
     })
     return reply.code(202).send(deployment)
   })
+
+  app.get(
+    '/projects/:id/environments/:envId/deployments/:deploymentId/rollback',
+    viewer,
+    async (request, reply) => {
+      const params = parseInput(envParams.extend({ deploymentId: z.uuid() }), request.params, reply)
+      if (!params) return
+      const [target] = await db
+        .select({ deployment: deployments })
+        .from(deployments)
+        .innerJoin(environments, eq(environments.id, deployments.environmentId))
+        .where(
+          and(
+            eq(deployments.id, params.deploymentId),
+            eq(environments.id, params.envId),
+            eq(environments.projectId, params.id),
+          ),
+        )
+      if (!target) return reply.code(404).send({ error: 'Déploiement introuvable' })
+      return engine.rollbackPreview(target.deployment)
+    },
+  )
 
   app.post(
     '/projects/:id/environments/:envId/deployments/:deploymentId/rollback',
@@ -170,6 +231,7 @@ export const deploymentRoutes: FastifyPluginAsync<{
         trigger: 'rollback',
         userId: request.user!.id,
         rollbackOfId: target.id,
+        reuseVariables: input.variables === 'deployed',
         restoreBackupId,
       })
       await auditAction(
@@ -180,6 +242,7 @@ export const deploymentRoutes: FastifyPluginAsync<{
         {
           deploymentId: deployment.id,
           to: target.id,
+          variables: input.variables,
           ...(restoreBackupId ? { restoreBackupId } : {}),
         },
       )

@@ -1,15 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, History, ScrollText, Search } from 'lucide-react'
-import type { DeploymentSummary, ProjectView } from '@vercio/shared'
+import { CheckCircle2, ChevronLeft, ChevronRight, History, ScrollText, Search } from 'lucide-react'
+import { hasChanges, type DeploymentHistoryItem, type ProjectView } from '@vercio/shared'
+import { ChangeSummary, describeChanges } from '@/components/projects/configuration-changes'
 import {
   DeploymentStatusBadge,
   deployedTags,
   duration,
+  isFinal,
   TRIGGER_LABELS,
 } from '@/components/projects/deployment-status'
 import { RollbackButton } from '@/components/projects/rollback-button'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -22,8 +25,8 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { formatDateTime, formatRelative } from '@/lib/format'
-import { ScrollRegion } from '@/components/common/scroll-region'
 import { translateMessage } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 
 export function DeploymentsTab({
   project,
@@ -81,10 +84,14 @@ export function DeploymentsTab({
 
 const PAGE_SIZES = [10, 25, 50]
 
-/** Texte cherché : commit, message, version, auteur, erreur. */
-function searchable(deployment: DeploymentSummary): string {
+const COLUMNS =
+  'md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_minmax(0,11rem)_13rem] md:items-start md:gap-3'
+
+/** Texte cherché : changements, commit, message, version, auteur, erreur. */
+function searchable(deployment: DeploymentHistoryItem): string {
   const versions = Object.values(deployment.versions)
   return [
+    ...(deployment.changes ? describeChanges(deployment.changes) : []),
     ...versions.flatMap((version) => [
       version.tag,
       version.version,
@@ -101,7 +108,7 @@ function searchable(deployment: DeploymentSummary): string {
     .toLowerCase()
 }
 
-/** Historique en tableau : statut, commit et message, version suivie, déclencheur, durée. */
+/** Une ligne par version (une carte sur téléphone), avec ce qu'elle a changé. */
 function DeploymentTable({
   project,
   deployments,
@@ -109,7 +116,7 @@ function DeploymentTable({
   canDeploy,
 }: {
   project: ProjectView
-  deployments: DeploymentSummary[]
+  deployments: DeploymentHistoryItem[]
   currentId: string | null
   canDeploy: boolean
 }) {
@@ -130,7 +137,7 @@ function DeploymentTable({
           <Search className="text-muted-foreground absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
           <Input
             className="pl-10"
-            placeholder="Chercher un commit, un message, une personne…"
+            placeholder="Chercher un changement, un commit, une personne…"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
@@ -139,42 +146,31 @@ function DeploymentTable({
           />
         </div>
       </div>
-      <ScrollRegion label="Historique des déploiements">
-        <table className="w-full text-sm">
-          <thead className="text-muted-foreground border-b text-left text-xs">
-            <tr>
-              <th className="px-3 py-2 font-medium">Statut</th>
-              <th className="px-3 py-2 font-medium">Commit</th>
-              <th className="px-3 py-2 font-medium">Version</th>
-              <th className="px-3 py-2 font-medium">Déclencheur</th>
-              <th className="px-3 py-2 font-medium">Lancé</th>
-              <th className="px-3 py-2 font-medium">Durée</th>
-              <th className="px-3 py-2">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {shown.map((deployment) => (
-              <DeploymentRow
-                key={deployment.id}
-                project={project}
-                deployment={deployment}
-                history={deployments}
-                isCurrent={currentId === deployment.id}
-                canDeploy={canDeploy}
-              />
-            ))}
-            {shown.length === 0 && (
-              <tr>
-                <td colSpan={7} className="text-muted-foreground px-3 py-6 text-center">
-                  Aucun déploiement ne correspond.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </ScrollRegion>
+      <div
+        aria-hidden
+        className={cn('text-muted-foreground hidden border-b px-3 py-2 text-xs', COLUMNS)}
+      >
+        <span>Version</span>
+        <span>Résultat</span>
+        <span>Lancé</span>
+      </div>
+      <ul aria-label="Historique des déploiements" className="divide-y">
+        {shown.map((deployment) => (
+          <DeploymentRow
+            key={deployment.id}
+            project={project}
+            deployment={deployment}
+            history={deployments}
+            isCurrent={currentId === deployment.id}
+            canDeploy={canDeploy}
+          />
+        ))}
+        {shown.length === 0 && (
+          <li className="text-muted-foreground px-3 py-6 text-center text-sm">
+            Aucun déploiement ne correspond.
+          </li>
+        )}
+      </ul>
       <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 text-xs">
         <div className="flex items-center gap-2">
           <span>
@@ -227,6 +223,28 @@ function DeploymentTable({
   )
 }
 
+/** Titre d'une version : ce qu'elle a changé, à défaut ce qui l'a produite. */
+function VersionTitle({
+  deployment,
+  history,
+}: {
+  deployment: DeploymentHistoryItem
+  history: DeploymentHistoryItem[]
+}) {
+  const { changes } = deployment
+  if (changes && hasChanges(changes)) return <ChangeSummary changes={changes} />
+  if (changes) {
+    const restored = history.find((item) => item.id === deployment.rollbackOfId)
+    if (deployment.trigger === 'user' || !restored) return 'Redéploiement sans changement'
+    return `Retour à la version du ${formatDateTime(restored.createdAt)}`
+  }
+  if (!isFinal(deployment.status)) return 'Déploiement en préparation'
+  const older = history.slice(history.indexOf(deployment) + 1)
+  return older.some((item) => item.status === 'succeeded')
+    ? 'Arrêté avant la lecture de la configuration'
+    : 'Première version'
+}
+
 function DeploymentRow({
   project,
   deployment,
@@ -235,68 +253,70 @@ function DeploymentRow({
   canDeploy,
 }: {
   project: ProjectView
-  deployment: DeploymentSummary
-  history: DeploymentSummary[]
+  deployment: DeploymentHistoryItem
+  history: DeploymentHistoryItem[]
   isCurrent: boolean
   canDeploy: boolean
 }) {
   const commit = Object.values(deployment.versions).find((version) => version.commit)?.commit
-  const tags = deployedTags(deployment)
+  const tracked = Object.keys(deployment.versions).length > 0
 
   return (
-    <tr className="align-top">
-      <td className="px-3 py-2.5">
-        <DeploymentStatusBadge status={deployment.status} />
-      </td>
-      <td className="max-w-[28rem] min-w-56 px-3 py-2.5">
-        {commit ? (
-          <p className="flex min-w-0 items-baseline gap-2">
-            <a
-              href={commit.url}
-              target="_blank"
-              rel="noreferrer"
-              className="shrink-0 font-mono text-xs underline-offset-4 hover:underline"
-              title={commit.sha}
-            >
-              {commit.shortSha.slice(0, 7)}
-            </a>
-            <span className="truncate" title={commit.message ?? undefined}>
-              {commit.message ?? ''}
-            </span>
-          </p>
-        ) : (
-          <p className="text-muted-foreground text-xs italic">
-            {Object.keys(deployment.versions).length ? 'commit inconnu' : 'images fixes'}
+    <li className={cn('space-y-2 p-3 text-sm md:space-y-0', COLUMNS)}>
+      <div className="min-w-0">
+        <p className="font-medium">
+          <VersionTitle deployment={deployment} history={history} />
+        </p>
+        {tracked && (
+          <p className="text-muted-foreground flex min-w-0 items-baseline gap-2 text-xs">
+            <span className="shrink-0 font-mono">{deployedTags(deployment)}</span>
+            {commit && (
+              <>
+                <a
+                  href={commit.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="shrink-0 font-mono underline-offset-4 hover:underline"
+                  title={commit.sha}
+                >
+                  {commit.shortSha.slice(0, 7)}
+                </a>
+                <span className="truncate" title={commit.message ?? undefined}>
+                  {commit.message}
+                  {commit.author && ` · ${commit.author}`}
+                </span>
+              </>
+            )}
           </p>
         )}
-        {commit?.author && <p className="text-muted-foreground text-xs">{commit.author}</p>}
         {deployment.error && (
           <p
-            className="text-destructive truncate text-xs"
+            className="text-destructive line-clamp-2 text-xs"
             title={translateMessage(deployment.error)}
           >
             {translateMessage(deployment.error)}
           </p>
         )}
-      </td>
-      <td className="px-3 py-2.5 whitespace-nowrap">
-        <span className="font-mono text-xs">{tags}</span>
-        {isCurrent && <span className="text-success ml-2 text-xs">en service</span>}
-      </td>
-      <td className="text-muted-foreground px-3 py-2.5 text-xs whitespace-nowrap">
-        {TRIGGER_LABELS[deployment.trigger]}
-        {deployment.username ? ` · ${deployment.username}` : ''}
-      </td>
-      <td
-        className="text-muted-foreground px-3 py-2.5 text-xs whitespace-nowrap"
-        title={formatDateTime(deployment.createdAt)}
-      >
-        {formatRelative(deployment.createdAt)}
-      </td>
-      <td className="text-muted-foreground px-3 py-2.5 text-xs whitespace-nowrap">
-        {duration(deployment) ?? '—'}
-      </td>
-      <td className="px-2 py-1.5 text-right whitespace-nowrap">
+      </div>
+      <div>
+        {isCurrent ? (
+          <Badge variant="outline" className="text-success gap-1.5">
+            <CheckCircle2 className="size-3.5" />
+            En service
+          </Badge>
+        ) : (
+          <DeploymentStatusBadge status={deployment.status} className="whitespace-normal" />
+        )}
+      </div>
+      <div className="text-muted-foreground text-xs">
+        <p title={formatDateTime(deployment.createdAt)}>{formatRelative(deployment.createdAt)}</p>
+        <p>
+          {TRIGGER_LABELS[deployment.trigger]}
+          {deployment.username ? ` · ${deployment.username}` : ''}
+          {duration(deployment) ? ` · ${duration(deployment)}` : ''}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-1 md:justify-end">
         <Button variant="ghost" size="sm" asChild>
           <Link
             to="/projets/$slug/deploiements/$deploymentId"
@@ -312,11 +332,11 @@ function DeploymentRow({
             deployment={deployment}
             history={history}
             label="Revenir"
-            variant="ghost"
+            variant="outline"
             size="sm"
           />
         )}
-      </td>
-    </tr>
+      </div>
+    </li>
   )
 }

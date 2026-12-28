@@ -9,6 +9,7 @@ import { AppearanceDialog } from '@/components/projects/appearance-dialog'
 import { CodeToImageFlow } from '@/components/projects/code-to-image-flow'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
 import { ZeroDowntimeCard } from '@/components/projects/zero-downtime-card'
+import { DeletionSummary } from '@/components/projects/deletion-summary'
 import { ComposeAnalysisView } from '@/components/projects/compose-analysis'
 import { ImportFileButton } from '@/components/projects/import-file-button'
 import {
@@ -401,13 +402,12 @@ function ConfigurationTab({ project, canEdit }: { project: ProjectView; canEdit:
 
   const networks = useSharedNetworks()
   const remove = useMutation({
-    mutationFn: () => api.projects.remove(project.id),
-    onSuccess: async () => {
-      toast.success(`Projet « ${project.name} » supprimé`)
-      await queryClient.invalidateQueries({ queryKey: ['projects'] })
-      await queryClient.invalidateQueries({ queryKey: ['networks'] })
+    mutationFn: async () => {
+      await api.projects.remove(project.id)
+      // Avant la relecture générale de `app.tsx` : ses 404 sur ce projet bloqueraient la page 7 s.
       await navigate({ to: '/projets' })
     },
+    onSuccess: () => toast.success(`Projet « ${project.name} » supprimé`),
     onError: (error) => toast.error(error.message),
   })
 
@@ -535,14 +535,15 @@ function ConfigurationTab({ project, canEdit }: { project: ProjectView; canEdit:
       )}
 
       <Dialog open={confirming} onOpenChange={setConfirming}>
-        <DialogContent>
+        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>Supprimer « {project.name} » ?</DialogTitle>
             <DialogDescription>
-              Ses environnements et variables seront supprimés. Tapez{' '}
-              <code className="font-mono">{project.slug}</code> pour confirmer.
+              Cette action est définitive. Tapez <code className="font-mono">{project.slug}</code>{' '}
+              pour confirmer.
             </DialogDescription>
           </DialogHeader>
+          <DeletionSummary projectId={project.id} />
           <DependencyWarning
             networks={networks.data}
             environmentIds={project.environments.map((env) => env.id)}

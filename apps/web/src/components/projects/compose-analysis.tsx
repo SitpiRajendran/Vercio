@@ -4,7 +4,13 @@ import { Badge } from '@/components/ui/badge'
 import { translateMessage } from '@/lib/i18n'
 
 /** Résumé d'un fichier Compose : services détectés, erreurs et points d'attention. */
-export function ComposeAnalysisView({ analysis }: { analysis: ComposeAnalysis }) {
+export function ComposeAnalysisView({
+  analysis,
+  newProject = false,
+}: {
+  analysis: ComposeAnalysis
+  newProject?: boolean
+}) {
   if (analysis.error) {
     return (
       <p
@@ -16,6 +22,9 @@ export function ComposeAnalysisView({ analysis }: { analysis: ComposeAnalysis })
       </p>
     )
   }
+  const required = newProject
+    ? [...new Set(analysis.services.flatMap((service) => service.requiredVariables))].sort()
+    : []
   return (
     <div className="space-y-2">
       <p className="text-muted-foreground text-sm">
@@ -32,6 +41,15 @@ export function ComposeAnalysisView({ analysis }: { analysis: ComposeAnalysis })
           </Badge>
         ))}
       </div>
+      {required.length > 0 && (
+        <p className="text-warning flex items-start gap-2 text-xs">
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+          <span>
+            À renseigner dans l’onglet « Variables » avant le premier déploiement, sinon Docker
+            transmet une valeur vide : <span className="font-mono">{required.join(', ')}</span>
+          </span>
+        </p>
+      )}
       {analysis.warnings.map((warning) => (
         <p key={warning} className="text-warning flex items-start gap-2 text-xs">
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />

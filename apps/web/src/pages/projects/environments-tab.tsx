@@ -17,6 +17,7 @@ import { envTarget } from '@/components/projects/project-overview-card'
 import { useWorkbench } from '@/components/workbench/workbench'
 import { EnvironmentNetworks } from '@/components/networks/environment-networks'
 import { BranchSelect } from '@/components/projects/branch-select'
+import { DeletionSummary } from '@/components/projects/deletion-summary'
 import { DeploymentStatusBadge, deployedTags } from '@/components/projects/deployment-status'
 import { VersionPicker } from '@/components/projects/version-picker'
 import { Badge } from '@/components/ui/badge'
@@ -380,13 +381,12 @@ function RemoveEnvironmentDialog({
   })
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Supprimer « {environment.name} » ?</DialogTitle>
-          <DialogDescription>
-            Sa configuration et ses variables seront supprimées. Cette action est définitive.
-          </DialogDescription>
+          <DialogDescription>Cette action est définitive.</DialogDescription>
         </DialogHeader>
+        <DeletionSummary projectId={project.id} environmentId={environment.id} />
         <DependencyWarning
           networks={networks.data}
           environmentIds={[environment.id]}
