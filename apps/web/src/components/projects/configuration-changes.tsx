@@ -7,6 +7,12 @@ const VARIABLE_KINDS: Record<VariableChange['kind'], string> = {
   changed: 'modifiée',
 }
 
+const VARIABLE_GROUPS: Record<VariableChange['kind'], string> = {
+  added: 'Variables ajoutées',
+  removed: 'Variables supprimées',
+  changed: 'Variables modifiées',
+}
+
 export const describeVariables = (variables: VariableChange[]): string =>
   variables.map((item) => `${item.key} ${VARIABLE_KINDS[item.kind]}`).join(', ')
 
@@ -19,20 +25,37 @@ function describeImage({ before, after }: NonNullable<ServiceChange['image']>): 
   return `${before} → ${sameRepository ? after.slice(repository.length) : after}`
 }
 
-function describeService(change: ServiceChange): string {
-  if (change.kind === 'added') return `${change.service} ajouté`
-  if (change.kind === 'removed') return `${change.service} supprimé`
-  const settings = change.settings.map((item) => item.name).join(', ')
-  if (!change.image) return `${change.service} : ${settings}`
-  const image = `${change.service} ${describeImage(change.image)}`
-  return settings ? `${image}, ${settings}` : image
+function describeServiceChange(change: ServiceChange): string {
+  if (change.kind === 'added') return 'ajouté'
+  if (change.kind === 'removed') return 'supprimé'
+  return [
+    ...(change.image ? [describeImage(change.image)] : []),
+    ...change.settings.map((item) => item.name),
+  ].join(', ')
+}
+
+/** Les services qui changent de la même façon tiennent sur une ligne : `front, back : v1.3 → v1.4`. */
+function describeServices(services: ServiceChange[]): string[] {
+  const names = new Map<string, string[]>()
+  for (const service of services) {
+    const change = describeServiceChange(service)
+    names.set(change, [...(names.get(change) ?? []), service.service])
+  }
+  return [...names].map(([change, group]) => `${group.join(', ')} : ${change}`)
+}
+
+function describeVariableGroups(variables: VariableChange[]): string[] {
+  return (['changed', 'added', 'removed'] as const).flatMap((kind) => {
+    const keys = variables.filter((item) => item.kind === kind).map((item) => item.key)
+    return keys.length ? [`${VARIABLE_GROUPS[kind]} : ${keys.join(', ')}`] : []
+  })
 }
 
 export function describeChanges(changes: ConfigurationChanges): string[] {
   return [
-    ...changes.services.map(describeService),
+    ...describeServices(changes.services),
     ...(changes.sections.length ? [`Fichier Compose : ${changes.sections.join(', ')}`] : []),
-    ...(changes.variables?.length ? [describeVariables(changes.variables)] : []),
+    ...describeVariableGroups(changes.variables ?? []),
   ]
 }
 

@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
-import { deployedCommit, deploymentTitle, hasVersion } from '@/lib/commits'
+import { deployedCommit, deploymentTitle, hasVersion, quotedTitle } from '@/lib/commits'
 import { formatDateTime } from '@/lib/format'
 import { translateMessage } from '@/lib/i18n'
 
@@ -133,7 +133,7 @@ function DeploymentHistory({
           <Search className="text-muted-foreground absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
           <Input
             className="pl-10"
-            placeholder="Chercher un changement, un commit, une personne…"
+            placeholder="Chercher un commit, une personne…"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
@@ -149,7 +149,7 @@ function DeploymentHistory({
             project={project}
             deployment={deployment}
             history={deployments}
-            isCurrent={currentId === deployment.id}
+            currentId={currentId}
             canDeploy={canDeploy}
           />
         ))}
@@ -209,6 +209,38 @@ function DeploymentHistory({
   )
 }
 
+function HistoryBadge({
+  deployment,
+  isCurrent,
+}: {
+  deployment: DeploymentHistoryItem
+  isCurrent: boolean
+}) {
+  if (isCurrent) return <Badge className="bg-success-soft text-success">En ligne</Badge>
+  if (deployment.status === 'succeeded') {
+    return (
+      <Badge variant="outline" className="text-muted-foreground">
+        Remplacé
+      </Badge>
+    )
+  }
+  return <DeploymentStatusBadge status={deployment.status} />
+}
+
+function restoredAfter(
+  deployment: DeploymentHistoryItem,
+  history: DeploymentHistoryItem[],
+): string | null {
+  if (deployment.trigger !== 'auto_rollback') return null
+  const refused = history
+    .slice(history.indexOf(deployment) + 1)
+    .find((item) => item.status === 'rolled_back' || item.status === 'failed')
+  if (!refused || !hasVersion(refused)) return 'Remis automatiquement par Vercio'
+  return refused.crashedAt
+    ? `Remis automatiquement : ${quotedTitle(refused)} a planté en ligne`
+    : `Remis automatiquement : ${quotedTitle(refused)} n’a pas démarré`
+}
+
 /** Sans commit connu, une version se reconnaît à ce qu'elle a changé. */
 function ChangeTitle({
   deployment,
@@ -235,19 +267,27 @@ function DeploymentRow({
   project,
   deployment,
   history,
-  isCurrent,
+  currentId,
   canDeploy,
 }: {
   project: ProjectView
   deployment: DeploymentHistoryItem
   history: DeploymentHistoryItem[]
-  isCurrent: boolean
+  currentId: string | null
   canDeploy: boolean
 }) {
+  const isCurrent = currentId === deployment.id
   const commit = deployedCommit(deployment)
   const elapsed = duration(deployment)
+  const restored = restoredAfter(deployment, history)
+  const online = history.find((item) => item.id === currentId)
+  const alreadyRestored =
+    online?.trigger === 'auto_rollback' && online.rollbackOfId === deployment.id
   return (
-    <li className="grid items-center gap-x-5 gap-y-2.5 px-4 py-3 md:px-5 lg:grid-cols-[minmax(0,1fr)_auto_auto]">
+    <li className="grid items-center gap-x-5 gap-y-2.5 px-4 py-3 md:px-5 lg:grid-cols-[6.5rem_minmax(0,1fr)_auto]">
+      <div className="flex">
+        <HistoryBadge deployment={deployment} isCurrent={isCurrent} />
+      </div>
       <div className="min-w-0">
         <p className="font-medium wrap-anywhere">
           {hasVersion(deployment) ? (
@@ -256,34 +296,36 @@ function DeploymentRow({
             <ChangeTitle deployment={deployment} history={history} />
           )}
         </p>
-        {hasVersion(deployment) && deployment.changes && hasChanges(deployment.changes) && (
-          <p className="text-muted-foreground text-xs wrap-anywhere">
-            <ChangeSummary changes={deployment.changes} />
-          </p>
-        )}
+        {restored && <p className="text-sm wrap-anywhere">{restored}</p>}
+        {!restored &&
+          hasVersion(deployment) &&
+          deployment.changes &&
+          hasChanges(deployment.changes) && (
+            <p className="text-muted-foreground text-xs wrap-anywhere">
+              <ChangeSummary changes={deployment.changes} />
+            </p>
+          )}
         <CommitMeta commit={commit} at={deployment.createdAt}>
-          <span>
-            {TRIGGER_LABELS[deployment.trigger]}
-            {deployment.username ? ` (${deployment.username})` : ''}
-          </span>
-          {elapsed && <span>{elapsed}</span>}
+          {!restored && (
+            <span>
+              {deployment.trigger === 'user' && deployment.username
+                ? `Déployé par ${deployment.username}`
+                : `${TRIGGER_LABELS[deployment.trigger]}${deployment.username ? ` par ${deployment.username}` : ''}`}
+            </span>
+          )}
+          {elapsed && <span title="Durée du déploiement">{elapsed}</span>}
         </CommitMeta>
         {deployment.error && (
           <p
-            className="text-destructive mt-1 truncate text-xs"
+            className="text-destructive mt-1 line-clamp-2 text-xs"
             title={translateMessage(deployment.error)}
           >
             {translateMessage(deployment.error)}
           </p>
         )}
       </div>
-      {isCurrent ? (
-        <Badge className="bg-success-soft text-success w-fit">En ligne</Badge>
-      ) : (
-        <DeploymentStatusBadge status={deployment.status} />
-      )}
-      <div className="flex flex-wrap gap-1.5 lg:w-80 lg:justify-end">
-        {canDeploy && deployment.status === 'succeeded' && !isCurrent && (
+      <div className="flex flex-wrap gap-1.5 lg:justify-end">
+        {canDeploy && deployment.status === 'succeeded' && !isCurrent && !alreadyRestored && (
           <RollbackButton
             project={project}
             deployment={deployment}

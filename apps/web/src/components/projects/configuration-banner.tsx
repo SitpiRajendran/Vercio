@@ -9,7 +9,7 @@ import {
   type EnvironmentView,
   type ProjectView,
 } from '@vercio/shared'
-import { ChangeSummary } from '@/components/projects/configuration-changes'
+import { describeChanges } from '@/components/projects/configuration-changes'
 import { isFinal } from '@/components/projects/deployment-status'
 import { envTarget } from '@/components/projects/environment-parts'
 import { Button } from '@/components/ui/button'
@@ -23,18 +23,25 @@ import {
 } from '@/components/ui/dialog'
 import { useWorkbench } from '@/components/workbench/workbench'
 import { api } from '@/lib/api'
-import { countChanges, useDeploymentPreview } from '@/lib/deployment-preview'
-import { formatDateTime } from '@/lib/format'
+import { useDeploymentPreview } from '@/lib/deployment-preview'
+import { hasVersion, quotedTitle } from '@/lib/commits'
+import { formatRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 function reason(current: DeploymentSummary, preview: DeploymentPreview): string {
+  const online = hasVersion(current) ? quotedTitle(current) : null
   if (preview.failed) {
-    return `Le fichier Compose enregistré a échoué le ${formatDateTime(preview.failed.at)}. La version en ligne est celle du ${formatDateTime(current.createdAt)}.`
+    const failed = `Leur déploiement a échoué ${formatRelative(preview.failed.at)}.`
+    return online
+      ? `${failed} Le projet tourne toujours avec ${online}.`
+      : `${failed} Le projet tourne toujours avec la version d’avant.`
   }
   if (current.trigger === 'rollback') {
-    return 'Vous êtes revenu à une version antérieure. Un déploiement remettrait la configuration enregistrée.'
+    return online
+      ? `Vous êtes revenu à ${online}. Le prochain déploiement remettra ces modifications.`
+      : 'Vous êtes revenu à une version antérieure. Le prochain déploiement remettra ces modifications.'
   }
-  return 'Ces modifications s’appliqueront au prochain déploiement.'
+  return 'Elles partiront au prochain déploiement.'
 }
 
 /** Signale que « Redéployer » n'installerait pas ce qui tourne aujourd'hui. */
@@ -70,11 +77,15 @@ export function ConfigurationBanner({
           className={cn('mt-0.5 size-4 shrink-0', risky ? 'text-warning' : 'text-muted-foreground')}
         />
         <div className="min-w-0 space-y-1">
-          <p className="font-medium">La configuration enregistrée n’est pas celle en ligne</p>
+          <p className="font-medium">Vos dernières modifications ne sont pas en ligne</p>
           {!belowAlert && <p className="text-muted-foreground">{reason(current, preview)}</p>}
-          <p className="text-xs">
-            <ChangeSummary changes={preview.changes} />
-          </p>
+          <ul className="space-y-0.5 pt-1">
+            {describeChanges(preview.changes).map((line) => (
+              <li key={line} className="wrap-anywhere">
+                {line}
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
       <div className="flex flex-wrap gap-2 pl-7 empty:hidden">
@@ -85,7 +96,7 @@ export function ConfigurationBanner({
             onClick={() => workbench.openDeploy(envTarget(project, environment))}
           >
             <GitCompare />
-            Voir les différences ({countChanges(preview.changes)})
+            Voir les différences
           </Button>
         )}
         {workbench.isAdmin && preview.restorable && (

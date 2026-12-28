@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import type { ConfigurationChanges, EnvironmentView, ProjectView } from '@vercio/shared'
+import type { EnvironmentView, ProjectView } from '@vercio/shared'
 import { api } from '@/lib/api'
 
 export function useDeploymentPreview(
@@ -22,6 +22,3 @@ export function useDeploymentPreview(
     refetchInterval: 60_000,
   })
 }
-
-export const countChanges = (changes: ConfigurationChanges): number =>
-  changes.services.length + changes.sections.length + (changes.variables?.length ?? 0)
