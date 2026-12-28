@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { parse } from 'yaml'
 import type { FastifyInstance } from 'fastify'
-import type { DeploymentDetail, DeploymentSummary, ProjectView } from '@vercio/shared'
+import type { DeploymentDetail, DeploymentSummary, OverviewView, ProjectView } from '@vercio/shared'
 import { SessionStore } from '../src/auth/sessions.js'
 import type { CommandRunner, RunOptions } from '../src/deploy/command.js'
 import type { Database } from '../src/db/client.js'
@@ -318,12 +318,23 @@ describe.skipIf(!TEST_DATABASE_URL)('Déploiements', () => {
     expect(result.status).toBe('succeeded')
     expect(Object.values(result.versions)[0]).toMatchObject({ ref: 'v1.2', tag: 'v1.2' })
     expect(docker.calls.some((c) => c.args[0] === 'image' && c.args[1] === 'ls')).toBe(true)
+    const overview: OverviewView = (await call('GET', '/overview')).json()
+    const [environment] = overview.projects[0]!.environments
+    expect(environment!.current?.id).toBe(deployment.id)
+    expect(Object.values(environment!.previous!.versions)[0]).toMatchObject({ ref: 'latest' })
     // Version précédente → nouvelle version, par source.
     const [message] = await notified()
     expect(message!.facts).toContainEqual({ label: expect.any(String), value: 'latest → v1.2' })
   })
 
   it('refuse de déployer une image absente, sans toucher aux conteneurs', async () => {
+    const [source] = prod().sources
+    const preview = (query = '') =>
+      call('GET', `/projects/${project.id}/environments/${prod().id}/preview${query}`)
+    expect((await preview()).json().changes.services).toEqual([])
+    expect(
+      (await preview(`?${source!.appSourceId}=v9.9`)).json().changes.services[0].image.after,
+    ).toBe('v9.9')
     await setVersion('v9.9')
     const deployment = await deploy()
     const result = await detail(deployment.id)
@@ -406,6 +417,11 @@ describe.skipIf(!TEST_DATABASE_URL)('Déploiements', () => {
       expect(Object.values(history[0]!.versions)[0]).toMatchObject({ tag: 'v1.2' })
       const view: ProjectView = (await call('GET', '/projects/site')).json()
       expect(view.environments[0]!.current?.id).toBe(history[0]!.id)
+      const overview: OverviewView = (await call('GET', '/overview')).json()
+      expect(overview.projects[0]!.environments[0]).toMatchObject({
+        refused: { id: failed.id },
+        previous: null,
+      })
       // Ni « échec » ni « réussite » du retour : un seul message « version précédente rétablie ».
       const messages = await notified()
       expect(messages.map((m) => m.event)).toEqual(['deployment.rolled_back'])
@@ -413,6 +429,54 @@ describe.skipIf(!TEST_DATABASE_URL)('Déploiements', () => {
     } finally {
       docker.run = original
     }
+  })
+
+  it('remet la version d’avant quand un service plante en ligne', async () => {
+    const online = await deploy()
+    expect((await detail(online.id)).status).toBe('succeeded')
+    await db.delete(notificationDeliveries)
+    const rollback = () =>
+      app.deployments.rollbackAfterCrash({
+        environmentId: prod().id,
+        deploymentId: online.id,
+        service: 'back',
+        reason: 'back a planté',
+      })
+    rollback()
+    rollback()
+    await app.deployments.idle()
+
+    const crashed = await detail(online.id)
+    expect(crashed).toMatchObject({
+      status: 'rolled_back',
+      error: 'back a planté',
+      crashedAt: expect.any(String),
+    })
+    const history: DeploymentSummary[] = (
+      await call('GET', `/projects/${project.id}/environments/${prod().id}/deployments`)
+    ).json()
+    expect(history[0]).toMatchObject({ trigger: 'auto_rollback', status: 'succeeded' })
+    expect(history[1]!.id).toBe(online.id)
+    expect(Object.values(history[0]!.versions)[0]).toMatchObject({ tag: 'v1.2' })
+    const overview: OverviewView = (await call('GET', '/overview')).json()
+    expect(overview.projects[0]!.environments[0]!.refused?.id).toBe(online.id)
+    const messages = await notified()
+    expect(messages.map((message) => message.event)).toEqual(['deployment.rolled_back'])
+    expect(messages[0]!.title).toContain('Plantage après la mise en ligne')
+  })
+
+  it('ne revient pas au démarrage quand la règle est coupée', async () => {
+    const url = `/projects/${project.id}/environments/${prod().id}/auto-rollback`
+    const settings = prod().autoRollback
+    const saved = await call('PUT', url, { ...settings, onStartFailure: false })
+    expect(saved.json().environments[0].autoRollback.onStartFailure).toBe(false)
+    docker.failUp = true
+    const failed = await detail((await deploy()).id)
+    expect(failed).toMatchObject({ status: 'failed', autoRollbackId: null })
+    expect((await notified()).map((message) => message.event)).toEqual(['deployment.failed'])
+    const invalid = { ...settings, afterDeploy: { enabled: true, minutes: 0 } }
+    expect((await call('PUT', url, invalid)).statusCode).toBe(400)
+    await call('PUT', url, settings)
   })
 
   it('retour automatique avec les variables de la version saine', async () => {

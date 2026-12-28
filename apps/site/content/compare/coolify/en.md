@@ -10,7 +10,7 @@ updated: 2026-12-26
 ## What Vercio adds for your Compose projects
 
 - **Automatic rollback.** A container will not start? The last healthy version comes back by itself. Coolify states that its [rolling updates](https://coolify.io/docs/applications/deployments/rolling-updates) and [rollbacks](https://coolify.io/docs/applications/deployments/rollbacks) do not cover Docker Compose.
-- **A complete way back.** Images, Compose file and variables return together, as they were. So does your data if you ask: databases are backed up right before each deployment.
+- **A complete way back.** Images and Compose file return together, as they were. You choose to keep your current variables or bring back those of the time. Your data returns too if you ask: databases are backed up right before each deployment.
 - **Proven backups.** Every week, Vercio restores your databases into a throwaway container and counts the rows. You know how long a restore takes before you need one.
 - **Databases and volumes restored from the interface**, encrypted if you want, with an integrity check.
 - **Zero-downtime updates** for the Compose services that allow them.

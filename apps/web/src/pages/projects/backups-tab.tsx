@@ -445,12 +445,7 @@ function PlanForm({
                 Enregistrer
               </Button>
               {plan && (
-                <Button
-                  variant="ghost"
-                  className="text-destructive hover:text-destructive"
-                  onClick={() => remove.mutate()}
-                  disabled={remove.isPending}
-                >
+                <Button variant="ghost" onClick={() => remove.mutate()} disabled={remove.isPending}>
                   Ne plus sauvegarder
                 </Button>
               )}
@@ -532,11 +527,11 @@ function CandidateRow({
       <div className="min-w-0 space-y-0.5">
         <Label htmlFor={id} className="flex items-center gap-1.5 font-normal">
           {item.kind === 'database' ? (
-            <Database className="size-3.5" />
+            <Database className="size-3.5 shrink-0" />
           ) : (
-            <HardDrive className="size-3.5" />
+            <HardDrive className="size-3.5 shrink-0" />
           )}
-          <span className="truncate">
+          <span className="leading-snug break-all">
             {item.kind === 'database'
               ? `Base ${item.name} (${DATABASE_ENGINE_LABELS[item.engine!]})`
               : item.name}

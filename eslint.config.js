@@ -11,6 +11,7 @@ export default tseslint.config(
       '**/.worker/**',
       '**/node_modules/**',
       'apps/server/drizzle/**',
+      'design/**',
     ],
   },
   js.configs.recommended,

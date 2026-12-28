@@ -13,11 +13,12 @@ import {
   type RestartPolicy,
 } from '@vercio/shared'
 import { DependencyWarning, useSharedNetworks } from '@/components/networks/dependencies'
-import { envTarget } from '@/components/projects/project-overview-card'
+import { envTarget } from '@/components/projects/environment-parts'
 import { useWorkbench } from '@/components/workbench/workbench'
 import { EnvironmentNetworks } from '@/components/networks/environment-networks'
 import { BranchSelect } from '@/components/projects/branch-select'
-import { DeploymentStatusBadge, deployedTags } from '@/components/projects/deployment-status'
+import { DeletionSummary } from '@/components/projects/deletion-summary'
+import { DeploymentStatusBadge } from '@/components/projects/deployment-status'
 import { VersionPicker } from '@/components/projects/version-picker'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -48,6 +49,7 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { api } from '@/lib/api'
+import { deploymentTitle } from '@/lib/commits'
 import { formatRelative } from '@/lib/format'
 
 interface Permissions {
@@ -125,14 +127,13 @@ export function EnvironmentsTab({ project, can }: { project: ProjectView; can: P
               )}
               {configuredDiffers(env) && (
                 <p className="text-warning text-xs">
-                  La version configurée diffère de celle en service : un nouveau déploiement
+                  La version configurée diffère de celle en ligne : un nouveau déploiement
                   appliquera la version configurée.
                 </p>
               )}
               {env.current && (
                 <p className="text-muted-foreground text-xs">
-                  En service :{' '}
-                  <span className="text-foreground font-mono">{deployedTags(env.current)}</span>{' '}
+                  En ligne : <span className="text-foreground">{deploymentTitle(env.current)}</span>{' '}
                   depuis {formatRelative(env.current.finishedAt ?? env.current.createdAt)}
                   {env.current.username ? ` (${env.current.username})` : ''}
                 </p>
@@ -152,12 +153,7 @@ export function EnvironmentsTab({ project, can }: { project: ProjectView; can: P
                   </Button>
                 )}
                 {can.isAdmin && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => setRemoving(env)}
-                  >
+                  <Button size="sm" variant="ghost" onClick={() => setRemoving(env)}>
                     <Trash2 />
                     Supprimer
                   </Button>
@@ -284,9 +280,7 @@ function EnvironmentDialog({
                       sourceId={source.source}
                       branch={source.branch}
                       value={source.ref}
-                      currentRef={
-                        environment.sources.find((item) => item.appSourceId === source.source)?.ref
-                      }
+                      onlineSha={environment.current?.versions[source.source]?.commit?.sha}
                       // Un tag précis verrouille par défaut ; le canal latest suit les nouveaux builds.
                       onChange={(ref, kind) =>
                         update({ ref, mode: kind === 'tag' ? 'locked' : 'tracking' })
@@ -380,13 +374,12 @@ function RemoveEnvironmentDialog({
   })
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Supprimer « {environment.name} » ?</DialogTitle>
-          <DialogDescription>
-            Sa configuration et ses variables seront supprimées. Cette action est définitive.
-          </DialogDescription>
+          <DialogDescription>Cette action est définitive.</DialogDescription>
         </DialogHeader>
+        <DeletionSummary projectId={project.id} environmentId={environment.id} />
         <DependencyWarning
           networks={networks.data}
           environmentIds={[environment.id]}
@@ -406,7 +399,7 @@ function RemoveEnvironmentDialog({
   )
 }
 
-/** Vrai si la branche ou la version configurée n'est pas celle du déploiement en service. */
+/** Vrai si la branche ou la version configurée n'est pas celle du déploiement en ligne. */
 function configuredDiffers(env: EnvironmentView): boolean {
   const current = env.current
   if (!current) return false

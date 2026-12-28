@@ -505,7 +505,11 @@ describe.skipIf(!TEST_DATABASE_URL)('Réseaux partagés', () => {
       await call('GET', `/projects/${app.id}/variables?environment=${env.id}`)
     ).json()
     const variable = variables.find((item: { key: string }) => item.key === 'DATABASE_URL')
-    expect(variable).toMatchObject({ secret: true, value: null })
+    expect(variable).toMatchObject({
+      secret: true,
+      value: null,
+      linkedTo: expect.stringMatching(/^postgres \(.+\)$/),
+    })
     expect(JSON.stringify(variables)).not.toContain(password)
     const [row] = await ctx.db
       .select()

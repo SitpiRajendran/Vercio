@@ -42,7 +42,7 @@ export function SecuritySettingsTab() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 [&_svg]:size-4">
           <ShieldAlert className="text-muted-foreground" />
-          Failles des images en service
+          Failles des images en ligne
         </CardTitle>
         <CardDescription>
           {scanner.enabled

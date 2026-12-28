@@ -45,7 +45,7 @@ import { translateMessage } from '@/lib/i18n'
 type Vuln = EnvironmentImageScan['vulnerabilities'][number]
 type Target = { image: EnvironmentImageScan; vuln: Vuln }
 
-/** Failles connues des images en service (analyse Trivy). */
+/** Failles connues des images en ligne (analyse Trivy). */
 export function SecurityTab({
   projectId,
   envId,

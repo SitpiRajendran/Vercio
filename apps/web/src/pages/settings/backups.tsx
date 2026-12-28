@@ -21,6 +21,7 @@ import {
   type LocalDestinationConfig,
   type S3DestinationConfig,
 } from '@vercio/shared'
+import { OrphanBackups } from '@/components/settings/orphan-backups'
 import { VercioBackupCard } from '@/components/settings/vercio-backup-card'
 import { Button } from '@/components/ui/button'
 import {
@@ -101,6 +102,7 @@ export function BackupsSettingsTab() {
           />
         ))}
       </div>
+      <OrphanBackups />
       {editing && (
         <DestinationDialog
           destination={editing === 'new' ? null : editing}
@@ -125,7 +127,7 @@ function DestinationCard({
     onSuccess: async () => {
       setConfirming(false)
       toast.success(`« ${destination.name} » supprimée`)
-      await queryClient.invalidateQueries({ queryKey: backupDestinationsKey })
+      await queryClient.invalidateQueries({ queryKey: ['settings'] })
     },
     onError: (error) => toast.error(error.message),
   })
@@ -177,6 +179,8 @@ function DestinationCard({
           {destination.plans > 0
             ? `Utilisée par ${destination.plans} sauvegarde${destination.plans > 1 ? 's' : ''} planifiée${destination.plans > 1 ? 's' : ''}`
             : 'Non utilisée'}
+          {destination.orphans > 0 &&
+            ` · ${destination.orphans} sauvegarde${destination.orphans > 1 ? 's' : ''} sans projet`}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="ghost" onClick={onEdit}>
@@ -186,7 +190,6 @@ function DestinationCard({
           <Button
             size="sm"
             variant="ghost"
-            className="text-destructive hover:text-destructive"
             onClick={() => setConfirming(true)}
             disabled={destination.plans > 0}
             title={
@@ -208,6 +211,14 @@ function DestinationCard({
               sauvegardes.
             </DialogDescription>
           </DialogHeader>
+          {destination.orphans > 0 && (
+            <p className="text-warning flex items-start gap-1.5 text-sm">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+              {destination.orphans === 1
+                ? '1 sauvegarde sans projet ne pourra plus être téléchargée depuis Vercio.'
+                : `${destination.orphans} sauvegardes sans projet ne pourront plus être téléchargées depuis Vercio.`}
+            </p>
+          )}
           <DialogFooter>
             <Button variant="ghost" onClick={() => setConfirming(false)}>
               Annuler

@@ -120,13 +120,13 @@ export async function deploymentMessage(
   } else if (rollback?.status === 'succeeded') {
     event = 'deployment.rolled_back'
     severity = 'warning'
-    title = `Échec du déploiement, version précédente rétablie · ${where}`
+    title = `${deployment.crashedAt ? 'Plantage après la mise en ligne' : 'Échec du déploiement'}, version précédente rétablie · ${where}`
     const restored = versionText(rollback.versions as Versions, names)
     summary = `Retour automatique réussi${restored ? ` : ${restored}` : ''}.`
   } else if (rollback) {
     event = 'deployment.rollback_failed'
     severity = 'critical'
-    title = `Échec du déploiement et du retour automatique · ${where}`
+    title = `${deployment.crashedAt ? 'Plantage après la mise en ligne, et échec' : 'Échec du déploiement et'} du retour automatique · ${where}`
     summary = 'L’environnement est probablement hors service : une intervention est nécessaire.'
     details = [deployment.error, rollback.error && `Retour automatique : ${rollback.error}`]
       .filter(Boolean)

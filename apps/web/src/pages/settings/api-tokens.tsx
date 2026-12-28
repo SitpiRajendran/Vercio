@@ -110,13 +110,7 @@ function TokenRow({ token }: { token: ApiTokenView }) {
           </span>
         </p>
       </div>
-      <Button
-        size="sm"
-        variant="ghost"
-        className="text-destructive hover:text-destructive"
-        onClick={() => revoke.mutate()}
-        disabled={revoke.isPending}
-      >
+      <Button size="sm" variant="ghost" onClick={() => revoke.mutate()} disabled={revoke.isPending}>
         {revoke.isPending ? <Loader2 className="animate-spin" /> : <Trash2 />}
         Révoquer
       </Button>

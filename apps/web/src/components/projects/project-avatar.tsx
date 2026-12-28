@@ -50,61 +50,61 @@ export const ICONS: Record<ProjectIcon, { icon: LucideIcon; label: string }> = {
 /** Classes complètes (Tailwind ne génère que les noms écrits en entier). */
 export const COLORS: Record<ProjectColor, { tile: string; swatch: string; label: string }> = {
   slate: {
-    tile: 'bg-slate-500/15 text-slate-700 dark:text-slate-300',
+    tile: 'bg-slate-700 text-white',
     swatch: 'bg-slate-500',
     label: 'Ardoise',
   },
   red: {
-    tile: 'bg-red-500/15 text-red-700 dark:text-red-300',
+    tile: 'bg-red-700 text-white',
     swatch: 'bg-red-500',
     label: 'Rouge',
   },
   orange: {
-    tile: 'bg-orange-500/15 text-orange-700 dark:text-orange-300',
+    tile: 'bg-orange-700 text-white',
     swatch: 'bg-orange-500',
     label: 'Orange',
   },
   amber: {
-    tile: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+    tile: 'bg-amber-700 text-white',
     swatch: 'bg-amber-500',
     label: 'Ambre',
   },
   green: {
-    tile: 'bg-green-500/15 text-green-700 dark:text-green-300',
+    tile: 'bg-green-700 text-white',
     swatch: 'bg-green-500',
     label: 'Vert',
   },
   teal: {
-    tile: 'bg-teal-500/15 text-teal-700 dark:text-teal-300',
+    tile: 'bg-teal-700 text-white',
     swatch: 'bg-teal-500',
     label: 'Turquoise',
   },
   sky: {
-    tile: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
+    tile: 'bg-sky-700 text-white',
     swatch: 'bg-sky-500',
     label: 'Ciel',
   },
   blue: {
-    tile: 'bg-blue-500/15 text-blue-700 dark:text-blue-300',
+    tile: 'bg-blue-700 text-white',
     swatch: 'bg-blue-500',
     label: 'Bleu',
   },
   violet: {
-    tile: 'bg-violet-500/15 text-violet-700 dark:text-violet-300',
+    tile: 'bg-violet-700 text-white',
     swatch: 'bg-violet-500',
     label: 'Violet',
   },
   pink: {
-    tile: 'bg-pink-500/15 text-pink-700 dark:text-pink-300',
+    tile: 'bg-pink-700 text-white',
     swatch: 'bg-pink-500',
     label: 'Rose',
   },
 }
 
 const SIZES = {
-  sm: 'size-6 rounded-[5px] [&_svg]:size-3.5',
-  md: 'size-8 rounded-md [&_svg]:size-4',
-  lg: 'size-12 rounded-[10px] [&_svg]:size-6',
+  sm: 'size-6 rounded-[6px] [&_svg]:size-3.5',
+  md: 'size-8 rounded-[8px] [&_svg]:size-4',
+  lg: 'size-11 rounded-[10px] [&_svg]:size-5',
 }
 
 /** Couleur par défaut, stable pour un même projet. */
@@ -146,7 +146,7 @@ export function ProjectAvatar({
       className={cn(
         'flex shrink-0 items-center justify-center font-semibold',
         SIZES[size],
-        size === 'sm' ? 'text-[0.65rem]' : size === 'lg' ? 'text-base' : 'text-sm',
+        size === 'sm' ? 'text-[0.65rem]' : size === 'lg' ? 'text-xl' : 'text-sm',
         color.tile,
         className,
       )}

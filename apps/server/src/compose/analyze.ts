@@ -80,6 +80,7 @@ export function analyzeCompose(content: string): ComposeAnalysis {
           : []
       ).sort(),
       variables: serviceVariables(raw),
+      requiredVariables: serviceVariables(raw, requiredInterpolations),
       envFile: raw.env_file !== undefined,
       zeroDowntime: zeroDowntimeEligibility(raw),
     })
@@ -94,8 +95,8 @@ export function analyzeCompose(content: string): ComposeAnalysis {
 }
 
 /** Variables d'un service : interpolées dans sa définition, ou transmises par leur nom. */
-function serviceVariables(raw: Mapping): string[] {
-  const names = new Set(interpolatedVariables(JSON.stringify(raw)))
+function serviceVariables(raw: Mapping, interpolated = interpolatedVariables): string[] {
+  const names = new Set(interpolated(JSON.stringify(raw)))
   // `environment: [NOM]` ou `NOM:` sans valeur : la valeur vient de l'environnement de Compose.
   if (Array.isArray(raw.environment)) {
     for (const item of raw.environment) {
@@ -119,6 +120,34 @@ export function interpolatedVariables(content: string): string[] {
     if (name) names.add(name)
   }
   return [...names]
+}
+
+/** Variables qu'un projet ne peut pas redéfinir : elles pilotent l'exécution de Docker. */
+export const RESERVED_VARIABLES = /^(PATH|HOME|DOCKER_.*|COMPOSE_.*)$/
+
+/** Noms interpolés sans valeur de repli : ni `${NOM:-défaut}`, ni `${NOM:+autre}`. */
+function requiredInterpolations(content: string): string[] {
+  const names = new Set<string>()
+  const reference = /\$\$|\$\{([A-Za-z_][A-Za-z0-9_]*)(:?[-+])?|\$([A-Za-z_][A-Za-z0-9_]*)/g
+  for (let match = reference.exec(content); match; match = reference.exec(content)) {
+    if (match[2]) {
+      reference.lastIndex = closingBrace(content, reference.lastIndex)
+      continue
+    }
+    const name = match[1] ?? match[3]
+    if (name && !RESERVED_VARIABLES.test(name)) names.add(name)
+  }
+  return [...names]
+}
+
+/** Fin d'une référence `${…}`, références imbriquées comprises. */
+function closingBrace(content: string, from: number): number {
+  let depth = 1
+  for (let index = from; index < content.length; index++) {
+    if (content.startsWith('${', index)) depth++
+    else if (content[index] === '}' && --depth === 0) return index + 1
+  }
+  return content.length
 }
 
 function listOf(value: unknown): unknown[] {

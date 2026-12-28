@@ -1,16 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  AlertTriangle,
-  CircleDashed,
-  ExternalLink,
-  GitCommitHorizontal,
-  Loader2,
-  Radio,
-  RefreshCw,
-  Tag,
-  Wand2,
-} from 'lucide-react'
+import { AlertTriangle, ExternalLink, Loader2, RefreshCw, Wand2 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   suggestTagConvention,
@@ -22,10 +12,12 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { CommitMeta } from '@/components/projects/commit-thread'
 import { saveTagConvention } from '@/components/projects/tag-convention-editor'
 import { useWorkbench } from '@/components/workbench/workbench'
 import { api } from '@/lib/api'
-import { formatDateTime, formatRelative } from '@/lib/format'
+import { readCommitMessage } from '@/lib/commits'
+import { formatRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const LATEST = 'latest'
@@ -40,7 +32,7 @@ export function VersionPicker({
   branch,
   value,
   onChange,
-  currentRef,
+  onlineSha,
   project,
 }: {
   projectId: string
@@ -48,8 +40,8 @@ export function VersionPicker({
   branch: string
   value: string
   onChange: (ref: string, kind: 'latest' | 'tag') => void
-  /** Version actuellement configurée sur l'environnement (badge « actuelle »). */
-  currentRef?: string
+  /** Commit en ligne (badge « En ligne »). */
+  onlineSha?: string
   /** Projet : permet de corriger la convention de tags sur place. */
   project?: ProjectView
 }) {
@@ -77,7 +69,7 @@ export function VersionPicker({
 
   if (versions.isPending) {
     return (
-      <div className="text-muted-foreground flex items-center gap-2 rounded-lg border p-3 text-sm">
+      <div className="text-muted-foreground flex items-center gap-2 rounded-xl p-3 text-sm">
         <Loader2 className="size-4 animate-spin" />
         Lecture des tags et du registry…
       </div>
@@ -98,6 +90,11 @@ export function VersionPicker({
   }
 
   const data: VersionChoices = versions.data
+  const latest = data.latest.version?.commit ?? null
+  const others = data.tags.filter(
+    (tag) =>
+      data.versionSource === 'git_tags' || tag.commit.sha !== latest?.sha || tag.name === value,
+  )
   // « latest » désigne le canal de la branche, quel que soit son nom (latest, develop-latest…).
   const isLatest = (ref: string | undefined) => ref === LATEST || ref === data.latest.tag
   const known = isLatest(value) || data.tags.some((tag) => tag.name === value)
@@ -131,43 +128,30 @@ export function VersionPicker({
       <div
         role="radiogroup"
         aria-label={`Version de la branche ${branch}`}
-        className="divide-y overflow-hidden rounded-lg border"
+        className="bg-card space-y-1 rounded-xl p-2"
       >
         <Option
           selected={isLatest(value)}
           disabled={false}
           onSelect={() => onChange(LATEST, 'latest')}
-          icon={<Radio className="size-4" />}
-          title={data.latest.tag}
+          title={latest ? titleOf(latest) : `Dernier build (${data.latest.tag})`}
           badges={
             <>
-              <Badge variant="secondary">Dernier build</Badge>
-              {isLatest(currentRef) && <Badge variant="outline">Actuelle</Badge>}
+              <Badge variant="secondary">Dernier commit</Badge>
+              {latest && latest.sha === onlineSha && <OnlineBadge />}
+              {!data.latest.available && (
+                <Badge variant="outline" className="text-warning">
+                  Aucune image {data.latest.tag}
+                  {data.latest.missing.length ? ` pour ${data.latest.missing.join(', ')}` : ''}
+                </Badge>
+              )}
             </>
           }
           subtitle={
-            data.latest.available ? (
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                {data.latest.pushedAt && <BuiltAt date={data.latest.pushedAt} />}
-                {data.latest.version && (
-                  <>
-                    <span>
-                      ={' '}
-                      <span className="text-foreground font-mono">{data.latest.version.name}</span>
-                    </span>
-                    <CommitLink
-                      commit={data.latest.version.commit}
-                      versionName={data.latest.version.name}
-                    />
-                  </>
-                )}
-                <span>· suit automatiquement les nouveaux builds</span>
-              </span>
-            ) : (
-              `Aucune image ${data.latest.tag}${data.latest.missing.length ? ` pour ${data.latest.missing.join(', ')}` : ''}`
-            )
+            <CommitMeta commit={latest} at={data.latest.pushedAt ?? latest?.date ?? null}>
+              <span>suit les nouveaux commits</span>
+            </CommitMeta>
           }
-          warning={!data.latest.available}
         />
         {data.tags.length === 0 && (
           <p className="text-muted-foreground p-3 text-sm">
@@ -176,43 +160,39 @@ export function VersionPicker({
               : `Aucun tag de version sur la branche ${branch}.`}
           </p>
         )}
-        {data.tags.map((tag) => (
+        {others.map((tag) => (
           <Option
             key={tag.name}
             selected={value === tag.name}
             disabled={!tag.complete}
             onSelect={() => onChange(tag.name, 'tag')}
-            icon={tag.complete ? <Tag className="size-4" /> : <CircleDashed className="size-4" />}
-            title={tag.name}
+            title={
+              data.versionSource === 'git_tags'
+                ? `${tag.name} · ${titleOf(tag.commit)}`
+                : titleOf(tag.commit)
+            }
             badges={
               <>
+                {tag.commit.sha === onlineSha && <OnlineBadge />}
                 {!tag.complete && (
                   <Badge variant="outline" className="text-warning">
                     Build incomplet : {tag.missing.join(', ')}
                   </Badge>
                 )}
-                {currentRef === tag.name && <Badge variant="outline">Actuelle</Badge>}
               </>
             }
             subtitle={
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                {tag.pushedAt ? (
-                  <BuiltAt date={tag.pushedAt} />
-                ) : (
-                  tag.commit.date && <span>Commit du {formatDateTime(tag.commit.date)}</span>
-                )}
-                <CommitLink commit={tag.commit} versionName={tag.name} />
+              <CommitMeta commit={tag.commit} at={tag.pushedAt ?? tag.commit.date}>
                 <a
                   href={tag.pipelineUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="hover:text-foreground inline-flex items-center gap-1"
-                  onClick={(event) => event.stopPropagation()}
                 >
                   Pipeline
                   <ExternalLink className="size-3" />
                 </a>
-              </span>
+              </CommitMeta>
             }
           />
         ))}
@@ -289,7 +269,7 @@ function ConventionFix({
   })
 
   return (
-    <div className="border-warning/40 bg-warning/5 space-y-2 rounded-lg border p-3 text-sm">
+    <div className="bg-warning-soft space-y-2 rounded-xl p-4 text-sm">
       <p className="flex items-start gap-2 font-medium">
         <Wand2 className="text-warning mt-0.5 size-4 shrink-0" />
         {missingTag
@@ -325,58 +305,27 @@ function ConventionFix({
   )
 }
 
-/** Date de construction de l'image : absolue, avec l'écart relatif. */
-function BuiltAt({ date }: { date: string }) {
-  return (
-    <span>
-      Construite le {formatDateTime(date)} ({formatRelative(date)})
-    </span>
-  )
-}
+const titleOf = (commit: CommitInfo) =>
+  commit.message ? readCommitMessage(commit.message).title : commit.shortSha
 
-/**
- * Commit associé à une version : SHA court (lien), message et auteur. Le SHA n'est pas répété
- * quand le nom de la version est déjà le SHA (versions par commit).
- */
-function CommitLink({ commit, versionName }: { commit: CommitInfo; versionName?: string }) {
-  const shaInName = Boolean(versionName && commit.sha.startsWith(versionName))
-  return (
-    <>
-      <a
-        href={commit.url}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={`Commit ${commit.shortSha}`}
-        className="hover:text-foreground inline-flex items-center gap-1 font-mono"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <GitCommitHorizontal className="size-3" />
-        {shaInName ? 'commit' : commit.shortSha}
-      </a>
-      {commit.message && <span className="truncate">{commit.message}</span>}
-      {commit.author && <span>· {commit.author}</span>}
-    </>
-  )
+function OnlineBadge() {
+  return <Badge className="bg-success-soft text-success">En ligne</Badge>
 }
 
 function Option({
   selected,
   disabled,
   onSelect,
-  icon,
   title,
   badges,
   subtitle,
-  warning,
 }: {
   selected: boolean
   disabled: boolean
   onSelect: () => void
-  icon: React.ReactNode
   title: string
   badges?: React.ReactNode
   subtitle: React.ReactNode
-  warning?: boolean
 }) {
   return (
     <div
@@ -385,17 +334,19 @@ function Option({
       aria-disabled={disabled}
       aria-label={title}
       tabIndex={disabled ? -1 : 0}
-      onClick={() => !disabled && onSelect()}
+      onClick={(event) => {
+        if (!disabled && !(event.target as HTMLElement).closest('a')) onSelect()
+      }}
       onKeyDown={(event) => {
-        if (!disabled && (event.key === 'Enter' || event.key === ' ')) {
+        if (disabled || event.target !== event.currentTarget) return
+        if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault()
           onSelect()
         }
       }}
       className={cn(
-        'flex cursor-pointer items-start gap-3 px-3 py-2.5 text-sm -outline-offset-3',
-        'hover:bg-accent/60 focus-visible:bg-accent',
-        selected && 'bg-accent',
+        'flex cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-soft',
+        selected && 'bg-soft',
         disabled && 'cursor-not-allowed opacity-60 hover:bg-transparent',
       )}
     >
@@ -407,15 +358,12 @@ function Option({
       >
         {selected && <span className="bg-primary-foreground size-1.5 rounded-full" />}
       </span>
-      <span className="text-muted-foreground mt-0.5">{icon}</span>
       <span className="min-w-0 flex-1 space-y-0.5">
         <span className="flex flex-wrap items-center gap-2">
-          <span className="font-mono font-medium">{title}</span>
+          <span className="font-semibold wrap-anywhere">{title}</span>
           {badges}
         </span>
-        <span className={cn('text-muted-foreground block text-xs', warning && 'text-warning')}>
-          {subtitle}
-        </span>
+        {subtitle}
       </span>
     </div>
   )

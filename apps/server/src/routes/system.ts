@@ -245,7 +245,15 @@ export const systemRoutes: FastifyPluginAsync<{
     { preHandler: app.requireRole('vercio-viewer') },
     async (_r, reply) => {
       try {
-        return await host.hostContainers()
+        const [containers, self] = await Promise.all([
+          host.hostContainers(),
+          host.selfContainer().catch(() => null),
+        ])
+        const stack = self?.labels['com.docker.compose.project']
+        return containers.map((container) => ({
+          ...container,
+          ownStack: container.id === self?.id || (!!stack && container.composeProject === stack),
+        }))
       } catch (error) {
         app.log.warn({ err: error }, 'Docker injoignable')
         return reply.code(502).send({ error: 'Démon Docker injoignable' })

@@ -20,7 +20,7 @@ import {
   users,
   webhookEvents,
 } from '../db/schema.js'
-import { describeExit } from '../notifications/containers.js'
+import { describeIncident } from '../notifications/containers.js'
 import { parseInput } from './helpers.js'
 
 type AuditRow = typeof auditLogs.$inferSelect
@@ -260,12 +260,7 @@ export const eventRoutes: FastifyPluginAsync<{ db: Database }> = async (app, { d
           for (const row of rows) {
             const target = byId.get(row.environmentId!)
             if (!target) continue
-            const data = (row.data ?? {}) as {
-              service?: string
-              exitCode?: number | null
-              oomKilled?: boolean
-              detail?: string
-            }
+            const data = (row.data ?? {}) as { service?: string }
             items.push({
               kind: 'incident',
               id: row.id,
@@ -274,14 +269,7 @@ export const eventRoutes: FastifyPluginAsync<{ db: Database }> = async (app, { d
               incident: {
                 type: row.kind,
                 service: data.service ?? null,
-                detail:
-                  data.detail ??
-                  (row.kind === 'down' && data.exitCode !== undefined
-                    ? describeExit({
-                        exitCode: data.exitCode ?? null,
-                        oomKilled: data.oomKilled ?? false,
-                      })
-                    : null),
+                detail: describeIncident(row),
                 occurrences: row.occurrences,
                 resolvedAt: row.resolvedAt?.toISOString() ?? null,
               },

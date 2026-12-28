@@ -18,6 +18,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import type {
   ApiTokenRole,
+  BackupItem,
   BackupVerificationResult,
   BackupVerificationStatus,
   DeploymentVariable,
@@ -299,6 +300,8 @@ export const environments = pgTable(
     healthcheckTimeoutSeconds: integer('healthcheck_timeout_seconds').notNull().default(120),
     /** Politique de redémarrage des services qui n'en fixent pas dans le fichier Compose. */
     restartPolicy: text('restart_policy').notNull().default('unless-stopped'),
+    /** Réglages du retour automatique (`autoRollbackSchema`, valeurs par défaut si absents). */
+    autoRollback: jsonb('auto_rollback').notNull().default({}),
     /** Projet Compose lancé hors de Vercio, arrêté au premier déploiement et supprimé s'il réussit. */
     migratingFrom: text('migrating_from'),
     /** Volume du fichier Compose → volume Docker existant réutilisé (projet repris). */
@@ -366,6 +369,8 @@ export const envVariables = pgTable(
     key: text('key').notNull(),
     valueEnc: text('value_enc').notNull(),
     secret: boolean('secret').notNull().default(false),
+    /** Service d'un autre projet auquel cette adresse mène (« Connecter un service »). */
+    linkedTo: text('linked_to'),
     updatedAt: updatedAt(),
   },
   (t) => [
@@ -434,6 +439,8 @@ export const deployments = pgTable(
     composeRendered: text('compose_rendered'),
     /** Surcharge générée par Vercio : images épinglées par digest, labels. */
     composeOverride: text('compose_override'),
+    /** Fichier Compose du projet au moment du déploiement, avant les ajouts de Vercio. */
+    composeSource: text('compose_source'),
     variables: jsonb('variables').$type<DeployedVariable[]>(),
     backupId: uuid('backup_id').references((): AnyPgColumn => backups.id, {
       onDelete: 'set null',
@@ -443,7 +450,10 @@ export const deployments = pgTable(
     }),
     status: deploymentStatus('status').notNull().default('queued'),
     error: text('error'),
+    crashedAt: timestamp('crashed_at', { withTimezone: true }),
     rollbackOfId: uuid('rollback_of_id'),
+    /** Avec `rollbackOfId` : reprendre aussi les variables de ce déploiement. */
+    reuseVariables: boolean('reuse_variables').notNull().default(true),
     startedAt: timestamp('started_at', { withTimezone: true }),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
     createdAt: createdAt(),
@@ -684,6 +694,24 @@ export const backups = pgTable(
   },
   (t) => [index('backups_env_idx').on(t.environmentId, t.startedAt)],
 )
+
+/** Sauvegardes d'environnements supprimés : leurs fichiers restent dans la destination. */
+export const orphanBackups = pgTable('orphan_backups', {
+  id: uuid('id').primaryKey(),
+  projectSlug: text('project_slug').notNull(),
+  projectName: text('project_name').notNull(),
+  environmentSlug: text('environment_slug').notNull(),
+  environmentName: text('environment_name').notNull(),
+  destinationId: uuid('destination_id').references(() => backupDestinations.id, {
+    onDelete: 'set null',
+  }),
+  location: text('location').notNull(),
+  encrypted: boolean('encrypted').notNull(),
+  items: jsonb('items').$type<BackupItem[]>().notNull(),
+  sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
+  startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }).notNull().defaultNow(),
+})
 
 export const backupRestores = pgTable(
   'backup_restores',

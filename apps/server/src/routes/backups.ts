@@ -1,5 +1,6 @@
 import { join, relative, resolve } from 'node:path'
-import type { FastifyPluginAsync } from 'fastify'
+import type { Readable } from 'node:stream'
+import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import {
@@ -15,6 +16,7 @@ import {
   type BackupVerificationView,
   type BackupView,
   type ConnectionCheck,
+  type OrphanBackupView,
   type VercioBackupPage,
   vercioBackupPlanInputSchema,
   vercioRestoreInputSchema,
@@ -32,6 +34,7 @@ import {
   backups,
   backupVerifications,
   environments,
+  orphanBackups,
   projects,
 } from '../db/schema.js'
 import type { SecretBox } from '../lib/crypto.js'
@@ -81,6 +84,12 @@ function toRestoreView(row: RestoreRow): BackupRestoreView {
   }
 }
 
+const sendDownload = (reply: FastifyReply, stream: Readable, filename: string) =>
+  reply
+    .header('Content-Type', 'application/octet-stream')
+    .header('Content-Disposition', `attachment; filename="${filename.replace(/[^\w.-]/g, '_')}"`)
+    .send(stream)
+
 /** Destinations (réglages) et sauvegardes des environnements. */
 export const backupRoutes: FastifyPluginAsync<{
   db: Database
@@ -92,7 +101,7 @@ export const backupRoutes: FastifyPluginAsync<{
   const deployer = { preHandler: app.requireRole('vercio-deployer') }
   const admin = { preHandler: app.requireRole('vercio-admin') }
 
-  const fail = (reply: import('fastify').FastifyReply, error: unknown) => {
+  const fail = (reply: FastifyReply, error: unknown) => {
     if (error instanceof BackupError || error instanceof BackupStoreError) {
       return reply
         .code(error instanceof BackupStoreError ? 502 : 409)
@@ -111,6 +120,10 @@ export const backupRoutes: FastifyPluginAsync<{
       .select({ id: backupPlans.destinationId, count: sql<number>`count(*)::int` })
       .from(backupPlans)
       .groupBy(backupPlans.destinationId)
+    const orphans = await db
+      .select({ id: orphanBackups.destinationId, count: sql<number>`count(*)::int` })
+      .from(orphanBackups)
+      .groupBy(orphanBackups.destinationId)
     const vercio = await service.vercioPlan()
     let self: SelfContainer | null | undefined
     try {
@@ -129,6 +142,7 @@ export const backupRoutes: FastifyPluginAsync<{
       plans:
         (counts.find((count) => count.id === row.id)?.count ?? 0) +
         (vercio?.destinationId === row.id ? 1 : 0),
+      orphans: orphans.find((item) => item.id === row.id)?.count ?? 0,
       ...(row.type === 'local' && self !== undefined
         ? { hostPath: hostLocation((row.config as LocalDestinationConfig).path, self) }
         : {}),
@@ -522,13 +536,7 @@ export const backupRoutes: FastifyPluginAsync<{
         item: query.item,
       })
       const date = found.backup.startedAt.toISOString().slice(0, 10)
-      return reply
-        .header('Content-Type', 'application/octet-stream')
-        .header(
-          'Content-Disposition',
-          `attachment; filename="${`${found.project.slug}-${found.env.slug}-${date}-${name}`.replace(/[^\w.-]/g, '_')}"`,
-        )
-        .send(stream)
+      return sendDownload(reply, stream, `${found.project.slug}-${found.env.slug}-${date}-${name}`)
     } catch (error) {
       return fail(reply, error)
     }
@@ -546,6 +554,74 @@ export const backupRoutes: FastifyPluginAsync<{
     }
     await auditAction(db, request, 'backup.delete', `${found.project.slug}/${found.env.slug}`, {
       backupId: params.backupId,
+    })
+    return reply.code(204).send()
+  })
+
+  // --- Environnements supprimés -------------------------------------------------------------
+
+  const orphanBase = '/settings/backups/orphans'
+  const orphanParams = z.object({ backupId: z.uuid() })
+
+  app.get(orphanBase, admin, async (): Promise<OrphanBackupView[]> => {
+    const rows = await db
+      .select({
+        backup: orphanBackups,
+        destination: { id: backupDestinations.id, name: backupDestinations.name },
+      })
+      .from(orphanBackups)
+      .leftJoin(backupDestinations, eq(backupDestinations.id, orphanBackups.destinationId))
+      .orderBy(orphanBackups.projectName, desc(orphanBackups.startedAt))
+    return rows.map(({ backup, destination }) => ({
+      id: backup.id,
+      projectName: backup.projectName,
+      environmentName: backup.environmentName,
+      destination,
+      location: backup.location,
+      encrypted: backup.encrypted,
+      items: backup.items,
+      sizeBytes: backup.sizeBytes,
+      startedAt: backup.startedAt.toISOString(),
+      deletedAt: backup.deletedAt.toISOString(),
+    }))
+  })
+
+  app.get(`${orphanBase}/:backupId/download`, admin, async (request, reply) => {
+    const params = parseInput(orphanParams, request.params, reply)
+    const query =
+      params && parseInput(z.object({ item: z.string().max(300) }), request.query, reply)
+    if (!params || !query) return
+    const [row] = await db.select().from(orphanBackups).where(eq(orphanBackups.id, params.backupId))
+    if (!row) return reply.code(404).send({ error: 'Sauvegarde introuvable' })
+    try {
+      const { stream, name } = await service.downloadOrphan(row.id, query.item)
+      const target = `${row.projectSlug}/${row.environmentSlug}`
+      await auditAction(db, request, 'backup.download', target, {
+        backupId: row.id,
+        item: query.item,
+      })
+      return sendDownload(
+        reply,
+        stream,
+        `${row.projectSlug}-${row.environmentSlug}-${row.startedAt.toISOString().slice(0, 10)}-${name}`,
+      )
+    } catch (error) {
+      return fail(reply, error)
+    }
+  })
+
+  app.delete(`${orphanBase}/:backupId`, admin, async (request, reply) => {
+    const params = parseInput(orphanParams, request.params, reply)
+    if (!params) return
+    const [row] = await db.select().from(orphanBackups).where(eq(orphanBackups.id, params.backupId))
+    if (!row) return reply.code(404).send({ error: 'Sauvegarde introuvable' })
+    try {
+      await service.removeOrphan(row.id)
+    } catch (error) {
+      return fail(reply, error)
+    }
+    await auditAction(db, request, 'backup.delete', `${row.projectSlug}/${row.environmentSlug}`, {
+      backupId: row.id,
     })
     return reply.code(204).send()
   })
@@ -674,13 +750,7 @@ export const backupRoutes: FastifyPluginAsync<{
         item: query.item,
       })
       const date = row.startedAt.toISOString().slice(0, 10)
-      return reply
-        .header('Content-Type', 'application/octet-stream')
-        .header(
-          'Content-Disposition',
-          `attachment; filename="${`vercio-${date}-${name}`.replace(/[^\w.-]/g, '_')}"`,
-        )
-        .send(stream)
+      return sendDownload(reply, stream, `vercio-${date}-${name}`)
     } catch (error) {
       return fail(reply, error)
     }

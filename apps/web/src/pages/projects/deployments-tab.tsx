@@ -2,14 +2,17 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, History, ScrollText, Search } from 'lucide-react'
-import type { DeploymentSummary, ProjectView } from '@vercio/shared'
+import { hasChanges, type DeploymentHistoryItem, type ProjectView } from '@vercio/shared'
+import { ChangeSummary, describeChanges } from '@/components/projects/configuration-changes'
 import {
   DeploymentStatusBadge,
-  deployedTags,
   duration,
+  isFinal,
   TRIGGER_LABELS,
 } from '@/components/projects/deployment-status'
 import { RollbackButton } from '@/components/projects/rollback-button'
+import { CommitMeta } from '@/components/projects/commit-thread'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -21,8 +24,8 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
-import { formatDateTime, formatRelative } from '@/lib/format'
-import { ScrollRegion } from '@/components/common/scroll-region'
+import { deployedCommit, deploymentTitle, hasVersion, quotedTitle } from '@/lib/commits'
+import { formatDateTime } from '@/lib/format'
 import { translateMessage } from '@/lib/i18n'
 
 export function DeploymentsTab({
@@ -59,7 +62,7 @@ export function DeploymentsTab({
         </p>
       )}
       {history.data?.length === 0 && (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed py-12 text-center">
+        <div className="flex flex-col items-center gap-2 bg-card rounded-2xl py-12 text-center">
           <History className="text-muted-foreground size-8" />
           <p className="font-medium">Aucun déploiement</p>
           <p className="text-muted-foreground text-sm">
@@ -68,7 +71,7 @@ export function DeploymentsTab({
         </div>
       )}
       {Boolean(history.data?.length) && (
-        <DeploymentTable
+        <DeploymentHistory
           project={project}
           deployments={history.data!}
           currentId={environment.current?.id ?? null}
@@ -81,10 +84,11 @@ export function DeploymentsTab({
 
 const PAGE_SIZES = [10, 25, 50]
 
-/** Texte cherché : commit, message, version, auteur, erreur. */
-function searchable(deployment: DeploymentSummary): string {
+/** Texte cherché : changements, commit, message, version, auteur, erreur. */
+function searchable(deployment: DeploymentHistoryItem): string {
   const versions = Object.values(deployment.versions)
   return [
+    ...(deployment.changes ? describeChanges(deployment.changes) : []),
     ...versions.flatMap((version) => [
       version.tag,
       version.version,
@@ -101,15 +105,14 @@ function searchable(deployment: DeploymentSummary): string {
     .toLowerCase()
 }
 
-/** Historique en tableau : statut, commit et message, version suivie, déclencheur, durée. */
-function DeploymentTable({
+function DeploymentHistory({
   project,
   deployments,
   currentId,
   canDeploy,
 }: {
   project: ProjectView
-  deployments: DeploymentSummary[]
+  deployments: DeploymentHistoryItem[]
   currentId: string | null
   canDeploy: boolean
 }) {
@@ -124,13 +127,13 @@ function DeploymentTable({
   const shown = filtered.slice(current * pageSize, (current + 1) * pageSize)
 
   return (
-    <div className="overflow-hidden rounded-lg border">
-      <div className="border-b p-2">
+    <div className="bg-card overflow-hidden rounded-2xl">
+      <div className="border-b px-4 py-3 md:px-5">
         <div className="relative max-w-sm">
           <Search className="text-muted-foreground absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
           <Input
             className="pl-10"
-            placeholder="Chercher un commit, un message, une personne…"
+            placeholder="Chercher un commit, une personne…"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
@@ -139,43 +142,24 @@ function DeploymentTable({
           />
         </div>
       </div>
-      <ScrollRegion label="Historique des déploiements">
-        <table className="w-full text-sm">
-          <thead className="text-muted-foreground border-b text-left text-xs">
-            <tr>
-              <th className="px-3 py-2 font-medium">Statut</th>
-              <th className="px-3 py-2 font-medium">Commit</th>
-              <th className="px-3 py-2 font-medium">Version</th>
-              <th className="px-3 py-2 font-medium">Déclencheur</th>
-              <th className="px-3 py-2 font-medium">Lancé</th>
-              <th className="px-3 py-2 font-medium">Durée</th>
-              <th className="px-3 py-2">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {shown.map((deployment) => (
-              <DeploymentRow
-                key={deployment.id}
-                project={project}
-                deployment={deployment}
-                history={deployments}
-                isCurrent={currentId === deployment.id}
-                canDeploy={canDeploy}
-              />
-            ))}
-            {shown.length === 0 && (
-              <tr>
-                <td colSpan={7} className="text-muted-foreground px-3 py-6 text-center">
-                  Aucun déploiement ne correspond.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </ScrollRegion>
-      <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 text-xs">
+      <ol aria-label="Historique des déploiements" className="divide-y">
+        {shown.map((deployment) => (
+          <DeploymentRow
+            key={deployment.id}
+            project={project}
+            deployment={deployment}
+            history={deployments}
+            currentId={currentId}
+            canDeploy={canDeploy}
+          />
+        ))}
+      </ol>
+      {shown.length === 0 && (
+        <p className="text-muted-foreground px-6 py-8 text-center text-sm">
+          Aucun déploiement ne correspond.
+        </p>
+      )}
+      <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5 text-xs md:px-5">
         <div className="flex items-center gap-2">
           <span>
             {filtered.length ? current * pageSize + 1 : 0}–
@@ -202,9 +186,8 @@ function DeploymentTable({
         </div>
         <div className="flex gap-1">
           <Button
-            size="icon"
+            size="icon-sm"
             variant="outline"
-            className="size-7"
             aria-label="Page précédente"
             disabled={current === 0}
             onClick={() => setPage(current - 1)}
@@ -212,9 +195,8 @@ function DeploymentTable({
             <ChevronLeft />
           </Button>
           <Button
-            size="icon"
+            size="icon-sm"
             variant="outline"
-            className="size-7"
             aria-label="Page suivante"
             disabled={current >= pages - 1}
             onClick={() => setPage(current + 1)}
@@ -227,77 +209,133 @@ function DeploymentTable({
   )
 }
 
+function HistoryBadge({
+  deployment,
+  isCurrent,
+}: {
+  deployment: DeploymentHistoryItem
+  isCurrent: boolean
+}) {
+  if (isCurrent) return <Badge className="bg-success-soft text-success">En ligne</Badge>
+  if (deployment.status === 'succeeded') {
+    return (
+      <Badge variant="outline" className="text-muted-foreground">
+        Remplacé
+      </Badge>
+    )
+  }
+  return <DeploymentStatusBadge status={deployment.status} />
+}
+
+function restoredAfter(
+  deployment: DeploymentHistoryItem,
+  history: DeploymentHistoryItem[],
+): string | null {
+  if (deployment.trigger !== 'auto_rollback') return null
+  const refused = history
+    .slice(history.indexOf(deployment) + 1)
+    .find((item) => item.status === 'rolled_back' || item.status === 'failed')
+  if (!refused || !hasVersion(refused)) return 'Remis automatiquement par Vercio'
+  return refused.crashedAt
+    ? `Remis automatiquement : ${quotedTitle(refused)} a planté en ligne`
+    : `Remis automatiquement : ${quotedTitle(refused)} n’a pas démarré`
+}
+
+/** Sans commit connu, une version se reconnaît à ce qu'elle a changé. */
+function ChangeTitle({
+  deployment,
+  history,
+}: {
+  deployment: DeploymentHistoryItem
+  history: DeploymentHistoryItem[]
+}) {
+  const { changes } = deployment
+  if (changes && hasChanges(changes)) return <ChangeSummary changes={changes} />
+  if (changes) {
+    const restored = history.find((item) => item.id === deployment.rollbackOfId)
+    if (deployment.trigger === 'user' || !restored) return 'Redéploiement sans changement'
+    return `Retour à la version du ${formatDateTime(restored.createdAt)}`
+  }
+  if (!isFinal(deployment.status)) return 'Déploiement en préparation'
+  const older = history.slice(history.indexOf(deployment) + 1)
+  return older.some((item) => item.status === 'succeeded')
+    ? 'Arrêté avant la lecture de la configuration'
+    : 'Première version'
+}
+
 function DeploymentRow({
   project,
   deployment,
   history,
-  isCurrent,
+  currentId,
   canDeploy,
 }: {
   project: ProjectView
-  deployment: DeploymentSummary
-  history: DeploymentSummary[]
-  isCurrent: boolean
+  deployment: DeploymentHistoryItem
+  history: DeploymentHistoryItem[]
+  currentId: string | null
   canDeploy: boolean
 }) {
-  const commit = Object.values(deployment.versions).find((version) => version.commit)?.commit
-  const tags = deployedTags(deployment)
-
+  const isCurrent = currentId === deployment.id
+  const commit = deployedCommit(deployment)
+  const elapsed = duration(deployment)
+  const restored = restoredAfter(deployment, history)
+  const online = history.find((item) => item.id === currentId)
+  const alreadyRestored =
+    online?.trigger === 'auto_rollback' && online.rollbackOfId === deployment.id
   return (
-    <tr className="align-top">
-      <td className="px-3 py-2.5">
-        <DeploymentStatusBadge status={deployment.status} />
-      </td>
-      <td className="max-w-[28rem] min-w-56 px-3 py-2.5">
-        {commit ? (
-          <p className="flex min-w-0 items-baseline gap-2">
-            <a
-              href={commit.url}
-              target="_blank"
-              rel="noreferrer"
-              className="shrink-0 font-mono text-xs underline-offset-4 hover:underline"
-              title={commit.sha}
-            >
-              {commit.shortSha.slice(0, 7)}
-            </a>
-            <span className="truncate" title={commit.message ?? undefined}>
-              {commit.message ?? ''}
+    <li className="grid items-center gap-x-5 gap-y-2.5 px-4 py-3 md:px-5 lg:grid-cols-[6.5rem_minmax(0,1fr)_auto]">
+      <div className="flex">
+        <HistoryBadge deployment={deployment} isCurrent={isCurrent} />
+      </div>
+      <div className="min-w-0">
+        <p className="font-medium wrap-anywhere">
+          {hasVersion(deployment) ? (
+            deploymentTitle(deployment)
+          ) : (
+            <ChangeTitle deployment={deployment} history={history} />
+          )}
+        </p>
+        {restored && <p className="text-sm wrap-anywhere">{restored}</p>}
+        {!restored &&
+          hasVersion(deployment) &&
+          deployment.changes &&
+          hasChanges(deployment.changes) && (
+            <p className="text-muted-foreground text-xs wrap-anywhere">
+              <ChangeSummary changes={deployment.changes} />
+            </p>
+          )}
+        <CommitMeta commit={commit} at={deployment.createdAt}>
+          {!restored && (
+            <span>
+              {deployment.trigger === 'user' && deployment.username
+                ? `Déployé par ${deployment.username}`
+                : `${TRIGGER_LABELS[deployment.trigger]}${deployment.username ? ` par ${deployment.username}` : ''}`}
             </span>
-          </p>
-        ) : (
-          <p className="text-muted-foreground text-xs italic">
-            {Object.keys(deployment.versions).length ? 'commit inconnu' : 'images fixes'}
-          </p>
-        )}
-        {commit?.author && <p className="text-muted-foreground text-xs">{commit.author}</p>}
+          )}
+          {elapsed && <span title="Durée du déploiement">{elapsed}</span>}
+        </CommitMeta>
         {deployment.error && (
           <p
-            className="text-destructive truncate text-xs"
+            className="text-destructive mt-1 line-clamp-2 text-xs"
             title={translateMessage(deployment.error)}
           >
             {translateMessage(deployment.error)}
           </p>
         )}
-      </td>
-      <td className="px-3 py-2.5 whitespace-nowrap">
-        <span className="font-mono text-xs">{tags}</span>
-        {isCurrent && <span className="text-success ml-2 text-xs">en service</span>}
-      </td>
-      <td className="text-muted-foreground px-3 py-2.5 text-xs whitespace-nowrap">
-        {TRIGGER_LABELS[deployment.trigger]}
-        {deployment.username ? ` · ${deployment.username}` : ''}
-      </td>
-      <td
-        className="text-muted-foreground px-3 py-2.5 text-xs whitespace-nowrap"
-        title={formatDateTime(deployment.createdAt)}
-      >
-        {formatRelative(deployment.createdAt)}
-      </td>
-      <td className="text-muted-foreground px-3 py-2.5 text-xs whitespace-nowrap">
-        {duration(deployment) ?? '—'}
-      </td>
-      <td className="px-2 py-1.5 text-right whitespace-nowrap">
-        <Button variant="ghost" size="sm" asChild>
+      </div>
+      <div className="flex flex-wrap gap-1.5 lg:justify-end">
+        {canDeploy && deployment.status === 'succeeded' && !isCurrent && !alreadyRestored && (
+          <RollbackButton
+            project={project}
+            deployment={deployment}
+            history={history}
+            label={commit ? 'Revenir à ce commit' : 'Revenir à cette version'}
+            variant="outline"
+            size="sm"
+          />
+        )}
+        <Button variant="outline" size="sm" asChild>
           <Link
             to="/projets/$slug/deploiements/$deploymentId"
             params={{ slug: project.slug, deploymentId: deployment.id }}
@@ -306,17 +344,7 @@ function DeploymentRow({
             Journal
           </Link>
         </Button>
-        {canDeploy && deployment.status === 'succeeded' && !isCurrent && (
-          <RollbackButton
-            project={project}
-            deployment={deployment}
-            history={history}
-            label="Revenir"
-            variant="ghost"
-            size="sm"
-          />
-        )}
-      </td>
-    </tr>
+      </div>
+    </li>
   )
 }

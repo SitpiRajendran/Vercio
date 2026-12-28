@@ -1,4 +1,5 @@
 import type {
+  AutoRollbackSettings,
   DatabaseInfo,
   DatabaseQueryInput,
   DatabaseServiceView,
@@ -54,6 +55,12 @@ import type {
   TotpSetup,
   VariablesInput,
   VariableView,
+  DeletionPreview,
+  DeploymentHistoryItem,
+  DeploymentInput,
+  DeploymentPreview,
+  OrphanBackupView,
+  RollbackPreview,
   VersionChoices,
   WebhookConfigView,
   WebhookSettings,
@@ -319,10 +326,19 @@ export const api = {
     update: (id: string, input: ProjectInput) =>
       request<ProjectView>(`/projects/${id}`, json('PUT', input)),
     remove: (id: string) => request<void>(`/projects/${id}`, { method: 'DELETE' }),
+    deletionPreview: (id: string, environmentId?: string) =>
+      request<DeletionPreview>(
+        `/projects/${id}/deletion${environmentId ? `?environment=${environmentId}` : ''}`,
+      ),
     createEnvironment: (id: string, input: EnvironmentInput) =>
       request<ProjectView>(`/projects/${id}/environments`, json('POST', input)),
     updateEnvironment: (id: string, envId: string, input: EnvironmentUpdate) =>
       request<ProjectView>(`/projects/${id}/environments/${envId}`, json('PUT', input)),
+    autoRollback: (id: string, envId: string, input: AutoRollbackSettings) =>
+      request<ProjectView>(
+        `/projects/${id}/environments/${envId}/auto-rollback`,
+        json('PUT', input),
+      ),
     removeEnvironment: (id: string, envId: string) =>
       request<void>(`/projects/${id}/environments/${envId}`, { method: 'DELETE' }),
     versions: (id: string, source: string, branch: string, refresh = false) =>
@@ -349,11 +365,24 @@ export const api = {
     updateCheck: (projectId: string, envId: string) =>
       request<EnvironmentUpdateCheck>(`/projects/${projectId}/environments/${envId}/update`),
     list: (projectId: string, envId: string) =>
-      request<DeploymentSummary[]>(`/projects/${projectId}/environments/${envId}/deployments`),
-    start: (projectId: string, envId: string) =>
+      request<DeploymentHistoryItem[]>(`/projects/${projectId}/environments/${envId}/deployments`),
+    preview: (projectId: string, envId: string, refs: Record<string, string> = {}) =>
+      request<DeploymentPreview>(
+        `/projects/${projectId}/environments/${envId}/preview?${new URLSearchParams(refs)}`,
+      ),
+    start: (projectId: string, envId: string, input: DeploymentInput) =>
       request<DeploymentSummary>(
         `/projects/${projectId}/environments/${envId}/deployments`,
+        json('POST', input),
+      ),
+    restoreConfiguration: (projectId: string, envId: string) =>
+      request<void>(
+        `/projects/${projectId}/environments/${envId}/restore-configuration`,
         json('POST'),
+      ),
+    rollbackPreview: (projectId: string, envId: string, deploymentId: string) =>
+      request<RollbackPreview>(
+        `/projects/${projectId}/environments/${envId}/deployments/${deploymentId}/rollback`,
       ),
     rollback: (projectId: string, envId: string, deploymentId: string, input: RollbackInput = {}) =>
       request<DeploymentSummary>(
@@ -643,6 +672,14 @@ export const api = {
     create: (input: ApiTokenInput) =>
       request<ApiTokenCreated>('/settings/api-tokens', json('POST', input)),
     revoke: (id: string) => request<void>(`/settings/api-tokens/${id}`, { method: 'DELETE' }),
+  },
+
+  orphanBackups: {
+    list: () => request<OrphanBackupView[]>('/settings/backups/orphans'),
+    remove: (backupId: string) =>
+      request<void>(`/settings/backups/orphans/${backupId}`, { method: 'DELETE' }),
+    downloadUrl: (backupId: string, item: string) =>
+      `/api/settings/backups/orphans/${backupId}/download${queryString({ item })}`,
   },
 
   vercioBackup: {

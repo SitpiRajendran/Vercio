@@ -299,7 +299,7 @@ export function NewProjectPage() {
         title="Nouveau projet"
         description="Un site, une API ou un service, et ses environnements"
       />
-      <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
+      <div className="mx-auto max-w-4xl space-y-6 p-4 md:px-8 md:py-4">
         <ol className="flex flex-wrap gap-2" aria-label="Étapes">
           {STEPS.map((label, index) => (
             <li
@@ -478,7 +478,7 @@ export function NewProjectPage() {
                   )}
                   {gitFile && (
                     <>
-                      <ComposeAnalysisView analysis={gitFile.analysis} />
+                      <ComposeAnalysisView analysis={gitFile.analysis} newProject />
                       <pre className="bg-muted max-h-64 overflow-auto rounded-lg p-3 font-mono text-xs">
                         {gitFile.content}
                       </pre>
@@ -500,7 +500,9 @@ export function NewProjectPage() {
                     value={inline}
                     onChange={(event) => setInline(event.target.value)}
                   />
-                  {inlineAnalysis.data && <ComposeAnalysisView analysis={inlineAnalysis.data} />}
+                  {inlineAnalysis.data && (
+                    <ComposeAnalysisView analysis={inlineAnalysis.data} newProject />
+                  )}
                 </TabsContent>
               </Tabs>
             </CardContent>
@@ -554,7 +556,9 @@ export function NewProjectPage() {
               <pre className="bg-muted overflow-auto rounded-lg p-3 font-mono text-xs">
                 {inlineContent}
               </pre>
-              {inlineAnalysis.data && <ComposeAnalysisView analysis={inlineAnalysis.data} />}
+              {inlineAnalysis.data && (
+                <ComposeAnalysisView analysis={inlineAnalysis.data} newProject />
+              )}
             </CardContent>
           </Card>
         )}

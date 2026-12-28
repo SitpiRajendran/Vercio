@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="style.css" />
+    <title>Maquette 3 : variables</title>
+  </head>
+  <body>
+    <div class="row between">
+      <div>
+        <h1>Stats</h1>
+        <p class="muted">Variables</p>
+      </div>
+      <button class="btn primary">Enregistrer les variables</button>
+    </div>
+    <section class="card alert">
+      <h2 class="warn">⚠ 1 variable citée dans le fichier Compose n’a pas de valeur</h2>
+      <p class="muted">
+        <code>DB_PASSWORD</code> est utilisée par rapport. Sans valeur, Docker transmet une chaîne
+        vide.
+      </p>
+    </section>
+    <section class="card">
+      <h2>Variables du projet</h2>
+      <p class="muted">
+        Tout ce que reçoivent les services, modifiable ici. Appliqué au prochain déploiement.
+      </p>
+      <table style="margin-top: 12px">
+        <tr>
+          <th style="width: 20%">Nom</th>
+          <th>Valeur</th>
+          <th>Utilisée par</th>
+          <th>Origine</th>
+          <th></th>
+        </tr>
+        <tr>
+          <td><code>DB_PASSWORD</code></td>
+          <td>
+            <span class="field" style="border-color: var(--warning)">Valeur à renseigner</span>
+          </td>
+          <td><span class="badge">rapport</span></td>
+          <td class="small muted">Fichier Compose</td>
+          <td class="right"><label class="small">☑ Secret</label></td>
+        </tr>
+        <tr>
+          <td><code>DB_HOST</code></td>
+          <td><span class="field">postgresql://db:5432</span></td>
+          <td><span class="badge">rapport</span></td>
+          <td class="small muted">Lien avec db de Boutique</td>
+          <td class="right">
+            <label class="small">☐ Secret</label> <button class="btn ghost bad">Supprimer</button>
+          </td>
+        </tr>
+      </table>
+      <div class="row" style="margin-top: 12px">
+        <button class="btn">+ Ajouter</button><button class="btn ghost">Coller un .env</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="row between">
+        <p>
+          <span class="warn">● 1 modification enregistrée, pas encore en service</span>
+          <span class="muted small">DB_HOST</span>
+        </p>
+        <button class="btn">Redéployer…</button>
+      </div>
+    </section>
+  </body>
+</html>

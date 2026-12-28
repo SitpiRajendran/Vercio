@@ -450,8 +450,8 @@ describe.skipIf(!TEST_DATABASE_URL)('API — projets', () => {
       ).statusCode,
     ).toBe(204)
     expect((await call('GET', url, undefined, 'viewer')).json()).toEqual([
-      { key: 'DB_PASSWORD', value: null, secret: true },
-      { key: 'NODE_ENV', value: 'production', secret: false },
+      { key: 'DB_PASSWORD', value: null, secret: true, linkedTo: null },
+      { key: 'NODE_ENV', value: 'production', secret: false, linkedTo: null },
     ])
     const stored = await db.execute<{ key: string; value_enc: string }>(
       rawSql`select key, value_enc from env_variables`,
@@ -478,7 +478,7 @@ describe.skipIf(!TEST_DATABASE_URL)('API — projets', () => {
       'deployer',
     )
     expect((await call('GET', url, undefined, 'viewer')).json()).toEqual([
-      { key: 'DB_PASSWORD', value: null, secret: true },
+      { key: 'DB_PASSWORD', value: null, secret: true, linkedTo: null },
     ])
 
     const missing = await call('PUT', url, {

@@ -11,11 +11,7 @@ const STATUS: Record<
   running: { label: 'En cours', icon: Loader2, className: 'text-brand', spin: true },
   succeeded: { label: 'Réussi', icon: CheckCircle2, className: 'text-success' },
   failed: { label: 'Échec', icon: XCircle, className: 'text-destructive' },
-  rolled_back: {
-    label: 'Échec, version précédente rétablie',
-    icon: Undo2,
-    className: 'text-warning',
-  },
+  rolled_back: { label: 'Refusé', icon: Undo2, className: 'text-warning' },
   interrupted: { label: 'Interrompu', icon: XCircle, className: 'text-muted-foreground' },
 }
 
@@ -37,19 +33,13 @@ export function DeploymentStatusBadge({
   const { label, icon: Icon, className: tone, spin } = STATUS[status]
   return (
     <Badge variant="outline" className={cn('gap-1.5', tone, className)}>
-      <Icon className={cn('size-3.5', spin && 'animate-spin')} />
+      <Icon className={cn('size-3.5 shrink-0', spin && 'animate-spin')} />
       {label}
     </Badge>
   )
 }
 
 export const isFinal = (status: DeploymentStatus) => status !== 'queued' && status !== 'running'
-
-/** Tags déployés, lisibles : « v1.5 » ou « latest ». */
-export function deployedTags(deployment: DeploymentSummary): string {
-  const tags = [...new Set(Object.values(deployment.versions).map((version) => version.tag))]
-  return tags.join(', ') || 'images fixes'
-}
 
 /**
  * Ce qui a été déployé, précisément : le commit (ou le tag de version) derrière un tag mobile

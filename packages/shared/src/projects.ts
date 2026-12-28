@@ -87,6 +87,8 @@ export interface ComposeServiceInfo {
   dependsOn: string[]
   /** Variables utilisées par ce service : interpolées dans sa définition ou transmises par nom. */
   variables: string[]
+  /** Parmi elles, celles qui n'ont pas de valeur par défaut dans le fichier. */
+  requiredVariables: string[]
   /** Le service lit un `env_file` : il reçoit toutes les variables. */
   envFile: boolean
   /** Mise à jour sans coupure possible (blue-green avec relais), sinon pourquoi. */
@@ -335,6 +337,21 @@ export const RESTART_POLICY_LABELS: Record<RestartPolicy, { label: string; hint:
   },
 }
 
+const minutes = z.number().int().min(1).max(1440)
+
+/** Retour automatique à la version d'avant, par environnement. */
+export const autoRollbackSchema = z.object({
+  /** La nouvelle version ne démarre pas ou rate son contrôle de santé. */
+  onStartFailure: z.boolean().default(true),
+  /** Un service plante peu après la mise en ligne : retour dès le premier plantage. */
+  afterDeploy: z.object({ enabled: z.boolean(), minutes }).default({ enabled: true, minutes: 10 }),
+  /** Plus tard : Docker relance le service, puis Vercio revient en arrière s'il plante encore. */
+  afterRestarts: z
+    .object({ enabled: z.boolean(), restarts: z.number().int().min(1).max(20), minutes })
+    .default({ enabled: true, restarts: 3, minutes: 60 }),
+})
+export type AutoRollbackSettings = z.infer<typeof autoRollbackSchema>
+
 export const environmentInputSchema = z.object({
   name: z.string().trim().min(1, { message: 'Nom requis' }).max(60),
   slug: slugSchema,
@@ -410,6 +427,8 @@ export interface VariableView {
   /** `null` pour un secret : la valeur n'est jamais renvoyée au navigateur. */
   value: string | null
   secret: boolean
+  /** `db (Boutique)` : créée en connectant un service d'un autre projet. */
+  linkedTo: string | null
 }
 
 // --- Vues renvoyées par l'API -----------------------------------------------------------
@@ -488,6 +507,7 @@ export interface EnvironmentView {
   composeProject: string
   sources: EnvironmentSourceView[]
   restartPolicy: RestartPolicy
+  autoRollback: AutoRollbackSettings
   /** Projet lancé hors de Vercio, remplacé au premier déploiement réussi. */
   migratingFrom: string | null
   /** Ports ouverts vers l'extérieur par Vercio (en plus de ceux du fichier Compose). */
@@ -647,12 +667,107 @@ export interface DeploymentSummary {
   /** Par service suivi : image épinglée par digest. */
   images: Record<string, string>
   error: string | null
+  /** Retirée après avoir planté en service, et non au démarrage. */
+  crashedAt: string | null
   rollbackOfId: string | null
   backupId: string | null
   restoreBackupId: string | null
   createdAt: string
   startedAt: string | null
   finishedAt: string | null
+}
+
+/** Réglage d'un service modifié ; valeurs (secrets masqués) seulement dans l'aperçu avant déploiement. */
+export interface SettingChange {
+  name: string
+  before?: string | null
+  after?: string | null
+}
+
+export interface ServiceChange {
+  service: string
+  kind: 'added' | 'removed' | 'changed'
+  /** Images lisibles (`nginx:1.27`, `prod (e8193b2f)`) ; null : image inchangée. */
+  image: { before: string | null; after: string | null } | null
+  settings: SettingChange[]
+}
+
+export interface VariableChange {
+  key: string
+  kind: 'added' | 'removed' | 'changed'
+}
+
+/** Ce qui distingue deux configurations : fichier Compose, images et variables. */
+export interface ConfigurationChanges {
+  services: ServiceChange[]
+  /** Sections du fichier Compose modifiées hors des services (`volumes`, `networks`…). */
+  sections: string[]
+  /** null : l'une des deux configurations date d'avant l'historique des variables. */
+  variables: VariableChange[] | null
+}
+
+export const hasChanges = (changes: ConfigurationChanges): boolean =>
+  changes.services.length + changes.sections.length + (changes.variables?.length ?? 0) > 0
+
+export interface DeploymentHistoryItem extends DeploymentSummary {
+  /** Par rapport à la version alors en service ; null : aucune version à laquelle comparer. */
+  changes: ConfigurationChanges | null
+}
+
+/** Ce que ferait un déploiement de la configuration enregistrée. */
+export interface DeploymentPreview {
+  /** Par rapport à la version en service ; null : jamais déployé, ou configuration illisible. */
+  changes: ConfigurationChanges | null
+  /** Services identiques : leurs conteneurs sont tout de même recréés. */
+  unchanged: {
+    service: string
+    image: string | null
+    database: boolean
+    /** Suit le dernier build : l'image peut différer de celle en service. */
+    latestBuild: boolean
+  }[]
+  /** Variables citées dans le fichier Compose sans valeur ni valeur par défaut. */
+  missingVariables: { key: string; services: string[] }[]
+  /** Dernier échec du même fichier Compose, si la version en service en diffère. */
+  failed: {
+    deploymentId: string
+    at: string
+    error: string | null
+    /** Les variables, elles, ont changé depuis cet échec. */
+    variablesChanged: boolean
+  } | null
+  /** La configuration en service peut remplacer celle enregistrée. */
+  restorable: boolean
+  error: string | null
+}
+
+/** Ce que changerait un retour à un ancien déploiement. */
+export interface RollbackPreview {
+  /** De la version en service vers l'ancienne. */
+  changes: ConfigurationChanges | null
+  /** Variables modifiées depuis ce déploiement ; null : il ne les a pas enregistrées. */
+  variablesSince: VariableChange[] | null
+}
+
+/** `saved` : configuration enregistrée ; `current` : version en service, à l'identique. */
+export const deploymentInputSchema = z
+  .object({ version: z.enum(['saved', 'current']).default('saved') })
+  .default({ version: 'saved' })
+export type DeploymentInput = z.input<typeof deploymentInputSchema>
+
+/** Ce que la suppression d'un projet ou d'un environnement efface et laisse sur le serveur. */
+export interface DeletionPreview {
+  containers: string[]
+  variables: number
+  deployments: number
+  /** Dossiers du fichier Compose (`./data`) rangés dans celui de l'environnement. */
+  folders: string[]
+  /** Volumes nommés : conservés par Docker. */
+  volumes: string[]
+  anonymousVolumes: number
+  backups: { count: number; destinations: string[] }
+  /** Docker injoignable : conteneurs et volumes inconnus. */
+  dockerError: string | null
 }
 
 export interface DeploymentLogLine {
@@ -681,8 +796,13 @@ export interface DeploymentVariable {
 }
 
 export const rollbackInputSchema = z
-  .object({ restoreData: z.boolean().default(false), confirm: z.string().max(200).default('') })
-  .default({ restoreData: false, confirm: '' })
+  .object({
+    /** `current` : variables d'aujourd'hui ; `deployed` : celles de l'ancien déploiement. */
+    variables: z.enum(['current', 'deployed']).default('current'),
+    restoreData: z.boolean().default(false),
+    confirm: z.string().max(200).default(''),
+  })
+  .default({ variables: 'current', restoreData: false, confirm: '' })
 export type RollbackInput = z.input<typeof rollbackInputSchema>
 
 type SnapshotSource = Pick<DeploymentSummary, 'id' | 'status' | 'backupId' | 'createdAt'>

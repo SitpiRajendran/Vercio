@@ -88,6 +88,8 @@ export interface BackupDestinationView {
   hasCredentials: boolean
   /** Environnements qui l'utilisent. */
   plans: number
+  /** Sauvegardes d'environnements supprimés, toujours présentes dans la destination. */
+  orphans: number
   /**
    * Dossier : emplacement réel sur le serveur (le conteneur de Vercio voit les dossiers montés
    * sous un autre chemin) ; null s'il n'est pas monté, donc perdu à la recréation du conteneur.
@@ -248,6 +250,20 @@ export interface BackupView {
   finishedAt: string | null
   /** Dernière restauration depuis cette sauvegarde. */
   lastRestore: BackupRestoreView | null
+}
+
+/** Sauvegarde d'un environnement supprimé : consultable et téléchargeable sans son projet. */
+export interface OrphanBackupView {
+  id: string
+  projectName: string
+  environmentName: string
+  destination: { id: string; name: string } | null
+  location: string
+  encrypted: boolean
+  items: BackupItem[]
+  sizeBytes: number
+  startedAt: string
+  deletedAt: string
 }
 
 export interface BackupRestoreView {

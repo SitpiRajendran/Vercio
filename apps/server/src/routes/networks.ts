@@ -489,6 +489,7 @@ export const networkRoutes: FastifyPluginAsync<{
     // Variable de connexion, secrète, propre à cet environnement.
     if (input.variable) {
       const value = linkUrl(kind, alias, port, credentials)
+      const linkedTo = `${input.service} (${target.project.name})`
       await db
         .insert(envVariables)
         .values({
@@ -497,10 +498,11 @@ export const networkRoutes: FastifyPluginAsync<{
           key: input.variable,
           valueEnc: box.encrypt(value),
           secret: true,
+          linkedTo,
         })
         .onConflictDoUpdate({
           target: [envVariables.projectId, envVariables.environmentId, envVariables.key],
-          set: { valueEnc: box.encrypt(value), secret: true },
+          set: { valueEnc: box.encrypt(value), secret: true, linkedTo },
         })
       await auditAction(
         db,

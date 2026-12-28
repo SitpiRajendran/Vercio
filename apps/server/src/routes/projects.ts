@@ -2,6 +2,7 @@ import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { and, desc, eq, inArray, isNull, ne } from 'drizzle-orm'
 import { z } from 'zod'
 import {
+  autoRollbackSchema,
   addComposeServiceSchema,
   inlineComposeSchema,
   composeProjectName,
@@ -47,6 +48,8 @@ import type { SecretBox } from '../lib/crypto.js'
 import { describeNetworkError } from '../lib/http.js'
 import { gitProviderClient, providerErrorStatus } from '../providers/git.js'
 import { toSummary, type DeploymentEngine } from '../deploy/engine.js'
+import type { BackupService } from '../backups/service.js'
+import { deletionPreview } from './deletion-preview.js'
 import { removeRemoteWebhooks } from '../webhooks/remote.js'
 import type { VersionService } from '../versions/service.js'
 import { newWebhookCredentials } from '../webhooks/service.js'
@@ -71,7 +74,8 @@ export const projectRoutes: FastifyPluginAsync<{
   versions: VersionService
   engine: DeploymentEngine
   host: HostDriver
-}> = async (app, { db, box, versions, engine, host }) => {
+  backups: BackupService
+}> = async (app, { db, box, versions, engine, host, backups }) => {
   const viewer = { preHandler: app.requireRole('vercio-viewer') }
   const deployer = { preHandler: app.requireRole('vercio-deployer') }
   const admin = { preHandler: app.requireRole('vercio-admin') }
@@ -236,6 +240,7 @@ export const projectRoutes: FastifyPluginAsync<{
         slug: env.slug,
         composeProject: composeProjectName(project.slug, env.slug),
         restartPolicy: env.restartPolicy as RestartPolicy,
+        autoRollback: autoRollbackSchema.parse(env.autoRollback),
         migratingFrom: env.migratingFrom,
         publishedPorts: (env.publishedPorts as PublishedPortRule[]) ?? [],
         sources: envSources
@@ -724,6 +729,28 @@ export const projectRoutes: FastifyPluginAsync<{
     return projectView(params.id)
   })
 
+  /** Ce que la suppression du projet, ou d'un de ses environnements, efface et conserve. */
+  app.get('/:id/deletion', admin, async (request, reply) => {
+    const params = parseInput(idParams, request.params, reply)
+    const query = params && parseInput(variablesQuery, request.query, reply)
+    if (!params || !query) return
+    const [project] = await db.select().from(projects).where(eq(projects.id, params.id)).limit(1)
+    if (!project) return reply.code(404).send({ error: 'Projet introuvable' })
+    const targets = await db
+      .select()
+      .from(environments)
+      .where(
+        and(
+          eq(environments.projectId, project.id),
+          query.environment ? eq(environments.id, query.environment) : undefined,
+        ),
+      )
+    if (query.environment && !targets.length) {
+      return reply.code(404).send({ error: 'Environnement introuvable' })
+    }
+    return deletionPreview({ db, host, engine }, project, targets, !query.environment)
+  })
+
   app.delete('/:id', admin, async (request, reply) => {
     const params = parseInput(idParams, request.params, reply)
     if (!params) return
@@ -740,7 +767,13 @@ export const projectRoutes: FastifyPluginAsync<{
       envs.map((env) => env.id),
       request.log,
     )
-    await db.delete(projects).where(eq(projects.id, project.id))
+    await db.transaction(async (tx) => {
+      await backups.keepOrphans(
+        envs.map((env) => env.id),
+        tx,
+      )
+      await tx.delete(projects).where(eq(projects.id, project.id))
+    })
     await auditAction(db, request, 'project.delete', project.slug)
     return reply.code(204).send()
   })
@@ -949,6 +982,26 @@ export const projectRoutes: FastifyPluginAsync<{
     return projectView(params.id)
   })
 
+  app.put('/:id/environments/:envId/auto-rollback', deployer, async (request, reply) => {
+    const params = parseInput(envParams, request.params, reply)
+    const input = params && parseInput(autoRollbackSchema, request.body, reply)
+    if (!params || !input) return
+    const found = await findEnvironment(params.id, params.envId)
+    if (!found) return reply.code(404).send({ error: 'Environnement introuvable' })
+    await db
+      .update(environments)
+      .set({ autoRollback: input })
+      .where(eq(environments.id, params.envId))
+    await auditAction(
+      db,
+      request,
+      'environment.auto_rollback',
+      `${found.project.slug}/${found.env.slug}`,
+      input,
+    )
+    return projectView(params.id)
+  })
+
   app.delete('/:id/environments/:envId', admin, async (request, reply) => {
     const params = parseInput(envParams, request.params, reply)
     if (!params) return
@@ -956,7 +1009,10 @@ export const projectRoutes: FastifyPluginAsync<{
     if (!found) return reply.code(404).send({ error: 'Environnement introuvable' })
     await engine.destroy(found.project.slug, found.env.slug)
     await removeRemoteWebhooks(db, box, [params.envId], request.log)
-    await db.delete(environments).where(eq(environments.id, params.envId))
+    await db.transaction(async (tx) => {
+      await backups.keepOrphans([params.envId], tx)
+      await tx.delete(environments).where(eq(environments.id, params.envId))
+    })
     await auditAction(db, request, 'environment.delete', `${found.project.slug}/${found.env.slug}`)
     return reply.code(204).send()
   })
@@ -1027,6 +1083,7 @@ export const projectRoutes: FastifyPluginAsync<{
       key: row.key,
       value: row.secret ? null : box.decrypt(row.valueEnc),
       secret: row.secret,
+      linkedTo: row.linkedTo,
     }))
   })
 
@@ -1062,6 +1119,7 @@ export const projectRoutes: FastifyPluginAsync<{
         environmentId: query.environment ?? null,
         key: variable.key,
         valueEnc,
+        linkedTo: variable.value === null ? previous.get(variable.key)?.linkedTo : null,
         // Valeur gardée : un secret le reste (sinon la valeur s'afficherait en clair).
         secret:
           variable.secret || (variable.value === null && !!previous.get(variable.key)?.secret),

@@ -1,10 +1,12 @@
 import type { FastifyPluginAsync } from 'fastify'
-import { and, desc, eq, gte } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, isNull, ne, notInArray } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
 import {
   composeProjectName,
   type BackupSummary,
   type ContainerUsage,
   type ContainerView,
+  type OverviewIncident,
   type OverviewProject,
   type OverviewView,
   type ResourceAlert,
@@ -22,6 +24,7 @@ import {
 import { toSummary } from '../deploy/engine.js'
 import type { HostDriver } from '../docker/host-driver.js'
 import type { StatsSampler } from '../docker/stats.js'
+import { describeIncident } from '../notifications/containers.js'
 import { RESOURCE_KIND, RESOURCE_LIMITS } from '../notifications/resources.js'
 import { appearanceOf } from './projects.js'
 
@@ -71,6 +74,63 @@ export const overviewRoutes: FastifyPluginAsync<{
         .where(eq(deployments.status, 'succeeded'))
         .orderBy(deployments.environmentId, desc(deployments.createdAt)),
     ])
+
+    const refusedRows = await db
+      .selectDistinctOn([deployments.environmentId], {
+        deployment: deployments,
+        username: users.username,
+      })
+      .from(deployments)
+      .leftJoin(users, eq(users.id, deployments.userId))
+      .where(eq(deployments.status, 'rolled_back'))
+      .orderBy(deployments.environmentId, desc(deployments.createdAt))
+
+    const running = alias(deployments, 'running')
+    const previousRows = currentRows.length
+      ? await db
+          .selectDistinctOn([deployments.environmentId], {
+            deployment: deployments,
+            username: users.username,
+          })
+          .from(deployments)
+          .innerJoin(
+            running,
+            and(
+              eq(running.environmentId, deployments.environmentId),
+              inArray(
+                running.id,
+                currentRows.map((row) => row.deployment.id),
+              ),
+              notInArray(running.trigger, ['rollback', 'auto_rollback']),
+            ),
+          )
+          .leftJoin(users, eq(users.id, deployments.userId))
+          .where(and(eq(deployments.status, 'succeeded'), ne(deployments.digests, running.digests)))
+          .orderBy(deployments.environmentId, desc(deployments.createdAt))
+      : []
+
+    const incidentRows = await db
+      .select()
+      .from(notificationIncidents)
+      .where(
+        and(
+          inArray(notificationIncidents.kind, ['down', 'restarting', 'unhealthy']),
+          isNull(notificationIncidents.resolvedAt),
+        ),
+      )
+    const incidents = new Map<string, OverviewIncident[]>()
+    for (const row of incidentRows) {
+      const { service } = row.data as { service?: string }
+      if (!row.environmentId || !service) continue
+      const list = incidents.get(row.environmentId) ?? []
+      list.push({
+        service,
+        type: row.kind as OverviewIncident['type'],
+        detail: describeIncident(row),
+        openedAt: row.openedAt.toISOString(),
+      })
+      incidents.set(row.environmentId, list)
+    }
 
     const alertRows = await db
       .select()
@@ -126,6 +186,8 @@ export const overviewRoutes: FastifyPluginAsync<{
     }
     const last = new Map(lastRows.map((row) => [row.deployment.environmentId, row]))
     const current = new Map(currentRows.map((row) => [row.deployment.environmentId, row]))
+    const refused = new Map(refusedRows.map((row) => [row.deployment.environmentId, row]))
+    const previous = new Map(previousRows.map((row) => [row.deployment.environmentId, row]))
 
     const result: OverviewProject[] = projectRows.map((project) => ({
       id: project.id,
@@ -140,6 +202,12 @@ export const overviewRoutes: FastifyPluginAsync<{
           const composeProject = composeProjectName(project.slug, env.slug)
           const lastRow = last.get(env.id)
           const currentRow = current.get(env.id)
+          const refusedRow =
+            lastRow?.deployment.trigger === 'auto_rollback' &&
+            lastRow.deployment.status === 'succeeded'
+              ? refused.get(env.id)
+              : undefined
+          const previousRow = previous.get(env.id)
           return {
             id: env.id,
             name: env.name,
@@ -150,6 +218,9 @@ export const overviewRoutes: FastifyPluginAsync<{
             ),
             lastDeployment: lastRow ? toSummary(lastRow.deployment, lastRow.username) : null,
             current: currentRow ? toSummary(currentRow.deployment, currentRow.username) : null,
+            refused: refusedRow ? toSummary(refusedRow.deployment, refusedRow.username) : null,
+            previous: previousRow ? toSummary(previousRow.deployment, previousRow.username) : null,
+            incidents: incidents.get(env.id) ?? [],
             containers: containers.get(composeProject) ?? [],
             alerts: alerts.get(env.id) ?? [],
             lastBackup: backupSummary(lastBackups.get(env.id)),

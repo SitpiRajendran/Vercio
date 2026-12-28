@@ -145,7 +145,7 @@ export function AddServiceDialog({
           ],
         })
       }
-      const deployment = deploy ? await api.deployments.start(project.id, environment.id) : null
+      const deployment = deploy ? await api.deployments.start(project.id, environment.id, {}) : null
       return { result, deployment }
     },
     onSuccess: async ({ deployment }) => {

@@ -106,6 +106,9 @@ export class RegistryWatcher {
         const comparison = await this.engine.imagesChanged(environmentId)
         const tags = comparison.tags.join(', ')
         if (!comparison.changed) return `Images inchangées (${tags})`
+        if (comparison.refused) {
+          return `Version refusée au dernier déploiement (${tags}) : en attente d’une nouvelle image`
+        }
         const deployment = await this.engine.request(environmentId, { trigger: 'watch' })
         const reason = `Nouvelle image détectée (${tags}) : déploiement lancé`
         await this.db.insert(webhookEvents).values({
