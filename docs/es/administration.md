@@ -38,7 +38,7 @@ Los ajustes de instalación están en el archivo `.env`, junto a `docker-compose
 
 1. **Paramètres → Code et images** (Ajustes → Código e imágenes): conecta GitLab o GitHub con un token. El registry de imágenes correspondiente se añade automáticamente.
 2. **Nouveau projet** (Nuevo proyecto): elige el repositorio y el archivo Compose, o pégalo. Vercio encuentra las imágenes que construye tu CI.
-3. **Mettre à jour** (Actualizar) despliega la versión elegida. El registro del despliegue se muestra en directo y, después, los logs de los contenedores.
+3. **Mettre à jour** (Actualizar) muestra primero lo que va a cambiar y después despliega la versión elegida. El registro del despliegue se muestra en directo y, después, los logs de los contenedores.
 4. Para las actualizaciones automáticas, añade el webhook que aparece en la pestaña **Webhooks** del proyecto (Vercio puede crearlo por ti en GitLab o GitHub). Si GitLab o GitHub no pueden llegar a Vercio (detrás de una VPN, en una red interna), activa en su lugar **Surveillance du registry** (vigilancia del registry) en la misma pestaña: Vercio comprueba por sí mismo las imágenes seguidas cada 2 a 60 minutos y despliega las nuevas, con las mismas reglas que un webhook.
 5. Las imágenes que Vercio no construye (postgres, redis, adminer…) se comparan con su registry cada 6 horas: cuando el mismo tag recibe una imagen nueva (correcciones de seguridad), el proyecto muestra **Nouvelle image** (Nueva imagen) y **Mettre à jour** (Actualizar) la descarga. Las versiones más recientes (postgres 16 → 18) aparecen en **Paramètres → Mises à jour** (Ajustes → Actualizaciones), junto con la versión de Docker Engine del host. Cuando Docker procede de los paquetes oficiales de Docker (apt o dnf, con systemd), **Mettre à jour Docker** (Actualizar Docker) lo actualiza desde ahí: las versiones anteriores se reinstalan automáticamente si Docker o Vercio no vuelven a arrancar, y **Revenir à Docker X** (Volver a Docker X) permite volver atrás más adelante, cuando quieras.
 6. **Sécurité** (Seguridad, pestaña del proyecto): Trivy analiza cada imagen en ejecución después de cada despliegue y todos los días con la base de vulnerabilidades del día (paquetes del sistema y dependencias de la aplicación: npm, pip, Go, Java…). Cada imagen indica con claridad lo que se sabe: ninguna vulnerabilidad conocida, la lista con las versiones corregidas, _código no visible_ (un front compilado servido por nginx: solo se analiza su sistema) o _análisis imposible_ con el motivo. Los riesgos se pueden aceptar por vulnerabilidad durante 1 a 12 meses, las vulnerabilidades críticas que tienen corrección se notifican y un entorno puede negarse a desplegar una imagen que contenga alguna. Trivy se ejecuta en su propio contenedor de corta duración (`aquasec/trivy`, fijado por digest) y descarga su base de mirror.gcr.io o ghcr.io.
@@ -94,9 +94,13 @@ curl -X POST -H "Authorization: Bearer $VERCIO_TOKEN" \
 curl -H "Authorization: Bearer $VERCIO_TOKEN" https://vercio.example.com/api/deployments/DESPLIEGUE
 ```
 
+Este comando despliega la configuración guardada. Para volver a desplegar la versión en servicio tal cual, añade `-H 'Content-Type: application/json' -d '{"version":"current"}'` al primer comando.
+
 ## Copias de seguridad
 
 Añade un destino en **Paramètres → Sauvegardes** (Ajustes → Copias de seguridad), un bucket S3 o una carpeta, y configura después cada proyecto en su pestaña **Sauvegardes** (Copias de seguridad). En la misma página de ajustes, activa también la copia de seguridad del propio Vercio.
+
+Cuando se elimina un proyecto o un entorno, sus copias de seguridad permanecen en el destino. Aparecen al final de esa página, en « Sauvegardes sans projet » (Copias de seguridad sin proyecto): un administrador puede descargarlas, ya descifradas, o eliminarlas.
 
 Si cifras las copias de seguridad, anota la frase de cifrado en otro lugar: sin ella no se pueden leer. Para descifrar un archivo sin Vercio:
 
@@ -109,7 +113,7 @@ docker run --rm -i -v "$PWD:/w" ghcr.io/sitpirajendran/vercio \
 
 Dos opciones de la pestaña **Sauvegardes** (Copias de seguridad) de un proyecto, activadas por defecto en una configuración nueva:
 
-- **Avant chaque déploiement** (Antes de cada despliegue): las bases en marcha se copian justo antes de cambiar de versión. Si esta copia falla, el despliegue se cancela y no se reemplaza nada. Para volver a una versión anterior, **Revenir** (Volver) recupera sus imágenes, su archivo Compose y sus variables. Un administrador también puede marcar **Remettre aussi les données de cette version** (Restaurar también los datos de esta versión): se copia el estado actual y luego se reemplazan las bases. Lo escrito desde entonces desaparece de las bases. Los volúmenes no cambian.
+- **Avant chaque déploiement** (Antes de cada despliegue): las bases en marcha se copian justo antes de cambiar de versión. Si esta copia falla, el despliegue se cancela y no se reemplaza nada. Para volver a una versión anterior, **Revenir** (Volver) recupera sus imágenes y su archivo Compose. Las variables actuales se conservan; si han cambiado desde entonces, **Revenir avec les anciennes variables** (Volver con las variables antiguas) recupera también las antiguas. Un administrador también puede marcar **Remettre aussi les données de cette version** (Restaurar también los datos de esta versión): se copia el estado actual y luego se reemplazan las bases. Lo escrito desde entonces desaparece de las bases. Los volúmenes no cambian.
 - **Tester la restauration chaque semaine** (Probar la restauración cada semana): tras una copia programada, cada base se restaura en un contenedor desechable, sin red, con la misma imagen. Vercio cuenta las tablas y las filas y muestra la duración. Los archivos de volúmenes se leen por completo, sin restaurarse. Un fallo envía la notificación de copia fallida. Reserva espacio para una copia de tus bases durante la prueba.
 
 ### Restaurar Vercio a mano (si ya no arranca)
