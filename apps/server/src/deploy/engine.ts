@@ -265,7 +265,9 @@ export class DeploymentEngine {
    * Images qu'un déploiement lancé maintenant épinglerait, comparées à celles du dernier
    * déploiement réussi ou en cours. Sert aux webhooks : on ne redéploie que si une image a changé.
    */
-  async imagesChanged(environmentId: string): Promise<{ changed: boolean; tags: string[] }> {
+  async imagesChanged(
+    environmentId: string,
+  ): Promise<{ changed: boolean; refused: boolean; tags: string[] }> {
     const context = await this.loadContext(environmentId)
     const { images, versions } = await this.resolveImages(context, async () => {}, {
       commits: false,
@@ -289,7 +291,20 @@ export class DeploymentEngine {
     const changed =
       Object.keys(images).length > 0 &&
       (compared.length === 0 || compared.some((service) => previous[service] !== images[service]))
-    return { changed, tags }
+    return { changed, refused: changed && (await this.isRefused(environmentId, images)), tags }
+  }
+
+  private async isRefused(environmentId: string, images: Record<string, string>): Promise<boolean> {
+    const [latest, attempt] = await this.db
+      .select({ trigger: deployments.trigger, digests: deployments.digests })
+      .from(deployments)
+      .where(eq(deployments.environmentId, environmentId))
+      .orderBy(desc(deployments.createdAt))
+      .limit(2)
+    if (latest?.trigger !== 'auto_rollback' || !attempt) return false
+    const refused = (attempt.digests ?? {}) as Record<string, string>
+    const compared = Object.keys(images).filter((service) => service in refused)
+    return compared.length > 0 && compared.every((service) => refused[service] === images[service])
   }
 
   /**

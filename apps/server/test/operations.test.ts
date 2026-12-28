@@ -20,6 +20,7 @@ import {
 /** Docker simulé : `compose up` peut être retenu pour garder un déploiement en cours. */
 class GatedDocker implements CommandRunner {
   ups = 0
+  failNextUp = false
   #gate: Promise<void> | null = null
   #release: (() => void) | null = null
   hold() {
@@ -33,6 +34,10 @@ class GatedDocker implements CommandRunner {
     if (args.includes('up')) {
       this.ups++
       await this.#gate
+      if (this.failNextUp) {
+        this.failNextUp = false
+        return { code: 1 }
+      }
     }
     return { code: 0 }
   }
@@ -256,6 +261,23 @@ describe.skipIf(!TEST_DATABASE_URL)('Webhooks et conteneurs', () => {
         /Nouvelle image détectée/,
       )
       await call('PUT', `${envUrl()}/registry-watch`, { minutes: null })
+    })
+
+    it('surveillance du registry : ne relance pas une version refusée', async () => {
+      rebuildLatest('2026-03-04T00:00:00Z')
+      docker.failNextUp = true
+      expect(await app.registryWatcher.check(prod().id)).toMatch(/Nouvelle image détectée/)
+      await app.deployments.idle()
+      const history = (await call('GET', `${envUrl()}/deployments`)).json()
+      expect(history[0]).toMatchObject({ trigger: 'auto_rollback', status: 'succeeded' })
+      expect(history[1]).toMatchObject({ trigger: 'watch', status: 'rolled_back' })
+
+      expect(await app.registryWatcher.check(prod().id)).toMatch(/refusée/)
+      expect((await call('GET', `${envUrl()}/deployments`)).json()).toHaveLength(history.length)
+
+      rebuildLatest('2026-03-05T00:00:00Z')
+      expect(await app.registryWatcher.check(prod().id)).toMatch(/Nouvelle image détectée/)
+      await app.deployments.idle()
     })
 
     it('bouton « Mettre à jour » : signale une nouvelle image, puis « à jour » après déploiement', async () => {
