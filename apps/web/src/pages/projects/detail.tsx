@@ -187,7 +187,7 @@ function EnvironmentPage({
             <button
               type="button"
               onClick={onEditAppearance}
-              className="group relative shrink-0 rounded-[18px]"
+              className="group relative shrink-0 rounded-[14px]"
               aria-label="Changer l’icône ou l’image du projet"
               title="Changer l’icône ou l’image"
             >
@@ -231,7 +231,7 @@ function EnvironmentPage({
           )
         }
       />
-      <div className="p-4 md:px-10 md:py-6">
+      <div className="p-4 md:px-8 md:py-4">
         <Tabs value={tab} onValueChange={(value) => onTab(value as Tab)}>
           <StickyTabsList>
             <TabsTrigger value="apercu">Vue d’ensemble</TabsTrigger>

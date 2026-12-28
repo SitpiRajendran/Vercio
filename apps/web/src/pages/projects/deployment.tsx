@@ -93,7 +93,7 @@ function DeploymentView({
         description={`${project.data?.name ?? slug} · ${formatDateTime(summary.createdAt)}`}
         actions={<DeploymentStatusBadge status={summary.status} />}
       />
-      <div className="space-y-4 p-4 md:px-10 md:py-6">
+      <div className="space-y-4 p-4 md:px-8 md:py-4">
         <Button variant="ghost" size="sm" asChild>
           <Link to="/projets/$slug" params={{ slug }}>
             <ArrowLeft />

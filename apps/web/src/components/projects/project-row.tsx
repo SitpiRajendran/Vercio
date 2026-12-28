@@ -73,7 +73,7 @@ function EnvironmentRow({
   const panelId = `services-${project.slug}`
   const search = { onglet: 'logs', env: env.slug }
   return (
-    <li className="px-5 py-3.5 md:px-6">
+    <li className="px-4 py-2.5 md:px-5">
       <div className="grid items-center gap-x-6 gap-y-3 lg:grid-cols-[minmax(12rem,3fr)_minmax(0,5fr)_21rem]">
         <div className="flex min-w-0 items-center gap-3.5">
           <ProjectAvatar project={project} />

@@ -178,7 +178,7 @@ function LogStream({
           <ServiceFilter services={services} value={service} onChange={onServiceChange} />
         )}
         <div className="relative min-w-48 flex-1">
-          <Search className="text-muted-foreground absolute top-3.5 left-4 size-4" />
+          <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <Input
             type="search"
             aria-label="Rechercher dans les logs"
@@ -428,7 +428,7 @@ function ServiceFilter({
   if (services.length > MAX_PILLS) {
     return (
       <Select value={value ?? ALL} onValueChange={(next) => onChange(next === ALL ? null : next)}>
-        <SelectTrigger className="h-11! w-full sm:w-52" aria-label="Service">
+        <SelectTrigger className="w-full sm:w-52" aria-label="Service">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -451,7 +451,7 @@ function ServiceFilter({
           aria-pressed={value === name}
           onClick={() => onChange(name)}
           className={cn(
-            'min-h-9 rounded-full px-4 text-sm font-medium',
+            'min-h-8 rounded-lg px-3 text-sm font-medium pointer-coarse:min-h-10',
             value === name ? 'bg-soft-hover font-semibold' : 'text-muted-foreground',
           )}
         >

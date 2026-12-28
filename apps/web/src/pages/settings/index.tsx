@@ -62,7 +62,7 @@ export function SettingsPage() {
         title="Paramètres"
         description="Utilisateurs, connexion SSO, code et images (GitLab, GitHub, registries), webhooks, notifications, sauvegardes et mises à jour"
       />
-      <div className="p-4 md:px-10 md:py-6">
+      <div className="p-4 md:px-8 md:py-4">
         {isAdmin ? (
           <Tabs value={tab} onValueChange={choose}>
             <StickyTabsList>

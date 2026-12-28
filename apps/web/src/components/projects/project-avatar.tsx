@@ -102,9 +102,9 @@ export const COLORS: Record<ProjectColor, { tile: string; swatch: string; label:
 }
 
 const SIZES = {
-  sm: 'size-6.5 rounded-[8px] [&_svg]:size-3.5',
-  md: 'size-10 rounded-[12px] [&_svg]:size-5',
-  lg: 'size-15 rounded-[18px] [&_svg]:size-7',
+  sm: 'size-6 rounded-[6px] [&_svg]:size-3.5',
+  md: 'size-8 rounded-[8px] [&_svg]:size-4',
+  lg: 'size-11 rounded-[10px] [&_svg]:size-5',
 }
 
 /** Couleur par défaut, stable pour un même projet. */

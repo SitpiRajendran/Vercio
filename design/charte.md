@@ -93,32 +93,28 @@ La dernière ligne compte : sur un aplat Lagon, un statut se pose toujours dans 
 
 Familles **[R]** : Funnel Display pour les titres et les chiffres clés, Funnel Sans pour l'interface, Geist Mono pour ce qui se copie (ports, images, commits, logs). Geist Mono ne sert pas à « faire technique ».
 
-| Niveau      | Usage                                 | Taille / interligne / approche              | Origine              |
-| ----------- | ------------------------------------- | ------------------------------------------- | -------------------- |
-| Affiche     | La phrase d'état, un seul par écran   | `clamp(40px, 5.6vw, 72px)` / 0,98 / −0,04em | [S] réduit de moitié |
-| Titre 1     | Nom du projet, de la page             | 40 px / 1,05 / −0,035em (30 px sur mobile)  | [S]                  |
-| Titre 2     | Titre de bloc                         | 26 px / 1,1 / −0,025em                      | [S]                  |
-| Titre 3     | Nom de projet dans une liste, section | 19 px / 1,2 / −0,015em                      | [P]                  |
-| Chiffre clé | Compteur, version, durée              | 32 à 56 px / 1 / −0,04em                    | [S] `.pg`            |
-| Texte       | Interface                             | 16 px / 1,5                                 | [P] (site : 17 px)   |
-| Petit       | Méta, tableau                         | 14 px / 1,45                                | [S]                  |
-| Mono        | Technique                             | 14 px / 1,6, plancher 13 px                 | [S]                  |
+| Niveau  | Usage                                    | Taille  |
+| ------- | ---------------------------------------- | ------- |
+| Titre 1 | Phrase d'état, nom du projet, de la page | 26 px   |
+| Titre 2 | Section de page                          | 19 px   |
+| Titre 3 | Titre de bloc                            | 17 px   |
+| Texte   | Interface                                | 14 px   |
+| Petit   | Méta, tableau, journal                   | 12,5 px |
 
-Les titres sont en graisse 600 **[S]**. Aucun texte sous 13 px. Pas de capitales espacées.
+Les titres sont en graisse 600 **[S]**. Aucun texte sous 12,5 px. Pas de capitales espacées.
 
 ## 4. Formes
 
-| Rayon  | Usage                                                                   | Origine     |
-| ------ | ----------------------------------------------------------------------- | ----------- |
-| Pilule | Boutons, champs d'une ligne, onglets, étiquettes, jauges, ports, étapes | [S]         |
-| 36 px  | Grand aplat, dialogue, bandeau d'état                                   | [S] 32 à 40 |
-| 28 px  | Bloc courant                                                            | [S]         |
-| 20 px  | Bloc dans un bloc, console, champ multiligne                            | [S]         |
-| 12 px  | Ligne de tableau survolée, petit élément dense                          | [P]         |
+| Rayon  | Usage                                                    |
+| ------ | -------------------------------------------------------- |
+| Pilule | Boutons, étiquettes, jauges                              |
+| 12 px  | Bloc courant, dialogue, alerte                           |
+| 8 px   | Champ, onglet, ligne de menu, console, bloc dans un bloc |
+| 6 px   | Ligne d'une liste déroulante, petit élément dense        |
 
-Règle d'emboîtement **[P]** : rayon intérieur = rayon extérieur − marge intérieure, sans descendre sous 12 px. L'application est aujourd'hui sur 4 à 12 px (`--radius: 0.5rem`).
+Les grands rayons du site vitrine (28 à 36 px) sont laissés au site : dans un outil de travail, ils prennent trop de place.
 
-**Hauteurs [P]** : 44 px par défaut (site : 44 à 50), 36 px dans une ligne de tableau à la souris, toujours 44 px au doigt.
+**Hauteurs** : 36 px par défaut, 32 px dans une ligne, toujours 44 px au doigt.
 
 **Espacements [P]** : 4, 8, 12, 16, 24, 36, 56, 88. Entre deux blocs voisins, 12 ou 16 px : le site les serre pour qu'ils forment un tout.
 
@@ -161,11 +157,11 @@ Fichiers fournis, sans modification. Variante sombre sur fond sombre. Marge libr
 
 | Composant           | Sur le site                           | Dans l'application                                                                                                            |
 | ------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Bouton principal    | Pilule Encre, 50 px                   | Pilule `--primary`, 44 px, **un seul par écran ou par bloc**                                                                  |
+| Bouton principal    | Pilule Encre, 50 px                   | Pilule `--primary`, 36 px, **un seul par écran ou par bloc**                                                                  |
 | Bouton « Déployer » |                                       | Seul geste Lagon de l'application : il met une version en ligne. « Revenir à… » le partage, car il fait la même chose **[P]** |
 | Bouton secondaire   | Pilule blanche sur aplat              | Pilule `--raised` sur un bloc, `--card` sur la page                                                                           |
 | Action risquée      |                                       | Pas de rouge **[R]** : pilule neutre, puis dialogue qui nomme la conséquence                                                  |
-| Bascule             | 56 × 32 px, point de 22 px            | Reprise telle quelle, 48 × 28 px dans une liste dense                                                                         |
+| Bascule             | 56 × 32 px, point de 22 px            | Reprise telle quelle, 44 × 24 px                                                                                              |
 | Onglets             | Pilules empilées, choisie en Lagon    | Pilules en ligne, choisie en Encre ; cinq au plus **[P]**                                                                     |
 | Champ               | Pilule grise sans bord                | Pilule avec contour `--input` : un champ sans bord n'atteint pas 3:1 (WCAG 1.4.11)                                            |
 | Port et service     | Deux pilules reliées par un pointillé | Reprise telle quelle, reliée aux vrais ports                                                                                  |
@@ -178,7 +174,7 @@ Fichiers fournis, sans modification. Variante sombre sur fond sombre. Marge libr
 
 **Repris tel quel** : la pilule, la courbe de mouvement, la jauge d'étapes, le port relié à son service, la bascule, la console Encre, les aplats sans bordure.
 
-**Adapté** : la taille des titres (la phrase du site monte à 148 px, celle de l'application s'arrête à 72 px, une seule par écran) ; les hauteurs (44 px au lieu de 50) ; les aplats Lagon (un seul grand par écran, sinon plus rien ne ressort) ; la frise de sauvegardes, qui doit dire ce que contient chaque barre.
+**Adapté** : la taille des titres (la phrase du site monte à 148 px, celle de l'application s'arrête à 26 px) ; les hauteurs (36 px au lieu de 50) ; les aplats Lagon (un seul grand par écran, sinon plus rien ne ressort) ; la frise de sauvegardes, qui doit dire ce que contient chaque barre.
 
 **Laissé au site** : les textes qui s'encrent au défilement, les glissières qui bougent au défilement, les boutons qui se soulèvent au survol, les titres-slogans, les jeux de couleurs du mug (jaune, corail, violet, menthe). Une animation liée au défilement gêne quand on cherche une ligne de log.
 
@@ -186,7 +182,7 @@ Fichiers fournis, sans modification. Variante sombre sur fond sombre. Marge libr
 
 | Aujourd'hui                                                   | Proposé                                        | Pourquoi                                                                |
 | ------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------- |
-| `--radius: 0.5rem`, cinq rayons de 4 à 12 px                  | 12, 20, 28, 36 px et pilule                    | Forme de la marque                                                      |
+| `--radius: 0.5rem`, cinq rayons de 4 à 12 px                  | 6, 8, 12 px et pilule pour les boutons         | Compact, tout en gardant les boutons de la marque                       |
 | `--primary` Lagon partout                                     | `--primary` Encre (clair) ou blanc (sombre)    | Le Lagon est réservé au vivant et au geste qui met une version en ligne |
 | `--foreground: #0a1216`                                       | `#07151B`                                      | Encre exacte du PDF                                                     |
 | `--background` sombre `#0a1216`, `--sidebar` sombre `#04090c` | `#07151B` et blocs plus clairs                 | Encre de marque, pas de quasi-noir                                      |
@@ -194,14 +190,13 @@ Fichiers fournis, sans modification. Variante sombre sur fond sombre. Marge libr
 | `--success: #0e6b37` pour texte et forme                      | Forme `#12864A`, texte `#0E6B37`               | Un point de 10 px presque noir ne se lit pas comme vert                 |
 | Pas de `--raised`, `--strong`, `--unknown`                    | Ajoutés                                        | Aplats et serveur sans nouvelles                                        |
 | Pas de token de mouvement                                     | `--glide`, `--t-fast`, `--t-slide`, `--t-fill` | Une seule courbe                                                        |
-| Titres en 24 à 30 px                                          | 40 px, et 72 px pour la phrase d'état          | Hiérarchie                                                              |
+| Titres en 24 à 30 px                                          | 26 px                                          | Hiérarchie                                                              |
 
 ```css
 :root {
-  --radius-sm: 12px;
-  --radius-md: 20px;
-  --radius-lg: 28px;
-  --radius-xl: 36px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-2xl: 12px;
   --radius-pill: 999px;
   --glide: cubic-bezier(0.16, 1, 0.3, 1);
   --t-fast: 150ms;

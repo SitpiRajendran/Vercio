@@ -124,7 +124,7 @@ function DeploymentHistory({
 
   return (
     <div className="bg-card overflow-hidden rounded-2xl">
-      <div className="border-b px-5 py-4 md:px-6">
+      <div className="border-b px-4 py-3 md:px-5">
         <div className="relative max-w-sm">
           <Search className="text-muted-foreground absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
           <Input
@@ -155,7 +155,7 @@ function DeploymentHistory({
           Aucun déploiement ne correspond.
         </p>
       )}
-      <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-t px-5 py-3 text-xs md:px-6">
+      <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5 text-xs md:px-5">
         <div className="flex items-center gap-2">
           <span>
             {filtered.length ? current * pageSize + 1 : 0}–
@@ -221,7 +221,7 @@ function DeploymentRow({
   const commit = deployedCommit(deployment)
   const elapsed = duration(deployment)
   return (
-    <li className="grid items-center gap-x-6 gap-y-3 px-5 py-4 md:px-6 lg:grid-cols-[minmax(0,1fr)_auto_auto]">
+    <li className="grid items-center gap-x-5 gap-y-2.5 px-4 py-3 md:px-5 lg:grid-cols-[minmax(0,1fr)_auto_auto]">
       <div className="min-w-0">
         <p className="font-medium wrap-anywhere">{deploymentTitle(deployment)}</p>
         <CommitMeta commit={commit} at={deployment.createdAt}>

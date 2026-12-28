@@ -116,7 +116,7 @@ export function HomePage() {
           )
         }
       />
-      <div className="space-y-10 p-4 md:px-10 md:py-6">
+      <div className="space-y-7 p-4 md:px-8 md:py-4">
         {overview.isPending && <Skeleton className="h-64 w-full rounded-2xl" />}
         {overview.error && (
           <p role="alert" className="text-destructive text-sm">
@@ -127,7 +127,7 @@ export function HomePage() {
         {overview.data && projects.length === 0 && <EmptyProjects canCreate={workbench.isAdmin} />}
         <Alerts places={places} />
         {ready.length > 0 && (
-          <section aria-labelledby="titre-prets" className="space-y-3.5">
+          <section aria-labelledby="titre-prets" className="space-y-2.5">
             <h2 id="titre-prets" className="text-2xl font-semibold">
               Prêt à mettre en ligne
             </h2>
@@ -140,14 +140,14 @@ export function HomePage() {
         )}
         <ResourceWatch places={places} />
         {projects.length > 0 && (
-          <section aria-labelledby="titre-projets" className="space-y-3.5">
+          <section aria-labelledby="titre-projets" className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 id="titre-projets" className="text-2xl font-semibold">
                 Projets
               </h2>
               {projects.length > 3 && (
                 <div className="relative w-full sm:w-64">
-                  <Search className="text-muted-foreground absolute top-3.5 left-4 size-4" />
+                  <Search className="text-muted-foreground absolute top-1/2 left-3 -translate-y-1/2 size-4" />
                   <Input
                     aria-label="Filtrer les projets"
                     placeholder="Filtrer…"
@@ -184,7 +184,7 @@ function DockerError({ message }: { message: string }) {
   return (
     <section
       role="alert"
-      className="bg-card ring-destructive space-y-1 rounded-2xl p-6 text-sm ring-2 ring-inset"
+      className="bg-card ring-destructive space-y-1 rounded-2xl p-4 text-sm ring-2 ring-inset"
     >
       <h2 className="text-xl font-semibold">Démon Docker injoignable</h2>
       <p className="text-muted-foreground">
@@ -197,7 +197,7 @@ function DockerError({ message }: { message: string }) {
 
 function Alerts({ places }: { places: Place[] }) {
   return (
-    <div className="space-y-3.5 empty:hidden">
+    <div className="space-y-2.5 empty:hidden">
       {places.map((place) => (
         <PlaceAlert key={place.env.id} place={place} />
       ))}
@@ -230,7 +230,7 @@ function ReadyCard({
     ...new Set(Object.values(env.current?.versions ?? {}).map((version) => version.branch)),
   ]
   return (
-    <article className="bg-card flex flex-col gap-5 rounded-2xl p-6">
+    <article className="bg-card flex flex-col gap-4 rounded-2xl p-4">
       <header className="flex items-center gap-3.5">
         <ProjectAvatar project={project} />
         <h3 className="min-w-0 flex-1 truncate text-xl font-semibold">
@@ -282,7 +282,7 @@ function ResourceWatch({ places }: { places: Place[] }) {
   )
   if (!watched.length) return null
   return (
-    <section aria-labelledby="titre-consommation" className="space-y-3.5">
+    <section aria-labelledby="titre-consommation" className="space-y-2.5">
       <h2 id="titre-consommation" className="text-2xl font-semibold">
         Consommation à surveiller
       </h2>
@@ -290,7 +290,7 @@ function ResourceWatch({ places }: { places: Place[] }) {
         {watched.map(({ project, env, name, alert }) => (
           <li
             key={`${env.id}-${alert.service}-${alert.metric}`}
-            className="flex flex-wrap items-center gap-3 px-6 py-3 text-sm"
+            className="flex flex-wrap items-center gap-3 px-5 py-2.5 text-sm"
           >
             <ProjectAvatar project={project} size="sm" />
             <span className="font-semibold">{alert.service}</span>

@@ -91,9 +91,9 @@ export function AppSidebar({ user }: { user: SessionUser }) {
               activeOptions={{ exact: true }}
               onClick={closeOnMobile}
               aria-label="Vercio, accueil"
-              className="flex h-14 items-center rounded-lg px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+              className="flex h-11 items-center rounded-lg px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
             >
-              <VercioWordmark className="h-9 w-auto group-data-[collapsible=icon]:hidden" />
+              <VercioWordmark className="h-7 w-auto group-data-[collapsible=icon]:hidden" />
               <VercioLogo className="hidden size-7 group-data-[collapsible=icon]:block" />
             </Link>
             <SidebarTrigger className="text-muted-foreground hidden md:inline-flex" />
@@ -185,7 +185,7 @@ export function AppSidebar({ user }: { user: SessionUser }) {
                           <StatusDot
                             tone={tone}
                             labelled
-                            className="in-data-[active=true]:bg-sidebar in-data-[active=true]:ring-sidebar rounded-full in-data-[active=true]:ring-3"
+                            className="in-data-[active=true]:bg-sidebar in-data-[active=true]:ring-sidebar rounded-full in-data-[active=true]:ring-2"
                           />
                         </span>
                       </Link>

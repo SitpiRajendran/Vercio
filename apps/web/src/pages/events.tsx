@@ -42,7 +42,7 @@ export function EventsPage() {
   return (
     <>
       <PageHeader title="Événements" description="Déploiements, webhooks et journal d’audit" />
-      <div className="p-4 md:px-10 md:py-6">
+      <div className="p-4 md:px-8 md:py-4">
         <Tabs defaultValue="activity">
           <StickyTabsList>
             <TabsTrigger value="activity">Activité des projets</TabsTrigger>

@@ -299,7 +299,7 @@ export function NewProjectPage() {
         title="Nouveau projet"
         description="Un site, une API ou un service, et ses environnements"
       />
-      <div className="mx-auto max-w-4xl space-y-6 p-4 md:px-10 md:py-6">
+      <div className="mx-auto max-w-4xl space-y-6 p-4 md:px-8 md:py-4">
         <ol className="flex flex-wrap gap-2" aria-label="Étapes">
           {STEPS.map((label, index) => (
             <li

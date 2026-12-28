@@ -71,17 +71,17 @@ export function PageHeader({
     document.title = documentTitle ? `${documentTitle} · Vercio` : 'Vercio'
   }, [documentTitle])
   return (
-    <header className="flex flex-wrap items-center gap-x-5 gap-y-3 px-4 pt-4 pb-3 md:px-10 md:pt-10">
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-4 pb-2 md:px-8 md:pt-6">
       <SidebarTrigger className="-ml-1.5 md:hidden" />
       {leading}
       <div className="min-w-0 flex-1 basis-52">
         <h1
           id={TITLE_ID}
-          className="text-3xl leading-[1.05] font-semibold tracking-[-0.035em] break-words md:text-[2.75rem]"
+          className="text-2xl font-semibold tracking-[-0.03em] break-words md:text-[1.625rem] md:leading-tight"
         >
           {title}
         </h1>
-        {description && <div className="text-muted-foreground mt-2 text-base">{description}</div>}
+        {description && <div className="text-muted-foreground mt-1 text-sm">{description}</div>}
       </div>
       {actions}
     </header>
