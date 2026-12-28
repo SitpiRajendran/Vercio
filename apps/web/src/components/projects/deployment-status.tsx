@@ -12,7 +12,7 @@ const STATUS: Record<
   succeeded: { label: 'Réussi', icon: CheckCircle2, className: 'text-success' },
   failed: { label: 'Échec', icon: XCircle, className: 'text-destructive' },
   rolled_back: {
-    label: 'Échec, version précédente rétablie',
+    label: 'Retiré, version d’avant remise',
     icon: Undo2,
     className: 'text-warning',
   },

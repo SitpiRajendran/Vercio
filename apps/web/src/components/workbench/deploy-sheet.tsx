@@ -166,7 +166,9 @@ function Confirm({
       )}
       <p className="text-muted-foreground text-sm">
         {environment.current
-          ? 'Si le nouveau commit ne démarre pas, Vercio remet tout seul la version d’avant.'
+          ? environment.autoRollback.onStartFailure
+            ? 'Si le nouveau commit ne démarre pas, Vercio remet tout seul la version d’avant.'
+            : 'Retour automatique coupé : si le nouveau commit ne démarre pas, il reste en place.'
           : 'Vercio télécharge les images, puis crée et démarre les conteneurs.'}
       </p>
       {error && (

@@ -1,4 +1,5 @@
 import type {
+  AutoRollbackSettings,
   DatabaseInfo,
   DatabaseQueryInput,
   DatabaseServiceView,
@@ -323,6 +324,11 @@ export const api = {
       request<ProjectView>(`/projects/${id}/environments`, json('POST', input)),
     updateEnvironment: (id: string, envId: string, input: EnvironmentUpdate) =>
       request<ProjectView>(`/projects/${id}/environments/${envId}`, json('PUT', input)),
+    autoRollback: (id: string, envId: string, input: AutoRollbackSettings) =>
+      request<ProjectView>(
+        `/projects/${id}/environments/${envId}/auto-rollback`,
+        json('PUT', input),
+      ),
     removeEnvironment: (id: string, envId: string) =>
       request<void>(`/projects/${id}/environments/${envId}`, { method: 'DELETE' }),
     versions: (id: string, source: string, branch: string, refresh = false) =>

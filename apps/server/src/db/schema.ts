@@ -299,6 +299,8 @@ export const environments = pgTable(
     healthcheckTimeoutSeconds: integer('healthcheck_timeout_seconds').notNull().default(120),
     /** Politique de redémarrage des services qui n'en fixent pas dans le fichier Compose. */
     restartPolicy: text('restart_policy').notNull().default('unless-stopped'),
+    /** Réglages du retour automatique (`autoRollbackSchema`, valeurs par défaut si absents). */
+    autoRollback: jsonb('auto_rollback').notNull().default({}),
     /** Projet Compose lancé hors de Vercio, arrêté au premier déploiement et supprimé s'il réussit. */
     migratingFrom: text('migrating_from'),
     /** Volume du fichier Compose → volume Docker existant réutilisé (projet repris). */
@@ -443,6 +445,7 @@ export const deployments = pgTable(
     }),
     status: deploymentStatus('status').notNull().default('queued'),
     error: text('error'),
+    crashedAt: timestamp('crashed_at', { withTimezone: true }),
     rollbackOfId: uuid('rollback_of_id'),
     startedAt: timestamp('started_at', { withTimezone: true }),
     finishedAt: timestamp('finished_at', { withTimezone: true }),

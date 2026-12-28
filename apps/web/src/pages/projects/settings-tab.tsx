@@ -8,6 +8,7 @@ import { DependencyWarning, useSharedNetworks } from '@/components/networks/depe
 import { AppearanceDialog } from '@/components/projects/appearance-dialog'
 import { CodeToImageFlow } from '@/components/projects/code-to-image-flow'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
+import { AutoRollbackCard } from '@/components/projects/auto-rollback-card'
 import { ZeroDowntimeCard } from '@/components/projects/zero-downtime-card'
 import { ComposeAnalysisView } from '@/components/projects/compose-analysis'
 import { ImportFileButton } from '@/components/projects/import-file-button'
@@ -53,6 +54,7 @@ const SECTIONS = [
   { id: 'code', label: 'Code et images' },
   { id: 'compose', label: 'Fichier Compose' },
   { id: 'sans-coupure', label: 'Mise à jour sans coupure' },
+  { id: 'retour', label: 'Retour automatique' },
   { id: 'webhooks', label: 'Webhooks' },
   { id: 'general', label: 'Général et suppression' },
 ] as const
@@ -68,9 +70,9 @@ export function SettingsTab({
   can: Permissions
 }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
       <SectionNav />
-      <div className="min-w-0 space-y-10">
+      <div className="min-w-0 space-y-8">
         <section
           id="apparence"
           className="scroll-mt-[calc(var(--sticky-tabs-height,0px)+4rem)] space-y-3 lg:scroll-mt-[calc(var(--sticky-tabs-height,0px)+1rem)]"
@@ -123,6 +125,16 @@ export function SettingsTab({
           <ZeroDowntimeCard project={project} canEdit={can.isAdmin} />
         </section>
         <section
+          id="retour"
+          className="scroll-mt-[calc(var(--sticky-tabs-height,0px)+4rem)] space-y-3 lg:scroll-mt-[calc(var(--sticky-tabs-height,0px)+1rem)]"
+        >
+          <SectionTitle
+            title="Retour automatique"
+            description="Quand Vercio remet tout seul la version d’avant. Une notification part à chaque fois si un canal est configuré."
+          />
+          <AutoRollbackCard project={project} envId={envId} canEdit={can.canDeploy} />
+        </section>
+        <section
           id="webhooks"
           className="scroll-mt-[calc(var(--sticky-tabs-height,0px)+4rem)] space-y-3 lg:scroll-mt-[calc(var(--sticky-tabs-height,0px)+1rem)]"
         >
@@ -169,7 +181,7 @@ function SectionNav() {
   return (
     <nav
       aria-label="Sections"
-      className="bg-background sticky top-(--sticky-tabs-height,0px) z-10 -mx-4 min-w-0 border-b px-4 py-2 md:-mx-10 md:px-10 lg:top-[calc(var(--sticky-tabs-height,0px)+1rem)] lg:mx-0 lg:self-start lg:border-0 lg:p-0"
+      className="bg-background sticky top-(--sticky-tabs-height,0px) z-10 -mx-4 min-w-0 border-b px-4 py-2 md:-mx-8 md:px-8 lg:top-[calc(var(--sticky-tabs-height,0px)+1rem)] lg:mx-0 lg:self-start lg:border-0 lg:p-0"
     >
       <ul className="flex gap-1 overflow-x-auto text-sm lg:flex-col">
         {SECTIONS.map((section) => (

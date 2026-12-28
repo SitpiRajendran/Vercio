@@ -424,6 +424,54 @@ describe.skipIf(!TEST_DATABASE_URL)('Déploiements', () => {
     }
   })
 
+  it('remet la version d’avant quand un service plante en ligne', async () => {
+    const online = await deploy()
+    expect((await detail(online.id)).status).toBe('succeeded')
+    await db.delete(notificationDeliveries)
+    const rollback = () =>
+      app.deployments.rollbackAfterCrash({
+        environmentId: prod().id,
+        deploymentId: online.id,
+        service: 'back',
+        reason: 'back a planté',
+      })
+    rollback()
+    rollback()
+    await app.deployments.idle()
+
+    const crashed = await detail(online.id)
+    expect(crashed).toMatchObject({
+      status: 'rolled_back',
+      error: 'back a planté',
+      crashedAt: expect.any(String),
+    })
+    const history: DeploymentSummary[] = (
+      await call('GET', `/projects/${project.id}/environments/${prod().id}/deployments`)
+    ).json()
+    expect(history[0]).toMatchObject({ trigger: 'auto_rollback', status: 'succeeded' })
+    expect(history[1]!.id).toBe(online.id)
+    expect(Object.values(history[0]!.versions)[0]).toMatchObject({ tag: 'v1.2' })
+    const overview: OverviewView = (await call('GET', '/overview')).json()
+    expect(overview.projects[0]!.environments[0]!.refused?.id).toBe(online.id)
+    const messages = await notified()
+    expect(messages.map((message) => message.event)).toEqual(['deployment.rolled_back'])
+    expect(messages[0]!.title).toContain('Plantage après la mise en ligne')
+  })
+
+  it('ne revient pas au démarrage quand la règle est coupée', async () => {
+    const url = `/projects/${project.id}/environments/${prod().id}/auto-rollback`
+    const settings = prod().autoRollback
+    const saved = await call('PUT', url, { ...settings, onStartFailure: false })
+    expect(saved.json().environments[0].autoRollback.onStartFailure).toBe(false)
+    docker.failUp = true
+    const failed = await detail((await deploy()).id)
+    expect(failed).toMatchObject({ status: 'failed', autoRollbackId: null })
+    expect((await notified()).map((message) => message.event)).toEqual(['deployment.failed'])
+    const invalid = { ...settings, afterDeploy: { enabled: true, minutes: 0 } }
+    expect((await call('PUT', url, invalid)).statusCode).toBe(400)
+    await call('PUT', url, settings)
+  })
+
   it('retour automatique avec les variables de la version saine', async () => {
     const variables = (value: string) =>
       call('PUT', `/projects/${project.id}/variables?environment=${prod().id}`, {

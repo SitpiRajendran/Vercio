@@ -57,13 +57,13 @@ function AlertFrame({
     <section
       aria-label={title}
       className={cn(
-        'bg-card flex flex-wrap items-end justify-between gap-x-10 gap-y-5 rounded-2xl p-6 ring-2 ring-inset md:p-7',
+        'bg-card flex flex-wrap items-end justify-between gap-x-8 gap-y-3 rounded-2xl p-4 ring-2 ring-inset md:px-5',
         tone === 'error' ? 'ring-destructive' : 'ring-warning',
       )}
     >
-      <div className="min-w-0 flex-1 basis-96 space-y-2">
+      <div className="min-w-0 flex-1 basis-96 space-y-1.5">
         {where && <p className="text-muted-foreground text-sm font-medium">{where}</p>}
-        <h2 className="flex items-baseline gap-3 text-xl leading-tight font-semibold">
+        <h2 className="flex items-baseline gap-2.5 text-xl leading-tight font-semibold">
           <StatusDot tone={tone} className="translate-y-px" />
           {title}
         </h2>
@@ -78,7 +78,7 @@ function ErrorLine({ children }: { children: string }) {
   return (
     <pre
       tabIndex={0}
-      className="bg-console overflow-x-auto rounded-lg px-4 py-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-[#ffb3ad]"
+      className="bg-console overflow-x-auto rounded-lg px-3 py-2 font-mono text-xs leading-relaxed whitespace-pre-wrap text-[#ffb3ad]"
     >
       {children}
     </pre>
@@ -232,8 +232,12 @@ function RefusedAlert({
       where={where}
       title={
         hasVersion(refused)
-          ? `${quotedTitle(refused)} n’a pas démarré`
-          : 'Le dernier déploiement n’a pas démarré'
+          ? refused.crashedAt
+            ? `${quotedTitle(refused)} a planté en ligne`
+            : `${quotedTitle(refused)} n’a pas démarré`
+          : refused.crashedAt
+            ? 'La dernière version a planté en ligne'
+            : 'Le dernier déploiement n’a pas démarré'
       }
       actions={
         <>
@@ -245,7 +249,7 @@ function RefusedAlert({
       <p>
         Vercio a remis{' '}
         {env.current && hasVersion(env.current) ? quotedTitle(env.current) : 'la version d’avant'}{' '}
-        {formatRelative(refused.finishedAt ?? refused.createdAt)}.
+        {formatRelative(refused.crashedAt ?? refused.finishedAt ?? refused.createdAt)}.
       </p>
       {refused.error && <ErrorLine>{translateMessage(refused.error)}</ErrorLine>}
     </AlertFrame>

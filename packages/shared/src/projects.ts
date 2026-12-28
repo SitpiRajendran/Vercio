@@ -335,6 +335,21 @@ export const RESTART_POLICY_LABELS: Record<RestartPolicy, { label: string; hint:
   },
 }
 
+const minutes = z.number().int().min(1).max(1440)
+
+/** Retour automatique à la version d'avant, par environnement. */
+export const autoRollbackSchema = z.object({
+  /** La nouvelle version ne démarre pas ou rate son contrôle de santé. */
+  onStartFailure: z.boolean().default(true),
+  /** Un service plante peu après la mise en ligne : retour dès le premier plantage. */
+  afterDeploy: z.object({ enabled: z.boolean(), minutes }).default({ enabled: true, minutes: 10 }),
+  /** Plus tard : Docker relance le service, puis Vercio revient en arrière s'il plante encore. */
+  afterRestarts: z
+    .object({ enabled: z.boolean(), restarts: z.number().int().min(1).max(20), minutes })
+    .default({ enabled: true, restarts: 3, minutes: 60 }),
+})
+export type AutoRollbackSettings = z.infer<typeof autoRollbackSchema>
+
 export const environmentInputSchema = z.object({
   name: z.string().trim().min(1, { message: 'Nom requis' }).max(60),
   slug: slugSchema,
@@ -488,6 +503,7 @@ export interface EnvironmentView {
   composeProject: string
   sources: EnvironmentSourceView[]
   restartPolicy: RestartPolicy
+  autoRollback: AutoRollbackSettings
   /** Projet lancé hors de Vercio, remplacé au premier déploiement réussi. */
   migratingFrom: string | null
   /** Ports ouverts vers l'extérieur par Vercio (en plus de ceux du fichier Compose). */
@@ -647,6 +663,8 @@ export interface DeploymentSummary {
   /** Par service suivi : image épinglée par digest. */
   images: Record<string, string>
   error: string | null
+  /** Retirée après avoir planté en service, et non au démarrage. */
+  crashedAt: string | null
   rollbackOfId: string | null
   backupId: string | null
   restoreBackupId: string | null

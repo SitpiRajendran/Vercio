@@ -3,6 +3,7 @@ import type { FastifyBaseLogger } from 'fastify'
 import { composeProjectName, type NotificationEvent } from '@vercio/shared'
 import type { Database } from '../db/client.js'
 import { appSettings, environments, notificationIncidents, projects } from '../db/schema.js'
+import type { Crash } from '../deploy/crash-recovery.js'
 import type { ContainerState, DockerEvent, HostDriver } from '../docker/host-driver.js'
 import { buildMessage } from './message.js'
 import type { NotificationService } from './service.js'
@@ -34,6 +35,8 @@ export const CONTAINER_DELAYS = {
   loopWindow: 600_000,
   /** Incident revenu moins de 30 min après sa résolution : service instable. */
   flapWindow: 1_800_000,
+  /** Plantage relu après un arrêt de Vercio : sans suite si le service tourne de nouveau. */
+  staleCrash: 120_000,
   reconcile: 300_000,
   reconnectMin: 5_000,
   reconnectMax: 60_000,
@@ -54,6 +57,7 @@ export interface ContainerWatcherOptions {
   db: Database
   host: HostDriver
   engine: { isDeploying(environmentId: string, graceMs?: number): boolean }
+  recovery?: { crashed(crash: Crash): Promise<void> }
   notifications: NotificationService
   log: FastifyBaseLogger
   delays?: Partial<typeof CONTAINER_DELAYS>
@@ -263,6 +267,8 @@ export class ContainerWatcher {
       const killed = this.#kills.get(event.id)
       this.#kills.delete(event.id)
       if (killed !== undefined && now - killed < this.#delays.killWindow) return
+      const exitCode = Number(attributes.exitCode)
+      if (exitCode) await this.recover(target, event, exitCode)
       if (quiet) {
         // Pendant un déploiement et juste après : vérifié une fois la période passée (une version
         // qui plante une minute après sa mise en ligne doit être signalée).
@@ -305,6 +311,37 @@ export class ContainerWatcher {
         this.later(this.#delays.stableHealthy, () => this.confirmHealthy(target, key, event.id))
       }
     }
+  }
+
+  /** Pendant un déploiement, c'est à lui de juger ; le plantage est revu une fois qu'il est fini. */
+  private async recover(
+    target: Target,
+    event: DockerEvent,
+    exitCode: number,
+    { deferred = false } = {},
+  ): Promise<void> {
+    const recovery = this.options.recovery
+    const deploymentId = event.attributes['vercio.deployment']
+    if (!recovery || !deploymentId) return
+    const state = await this.options.host.inspectContainer(event.id)
+    if (!state) return
+    const back = state.running && !state.restarting
+    if (this.options.engine.isDeploying(target.id)) {
+      this.later(this.#delays.confirmDown, () =>
+        this.recover(target, event, exitCode, { deferred: true }),
+      )
+      return
+    }
+    const at = Math.floor(Number(event.timeNano) / 1e6) || event.time * 1000
+    if (back && (deferred || Date.now() - at > this.#delays.staleCrash)) return
+    await recovery.crashed({
+      environmentId: target.id,
+      deploymentId,
+      service: state.service,
+      containerId: state.id,
+      at,
+      detail: describeExit({ exitCode, oomKilled: state.oomKilled }),
+    })
   }
 
   private async confirmDown(target: Target, key: string, containerId: string): Promise<void> {
