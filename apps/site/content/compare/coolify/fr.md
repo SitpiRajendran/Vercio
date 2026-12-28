@@ -10,7 +10,7 @@ updated: 2026-12-26
 ## Ce que Vercio fait de plus pour vos projets Compose
 
 - **Retour automatique.** Un conteneur ne démarre pas ? La dernière version saine revient seule. Coolify précise que ses [mises à jour progressives](https://coolify.io/docs/applications/deployments/rolling-updates) et ses [retours arrière](https://coolify.io/docs/applications/deployments/rollbacks) ne couvrent pas Docker Compose.
-- **Un retour complet.** Images, fichier Compose et variables reviennent ensemble, tels qu’ils étaient. Vos données aussi, si vous le demandez : les bases sont sauvegardées juste avant chaque déploiement.
+- **Un retour complet.** Images et fichier Compose reviennent ensemble, tels qu’ils étaient. Vous gardez vos variables actuelles ou reprenez celles d’époque, au choix. Vos données reviennent aussi, si vous le demandez : les bases sont sauvegardées juste avant chaque déploiement.
 - **Des sauvegardes prouvées.** Chaque semaine, Vercio restaure vos bases dans un conteneur jetable et compte les lignes. Vous savez combien de temps prend une restauration avant d’en avoir besoin.
 - **Bases et volumes restaurés depuis l’interface**, avec chiffrement si vous le voulez et contrôle d’intégrité.
 - **Mises à jour sans coupure** pour les services Compose qui s’y prêtent.

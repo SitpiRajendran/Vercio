@@ -2661,5 +2661,6 @@
   "Le fichier Compose enregistré a échoué le {0}. La version en service est celle du {1}.": "The saved Compose file failed on {0}. The running version is the one from {1}.",
   "Ce fichier Compose a déjà échoué le {0}, avec d’autres variables": "This Compose file already failed on {0}, with other variables",
   "{0} (supprimée)": "{0} (deleted)",
-  "{0} conteneur{1} et le réseau du projet": "{0} container{1} and the project network"
+  "{0} conteneur{1} et le réseau du projet": "{0} container{1} and the project network",
+  "Les variables actuelles sont gardées, sauf si vous reprenez les anciennes.": "The current variables are kept, unless you bring back the old ones."
 }

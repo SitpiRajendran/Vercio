@@ -111,6 +111,7 @@ export function RollbackButton({
                 <p className="font-medium">
                   Variables changées depuis : {describeVariables(changedVariables)}
                 </p>
+                <p>Les variables actuelles sont gardées, sauf si vous reprenez les anciennes.</p>
                 <p className="text-muted-foreground text-xs">
                   Si un mot de passe a aussi été changé dans la base, l’ancienne valeur sera
                   refusée.
