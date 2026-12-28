@@ -189,6 +189,15 @@ describe.skipIf(!TEST_DATABASE_URL)('Vue d’ensemble', () => {
     expect(items.find((item) => item.kind === 'incident')).toMatchObject({
       incident: { type: 'down', service: 'web', detail: 'arrêté par manque de mémoire (OOM)' },
     })
+    const overview = (await call('GET', '/overview', undefined, 'viewer')).json() as OverviewView
+    expect(overview.projects[0]!.environments[0]!.incidents).toEqual([
+      {
+        service: 'web',
+        type: 'down',
+        detail: 'arrêté par manque de mémoire (OOM)',
+        openedAt: expect.any(String),
+      },
+    ])
     const onlyActions = (
       await call('GET', '/events/activity?kind=action', undefined, 'viewer')
     ).json()

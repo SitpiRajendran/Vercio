@@ -13,11 +13,25 @@ export interface OverviewEnvironment {
   locked: boolean
   lastDeployment: DeploymentSummary | null
   current: DeploymentSummary | null
+  /** Déploiement échoué dont le retour automatique vient d'être fait ; null s'il n'y en a pas. */
+  refused: DeploymentSummary | null
+  /** Dernière version saine différente de celle en service, où revenir. */
+  previous: DeploymentSummary | null
+  /** Pannes en cours, par service. */
+  incidents: OverviewIncident[]
   containers: ContainerView[]
   /** Saturations CPU ou mémoire des dernières 24 h, par service. */
   alerts: ResourceAlert[]
   /** Dernière sauvegarde (null : jamais sauvegardé). */
   lastBackup: BackupSummary | null
+}
+
+export interface OverviewIncident {
+  service: string
+  type: 'down' | 'restarting' | 'unhealthy'
+  /** Explication lisible : « arrêté par manque de mémoire (OOM) »… */
+  detail: string | null
+  openedAt: string
 }
 
 /** Saturation du processeur ou de la mémoire d'un service (épisodes de 2 min au moins). */

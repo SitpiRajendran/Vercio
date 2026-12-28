@@ -76,6 +76,18 @@ export function describeExit(state: Pick<ContainerState, 'exitCode' | 'oomKilled
   }
 }
 
+/** Explication d'une panne enregistrée. */
+export function describeIncident(incident: { kind: string; data: unknown }): string | null {
+  const data = (incident.data ?? {}) as {
+    exitCode?: number | null
+    oomKilled?: boolean
+    detail?: string
+  }
+  if (data.detail) return data.detail
+  if (incident.kind !== 'down' || data.exitCode === undefined) return null
+  return describeExit({ exitCode: data.exitCode, oomKilled: data.oomKilled ?? false })
+}
+
 /** Arrêt qui ressemble à une panne, vu après coup (réconciliation). */
 function involuntaryExit(state: ContainerState): boolean {
   if (state.oomKilled) return true

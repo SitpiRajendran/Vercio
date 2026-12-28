@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { parse } from 'yaml'
 import type { FastifyInstance } from 'fastify'
-import type { DeploymentDetail, DeploymentSummary, ProjectView } from '@vercio/shared'
+import type { DeploymentDetail, DeploymentSummary, OverviewView, ProjectView } from '@vercio/shared'
 import { SessionStore } from '../src/auth/sessions.js'
 import type { CommandRunner, RunOptions } from '../src/deploy/command.js'
 import type { Database } from '../src/db/client.js'
@@ -318,6 +318,10 @@ describe.skipIf(!TEST_DATABASE_URL)('Déploiements', () => {
     expect(result.status).toBe('succeeded')
     expect(Object.values(result.versions)[0]).toMatchObject({ ref: 'v1.2', tag: 'v1.2' })
     expect(docker.calls.some((c) => c.args[0] === 'image' && c.args[1] === 'ls')).toBe(true)
+    const overview: OverviewView = (await call('GET', '/overview')).json()
+    const [environment] = overview.projects[0]!.environments
+    expect(environment!.current?.id).toBe(deployment.id)
+    expect(Object.values(environment!.previous!.versions)[0]).toMatchObject({ ref: 'latest' })
     // Version précédente → nouvelle version, par source.
     const [message] = await notified()
     expect(message!.facts).toContainEqual({ label: expect.any(String), value: 'latest → v1.2' })
@@ -406,6 +410,11 @@ describe.skipIf(!TEST_DATABASE_URL)('Déploiements', () => {
       expect(Object.values(history[0]!.versions)[0]).toMatchObject({ tag: 'v1.2' })
       const view: ProjectView = (await call('GET', '/projects/site')).json()
       expect(view.environments[0]!.current?.id).toBe(history[0]!.id)
+      const overview: OverviewView = (await call('GET', '/overview')).json()
+      expect(overview.projects[0]!.environments[0]).toMatchObject({
+        refused: { id: failed.id },
+        previous: null,
+      })
       // Ni « échec » ni « réussite » du retour : un seul message « version précédente rétablie ».
       const messages = await notified()
       expect(messages.map((m) => m.event)).toEqual(['deployment.rolled_back'])
