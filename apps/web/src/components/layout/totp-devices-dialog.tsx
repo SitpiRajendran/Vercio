@@ -111,7 +111,6 @@ export function TotpDevicesDialog({ onClose }: { onClose: () => void }) {
                   <Button
                     size="icon"
                     variant="ghost"
-                    className="text-destructive hover:text-destructive"
                     disabled={list.length <= 1}
                     title={
                       list.length <= 1

@@ -135,7 +135,9 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     <WorkbenchContext.Provider value={value}>
       <div className="flex h-svh min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {/* Pages : défilement propre, le dock reste visible en bas. */}
-        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-[88rem]">{children}</div>
+        </div>
         {tabs.length > 0 && (
           <section
             aria-label="Terminaux"

@@ -1,0 +1,430 @@
+<main class="page">
+  <header class="tete">
+    LOGO
+    <h1>La veille, version concrète</h1>
+    <p>
+      La structure que vous connaissez, le style du site, et les commits à la place des numéros de
+      version. Les projets sont fictifs, mais de même forme que ceux d’une vraie instance.
+    </p>
+    <p class="tete-action"><a class="btn" href="evolution.html">Ouvrir la maquette</a></p>
+  </header>
+  <section class="principale" aria-label="La maquette proposée">
+    <div class="ecran">
+      <iframe src="evolution.html?nu=1" title="La veille, version concrète"></iframe>
+    </div>
+  </section>
+  <section class="fiche">
+    <div>
+      <h2>Ce qui change par rapport à aujourd’hui</h2>
+      <p>
+        Barre de gauche, liste de projets et onglets restent à leur place. Deux gestes passent
+        devant : déployer un commit, lire des logs.
+      </p>
+    </div>
+    <dl>
+      <div>
+        <dt>Le message du commit remplace la version</dt>
+        <dd>
+          Partout. L’empreinte reste à côté et se copie d’un clic. « feat », « fix » deviennent «
+          Nouveauté », « Correctif ».
+        </dd>
+      </div>
+      <div>
+        <dt>L’accueil dit ce qui attend</dt>
+        <dd>
+          « Prêt à mettre en ligne » liste les commits au-dessus de celui qui tourne. Quand il n’y a
+          rien, la section disparaît.
+        </dd>
+      </div>
+      <div>
+        <dt>Des logs lisibles</dt>
+        <dd>
+          Les requêtes tiennent sur une ligne, les vérifications de santé sont masquées et comptées,
+          chaque mise en ligne est marquée dans le journal. Le texte brut reste disponible.
+        </dd>
+      </div>
+      <div>
+        <dt>Une base partagée en panne donne une seule alerte</dt>
+        <dd>Avec la liste des projets touchés.</dd>
+      </div>
+      <div>
+        <dt>Plus de grand fond de couleur</dt>
+        <dd>La phrase d’état garde la taille d’un titre. Une panne est entourée, pas peinte.</dd>
+      </div>
+      <div>
+        <dt>Une seule animation marquante</dt>
+        <dd>
+          L’étiquette « En ligne » monte vers le nouveau commit quand il répond : 700 ms, une fois.
+          En mouvement réduit, elle change de place d’un coup.
+        </dd>
+      </div>
+      <div>
+        <dt>À ajouter côté serveur</dt>
+        <dd>
+          L’étape d’un déploiement. La liste des commits prêts se déduit des cinq dernières versions
+          que Vercio sait déjà lire : au-delà de cinq, il faudra écrire « 5 ou plus ».
+        </dd>
+      </div>
+    </dl>
+  </section>
+  <h2 class="titre-section">Les trois premières directions</h2>
+  <div class="comparaison">
+    <div class="bandeau">
+      <nav class="reglages" aria-label="Réglages des maquettes">
+        <select name="ecran" aria-label="Écran">
+          <option value="accueil">Accueil</option>
+          <option value="projet">Page projet</option>
+          <option value="panne">Projet en erreur</option>
+          <option value="deploiement">Déploiement</option>
+          <option value="injoignable">Serveur injoignable</option>
+        </select>
+        <select name="situation" aria-label="Situation">
+          <option value="calme">1 serveur, tout va bien</option>
+          <option value="panne">Un projet en erreur</option>
+          <option value="quatre">4 serveurs, 1 injoignable</option>
+          <option value="minimal">1 serveur, 1 projet</option>
+          <option value="dix">10 serveurs, 30 projets</option>
+        </select>
+        <button type="button" name="sombre" aria-pressed="false">Thème sombre</button
+        ><button type="button" name="mobile" aria-pressed="false">Mobile</button
+        ><button type="button" name="reduit" aria-pressed="false">Mouvement réduit</button>
+      </nav>
+    </div>
+    <section class="cote" data-comparaison aria-label="Les trois directions à côté du site">
+      <article class="vignette">
+        <header><h2>Le site, pour comparer</h2></header>
+        <div class="ecran"><img data-site alt="Page d’accueil du site vitrine de Vercio" /></div>
+      </article>
+      <article class="vignette">
+        <header>
+          <h2>1. Les lieux</h2>
+          <a data-maquette="direction-1">Ouvrir en grand</a>
+        </header>
+        <div class="ecran">
+          <iframe data-maquette="direction-1" title="Direction 1, Les lieux"></iframe>
+        </div>
+      </article>
+      <article class="vignette">
+        <header>
+          <h2>2. La veille</h2>
+          <a data-maquette="direction-2">Ouvrir en grand</a>
+        </header>
+        <div class="ecran">
+          <iframe data-maquette="direction-2" title="Direction 2, La veille"></iframe>
+        </div>
+      </article>
+      <article class="vignette">
+        <header>
+          <h2>3. Le fil</h2>
+          <a data-maquette="direction-3">Ouvrir en grand</a>
+        </header>
+        <div class="ecran">
+          <iframe data-maquette="direction-3" title="Direction 3, Le fil"></iframe>
+        </div>
+      </article>
+    </section>
+  </div>
+
+  <h2 class="titre-section">Ce que chacune change</h2>
+  <section class="fiche">
+    <div>
+      <h2>1. Les lieux</h2>
+      <p>
+        Vercio est un plan : vos serveurs sont des lieux, vos services des points qui battent au
+        rythme de leur travail, et Internet un bord où l’on voit chaque porte ouverte.
+      </p>
+    </div>
+    <dl>
+      <div>
+        <dt>Ce qu’elle change</dt>
+        <dd>
+          L’accueil et la carte ne font plus qu’un. Un projet en panne s’ouvre à sa place, avec la
+          raison et le remède. La page d’un projet montre le trajet d’un visiteur, du port jusqu’à
+          la base.
+        </dd>
+      </div>
+      <div>
+        <dt>Forces</dt>
+        <dd>
+          La plus vivante. La seule où l’on voit d’un coup d’œil ce qui est exposé et où ça tourne.
+          Le multi-serveur y est naturel : un lieu de plus.
+        </dd>
+      </div>
+      <div>
+        <dt>Risques</dt>
+        <dd>
+          Il faut apprendre à lire le plan, même si une vue en liste l’accompagne. À 30 projets, il
+          devient long. Les liens montrés sont des liens possibles, pas un trafic mesuré. Elle
+          dépend le plus de mesures qui n’existent pas encore.
+        </dd>
+      </div>
+      <div>
+        <dt>Aujourd’hui</dt>
+        <dd>
+          Le plan, les ports, les points et leur débit pour un serveur, avec un petit ajout au
+          serveur (débit par projet, charge de la machine). Le réseau par service est déjà mesuré.
+        </dd>
+      </div>
+      <div>
+        <dt>Avec le multi-serveur</dt>
+        <dd>
+          Plusieurs lieux, lieu en pointillé quand un serveur est injoignable, déploiement vers un
+          autre lieu.
+        </dd>
+      </div>
+      <div>
+        <dt>Effort : L</dt>
+        <dd>
+          Accueil, carte, ports, page projet et Hôte à refaire. Touche
+          <span class="mono">pages/home</span>, <span class="mono">topology-map</span>,
+          <span class="mono">ports-table</span>, <span class="mono">project-overview-card</span>,
+          <span class="mono">host-cards</span>, <span class="mono">detail</span>,
+          <span class="mono">deploy-sheet</span>.
+        </dd>
+      </div>
+    </dl>
+  </section>
+  <section class="fiche">
+    <div>
+      <h2>2. La veille</h2>
+      <p>
+        Vercio répond à une seule question, en une phrase géante : est-ce que je dois faire quelque
+        chose ? L’écran est Lagon quand tout répond, Encre quand quelque chose vous attend.
+      </p>
+    </div>
+    <dl>
+      <div>
+        <dt>Ce qu’elle change</dt>
+        <dd>
+          L’accueil donne une réponse, sa cause, une action et sa conséquence écrite. Le reste
+          attend en dessous, dans l’ordre où il faut s’en occuper. Les projets sains tiennent sur
+          une ligne.
+        </dd>
+      </div>
+      <div>
+        <dt>Forces</dt>
+        <dd>
+          La plus rapide à comprendre, même de loin, même sans connaître Docker. La plus proche du
+          site. Elle règle directement les trois premiers problèmes de l’audit.
+        </dd>
+      </div>
+      <div>
+        <dt>Risques</dt>
+        <dd>
+          Une seule phrase à la fois : trois pannes en même temps donnent une phrase et deux lignes.
+          L’aplat prend plus de la moitié de l’écran, au détriment de la liste. Une raison mal
+          traduite serait pire que pas de raison : en cas de doute, il faut montrer la ligne brute.
+          La phrase d’accueil dépasse les 72 px de la charte (117 px à 1440) : à valider.
+        </dd>
+      </div>
+      <div>
+        <dt>Aujourd’hui</dt>
+        <dd>
+          Presque tout : états, versions refusées, actions, file d’attente. À ajouter : la charge de
+          la machine, et les dernières lignes du service fautif.
+        </dd>
+      </div>
+      <div>
+        <dt>Avec le multi-serveur</dt>
+        <dd>
+          Une glissière par serveur à la place des quatre mesures, serveur injoignable en pointillé,
+          liste groupée par serveur.
+        </dd>
+      </div>
+      <div>
+        <dt>Effort : M</dt>
+        <dd>
+          Surtout de l’interface. Touche <span class="mono">pages/home</span>,
+          <span class="mono">lib/overview</span>, <span class="mono">project-overview-card</span>,
+          <span class="mono">app-sidebar</span>, <span class="mono">detail</span>,
+          <span class="mono">deployment-log</span>, <span class="mono">host-cards</span>.
+        </dd>
+      </div>
+    </dl>
+  </section>
+  <section class="fiche">
+    <div>
+      <h2>3. Le fil</h2>
+      <p>
+        Vercio est une ligne du temps : chaque version est une pilule, posée du passé jusqu’à
+        maintenant. On voit ce qui a changé, et on revient en arrière en remontant le fil.
+      </p>
+    </div>
+    <dl>
+      <div>
+        <dt>Ce qu’elle change</dt>
+        <dd>
+          Déploiements, activité, sauvegardes et pannes partagent le même axe. Un curseur remonte le
+          temps et propose « Revenir à v2.4.3 ». Pendant un déploiement, la nouvelle version pousse
+          l’ancienne.
+        </dd>
+      </div>
+      <div>
+        <dt>Forces</dt>
+        <dd>
+          La meilleure pour comprendre une panne : on voit qu’elle commence 8 minutes après une mise
+          en ligne. Le retour arrière devient évident. La plus belle scène de déploiement.
+        </dd>
+      </div>
+      <div>
+        <dt>Risques</dt>
+        <dd>
+          Quand rien ne change, les lignes se ressemblent. Les services et les ports passent au
+          second plan. Il faut apprendre à lire la frise. À 30 projets, les serveurs se replient et
+          l’histoire avec.
+        </dd>
+      </div>
+      <div>
+        <dt>Aujourd’hui</dt>
+        <dd>
+          Les versions, les déploiements, les 7 dernières sauvegardes et les pannes signalées. À
+          ajouter : l’étape d’un déploiement. La piste « Santé » exige une table des changements
+          d’état, qui n’existe pas.
+        </dd>
+      </div>
+      <div>
+        <dt>Avec le multi-serveur</dt>
+        <dd>
+          Un groupe de lignes par serveur. Quand un serveur se tait, toutes ses lignes s’arrêtent au
+          même trait.
+        </dd>
+      </div>
+      <div>
+        <dt>Effort : L</dt>
+        <dd>
+          M pour la page projet et le déploiement seuls. Touche
+          <span class="mono">pages/home</span>, <span class="mono">pages/events</span>,
+          <span class="mono">detail</span>, <span class="mono">deployments-tab</span>,
+          <span class="mono">deployment</span>, <span class="mono">backups-tab</span>,
+          <span class="mono">rollback-button</span>.
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <h2 class="titre-section">Les animations</h2>
+  <div class="defile" tabindex="0" role="region" aria-label="Tableau des animations">
+    <table>
+      <thead>
+        <tr>
+          <th>Direction</th>
+          <th>Mouvement</th>
+          <th>Déclencheur</th>
+          <th>Durée et courbe</th>
+          <th>Mouvement réduit</th>
+          <th>Donnée</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">1. Les lieux</th>
+          <td>La courbe de points du serveur avance</td>
+          <td>Nouvelle mesure</td>
+          <td>600 ms, <span class="mono">--glisse</span></td>
+          <td>Redessin direct</td>
+          <td><b>À ajouter</b> : charge de la machine</td>
+        </tr>
+        <tr>
+          <th scope="row">1. Les lieux</th>
+          <td>Un service bat</td>
+          <td>Il utilise au moins 5 % du processeur</td>
+          <td>1,3 à 2,8 s, <span class="mono">ease-in-out</span>, en boucle</td>
+          <td>Point fixe, valeur dans la fiche</td>
+          <td>Existe, toutes les 5 s</td>
+        </tr>
+        <tr>
+          <th scope="row">1. Les lieux</th>
+          <td>Les points circulent du port vers le projet</td>
+          <td>Débit supérieur à zéro</td>
+          <td>0,5 à 1,6 s selon trois paliers, linéaire</td>
+          <td>Points fixes, débit écrit</td>
+          <td><b>À ajouter</b> à l’aperçu : débit par projet, déjà mesuré</td>
+        </tr>
+        <tr>
+          <th scope="row">1. Les lieux</th>
+          <td>L’ancienne et la nouvelle version côte à côte, puis la relève</td>
+          <td>Étapes du déploiement</td>
+          <td>600 à 700 ms, <span class="mono">--glisse</span></td>
+          <td>Échange direct</td>
+          <td><b>À ajouter</b> : l’étape en cours</td>
+        </tr>
+        <tr>
+          <th scope="row">2. La veille</th>
+          <td>L’écran change de couleur depuis la jauge ou le bouton</td>
+          <td>Panne, réparation, échec, serveur de retour</td>
+          <td>600 ms, <span class="mono">--glisse</span></td>
+          <td>La couleur change d’un coup</td>
+          <td>Existe</td>
+        </tr>
+        <tr>
+          <th scope="row">2. La veille</th>
+          <td>La phrase change, 8 px et fondu</td>
+          <td>La réponse n’est plus la même</td>
+          <td>400 ms, <span class="mono">--glisse</span></td>
+          <td>Texte remplacé, annoncé</td>
+          <td>Existe</td>
+        </tr>
+        <tr>
+          <th scope="row">2. La veille</th>
+          <td>Le point d’une glissière se déplace</td>
+          <td>Nouvelle mesure</td>
+          <td>1,2 s, <span class="mono">--glisse</span></td>
+          <td>Position directe</td>
+          <td>
+            <b>À ajouter</b> : charge de la machine. Réseau et mémoire des services : toutes les 5 s
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">3. Le fil</th>
+          <td>La nouvelle version entre, puis pousse l’ancienne</td>
+          <td>Déploiement lancé, puis en ligne</td>
+          <td>700 ms, <span class="mono">--glisse</span></td>
+          <td>Changement direct, annoncé</td>
+          <td><b>À ajouter</b> : l’étape en cours</td>
+        </tr>
+        <tr>
+          <th scope="row">3. Le fil</th>
+          <td>La version refusée tombe, l’ancienne reprend sa place</td>
+          <td>Échec et retour automatique</td>
+          <td>700 + 400 ms, accélération</td>
+          <td>Étiquette « refusée » posée</td>
+          <td>Existe</td>
+        </tr>
+        <tr>
+          <th scope="row">3. Le fil</th>
+          <td>Le point vivant grossit avec le débit</td>
+          <td>Nouvelle mesure</td>
+          <td>700 ms, <span class="mono">--glisse</span></td>
+          <td>Taille fixe, débit écrit</td>
+          <td><b>À ajouter</b> à l’aperçu : débit par projet, déjà mesuré</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="suite-tableau">
+    « Sans coupure » n’est vrai aujourd’hui que pour les services réglés ainsi. Les autres
+    s’arrêtent un court instant pendant la relève : l’application devra le dire.
+  </p>
+
+  <h2 class="titre-section">Deux parcours communs, avec plusieurs serveurs</h2>
+  <section class="cote">
+    <article class="vignette">
+      <header>
+        <h2>Ajouter un serveur</h2>
+        <a href="parcours-serveurs.html#/">Ouvrir en grand</a>
+      </header>
+      <div class="ecran">
+        <iframe data-parcours="" title="Parcours, ajouter un serveur"></iframe>
+      </div>
+    </article>
+    <article class="vignette">
+      <header>
+        <h2>Choisir où déployer</h2>
+        <a href="parcours-serveurs.html#/placer">Ouvrir en grand</a>
+      </header>
+      <div class="ecran">
+        <iframe data-parcours="placer" title="Parcours, choisir où déployer"></iframe>
+      </div>
+    </article>
+  </section>
+</main>

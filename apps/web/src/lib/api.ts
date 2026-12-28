@@ -1,4 +1,5 @@
 import type {
+  AutoRollbackSettings,
   DatabaseInfo,
   DatabaseQueryInput,
   DatabaseServiceView,
@@ -333,6 +334,11 @@ export const api = {
       request<ProjectView>(`/projects/${id}/environments`, json('POST', input)),
     updateEnvironment: (id: string, envId: string, input: EnvironmentUpdate) =>
       request<ProjectView>(`/projects/${id}/environments/${envId}`, json('PUT', input)),
+    autoRollback: (id: string, envId: string, input: AutoRollbackSettings) =>
+      request<ProjectView>(
+        `/projects/${id}/environments/${envId}/auto-rollback`,
+        json('PUT', input),
+      ),
     removeEnvironment: (id: string, envId: string) =>
       request<void>(`/projects/${id}/environments/${envId}`, { method: 'DELETE' }),
     versions: (id: string, source: string, branch: string, refresh = false) =>
@@ -360,8 +366,10 @@ export const api = {
       request<EnvironmentUpdateCheck>(`/projects/${projectId}/environments/${envId}/update`),
     list: (projectId: string, envId: string) =>
       request<DeploymentHistoryItem[]>(`/projects/${projectId}/environments/${envId}/deployments`),
-    preview: (projectId: string, envId: string) =>
-      request<DeploymentPreview>(`/projects/${projectId}/environments/${envId}/preview`),
+    preview: (projectId: string, envId: string, refs: Record<string, string> = {}) =>
+      request<DeploymentPreview>(
+        `/projects/${projectId}/environments/${envId}/preview?${new URLSearchParams(refs)}`,
+      ),
     start: (projectId: string, envId: string, input: DeploymentInput) =>
       request<DeploymentSummary>(
         `/projects/${projectId}/environments/${envId}/deployments`,

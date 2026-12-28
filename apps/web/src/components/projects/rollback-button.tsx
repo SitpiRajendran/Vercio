@@ -1,15 +1,9 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { AlertTriangle, Loader2, RotateCcw } from 'lucide-react'
+import { AlertTriangle, Loader2, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
-import {
-  dataLeftBy,
-  hasRole,
-  type DeploymentSummary,
-  type ProjectView,
-  type RollbackInput,
-} from '@vercio/shared'
+import { dataLeftBy, hasRole, type DeploymentSummary, type RollbackInput } from '@vercio/shared'
 import { ChangeSummary, describeVariables } from '@/components/projects/configuration-changes'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -26,6 +20,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { useCurrentUser } from '@/lib/auth'
+import { hasVersion, quotedTitle } from '@/lib/commits'
 import { formatDateTime } from '@/lib/format'
 
 export function RollbackButton({
@@ -35,7 +30,7 @@ export function RollbackButton({
   label,
   ...button
 }: {
-  project: ProjectView
+  project: { id: string; slug: string; name: string }
   deployment: DeploymentSummary
   history: DeploymentSummary[]
   label: string
@@ -75,17 +70,22 @@ export function RollbackButton({
   return (
     <>
       <Button {...button} onClick={() => setOpen(true)}>
-        <RotateCcw />
+        <Undo2 />
         {label}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>
-              Revenir à la version du {formatDateTime(deployment.createdAt)} ?
+              {hasVersion(deployment)
+                ? `Revenir à ${quotedTitle(deployment)} ?`
+                : 'Revenir à cette version ?'}
             </DialogTitle>
             <DialogDescription>
-              Les images et le fichier Compose de ce déploiement sont repris.
+              Déployé le {formatDateTime(deployment.createdAt)}. Les images et le fichier Compose de
+              ce déploiement sont repris.
+              {hasVersion(deployment) &&
+                ' Le projet reste ensuite figé sur cette version : les nouveaux commits ne partent plus tout seuls.'}
             </DialogDescription>
           </DialogHeader>
           {preview.isPending && <Skeleton className="h-16 w-full" />}
@@ -96,7 +96,7 @@ export function RollbackButton({
           )}
           {preview.data?.changes && (
             <p className="text-sm">
-              <span className="text-muted-foreground">Par rapport à la version en service : </span>
+              <span className="text-muted-foreground">Par rapport à la version en ligne : </span>
               {preview.data.changes.services.length + preview.data.changes.sections.length > 0 ? (
                 <ChangeSummary changes={{ ...preview.data.changes, variables: null }} />
               ) : (
@@ -105,7 +105,7 @@ export function RollbackButton({
             </p>
           )}
           {changedVariables.length > 0 && (
-            <div className="border-warning/40 bg-warning/10 flex items-start gap-2 rounded-lg border p-3 text-sm">
+            <div className="bg-warning-soft flex items-start gap-2 rounded-xl p-4 text-sm">
               <AlertTriangle className="text-warning mt-0.5 size-4 shrink-0" />
               <div className="min-w-0 space-y-1">
                 <p className="font-medium">
@@ -180,11 +180,11 @@ export function RollbackButton({
               </Button>
             )}
             <Button
-              variant={restoreData ? 'destructive' : 'default'}
+              variant="deploy"
               onClick={() => rollback.mutate({ variables: 'current', restoreData, confirm })}
               disabled={rollback.isPending || preview.isPending || blocked}
             >
-              {rollback.isPending ? <Loader2 className="animate-spin" /> : <RotateCcw />}
+              {rollback.isPending ? <Loader2 className="animate-spin" /> : <Undo2 />}
               {changedVariables.length > 0
                 ? 'Revenir en gardant les variables actuelles'
                 : 'Revenir à cette version'}

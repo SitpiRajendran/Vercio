@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link as RouterLink } from '@tanstack/react-router'
 import { Globe, Lock, Network, ScrollText, Server } from 'lucide-react'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
-import { envTarget } from '@/components/projects/project-overview-card'
+import { envTarget } from '@/components/projects/environment-parts'
 import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/components/workbench/workbench'
 import { containerStatus, TONE_TEXT } from '@/lib/overview'
@@ -282,7 +282,7 @@ export function TopologyMap({
                 </header>
                 <ul className="space-y-1">
                   {group.containers.map((container) => {
-                    const status = containerStatus(container)
+                    const status = containerStatus(container, group.env.incidents)
                     const id = container.id
                     return (
                       <li key={id}>
@@ -374,9 +374,12 @@ export function TopologyMap({
               </span>
             </h2>
             <span
-              className={cn('text-xs', TONE_TEXT[containerStatus(selectedItem.container).tone])}
+              className={cn(
+                'text-xs',
+                TONE_TEXT[containerStatus(selectedItem.container, selectedItem.env.incidents).tone],
+              )}
             >
-              {containerStatus(selectedItem.container).label}
+              {containerStatus(selectedItem.container, selectedItem.env.incidents).label}
             </span>
             <Button
               variant="outline"

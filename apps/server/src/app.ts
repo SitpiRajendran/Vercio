@@ -14,6 +14,7 @@ import { SessionStore } from './auth/sessions.js'
 import { ApiTokenStore } from './auth/api-tokens.js'
 import type { Config } from './config.js'
 import { spawnRunner, type CommandRunner } from './deploy/command.js'
+import { CrashRecovery } from './deploy/crash-recovery.js'
 import { DeploymentEngine } from './deploy/engine.js'
 import type { Database } from './db/client.js'
 import type { HostDriver } from './docker/host-driver.js'
@@ -132,7 +133,14 @@ export async function buildApp({
     log: app.log,
     dataDir: config.VERCIO_DATA_DIR,
   })
-  const containers = new ContainerWatcher({ db, host, engine, notifications, log: app.log })
+  const containers = new ContainerWatcher({
+    db,
+    host,
+    engine,
+    recovery: new CrashRecovery(db, engine),
+    notifications,
+    log: app.log,
+  })
   if (watchers) {
     disk.start()
     containers.start()

@@ -219,7 +219,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Configuration enregistrée et version en se
     await deploy({ version: 'current' })
     const [redeployed] = await history()
     expect(redeployed).toMatchObject({
-      trigger: 'user',
+      trigger: 'rollback',
       status: 'succeeded',
       rollbackOfId: current!.id,
       changes: { services: [], sections: [], variables: [] },

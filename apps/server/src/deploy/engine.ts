@@ -1,12 +1,13 @@
 import { EventEmitter } from 'node:events'
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
-import { and, desc, eq, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import { parse as parseYaml } from 'yaml'
 import type { VulnerabilityScanner } from '../security/scanner.js'
 import type { FastifyBaseLogger } from 'fastify'
 import { DataReplacedError, type BackupService } from '../backups/service.js'
 import {
+  autoRollbackSchema,
   composeProjectName,
   channelTag,
   sharedNetworkDockerName,
@@ -59,6 +60,7 @@ import {
   type Configuration,
   type TrackedImage,
 } from './changes.js'
+import { crashRollbackTarget, type CrashRollback } from './crash-recovery.js'
 import { composeFailure, describeComposeFailure } from './diagnostics.js'
 import type { VersionService } from '../versions/service.js'
 import { addPublishedPorts, pageRelays, withPage } from './published-ports.js'
@@ -198,7 +200,7 @@ export class DeploymentEngine {
         .where(
           and(
             eq(deployments.environmentId, row.environmentId),
-            eq(deployments.status, 'failed'),
+            or(eq(deployments.status, 'failed'), isNotNull(deployments.crashedAt)),
             lt(deployments.createdAt, row.createdAt),
           ),
         )
@@ -242,27 +244,55 @@ export class DeploymentEngine {
         restoreBackupId: request.restoreBackupId ?? null,
       })
       .returning()
-    const previous = this.#queues.get(environmentId) ?? Promise.resolve()
-    const next = previous
-      .then(async () => {
-        this.#active.add(environmentId)
-        try {
-          await this.execute(row!.id)
-        } finally {
-          this.#active.delete(environmentId)
-          this.#finishedAt.set(environmentId, Date.now())
-        }
-        // Hors de execute() : une notification ne peut ni faire échouer ni annuler le déploiement.
-        await this.reportRequest(row!.id)
-      })
-      .catch((error: unknown) => {
-        this.options.log.error(
-          { err: error, deploymentId: row!.id },
-          'Erreur inattendue du moteur de déploiement',
-        )
-      })
-    this.#queues.set(environmentId, next)
+    this.enqueue(environmentId, row!.id, async () => {
+      await this.occupy(environmentId, () => this.execute(row!.id))
+      // Hors de execute() : une notification ne peut ni faire échouer ni annuler le déploiement.
+      await this.reportRequest(row!.id)
+    })
     return this.summary(row!.id) as Promise<DeploymentSummary>
+  }
+
+  private enqueue(environmentId: string, deploymentId: string, task: () => Promise<void>): void {
+    const previous = this.#queues.get(environmentId) ?? Promise.resolve()
+    const next = previous.then(task).catch((error: unknown) => {
+      this.options.log.error(
+        { err: error, deploymentId },
+        'Erreur inattendue du moteur de déploiement',
+      )
+    })
+    this.#queues.set(environmentId, next)
+  }
+
+  private async occupy(environmentId: string, task: () => Promise<unknown>): Promise<void> {
+    this.#active.add(environmentId)
+    try {
+      await task()
+    } finally {
+      this.#active.delete(environmentId)
+      this.#finishedAt.set(environmentId, Date.now())
+    }
+  }
+
+  /**
+   * Remet la version d'avant quand un service plante en ligne. Vérifié à son tour dans la file :
+   * si un autre déploiement a été demandé entre-temps, il l'emporte.
+   */
+  rollbackAfterCrash({ environmentId, deploymentId, service, reason }: CrashRollback): void {
+    this.enqueue(environmentId, deploymentId, async () => {
+      const target = await crashRollbackTarget(this.db, deploymentId, service)
+      if (!target) return
+      await this.setStatus(deploymentId, { crashedAt: new Date(), error: reason })
+      await this.appendLog(deploymentId, `✖ ${reason}`, 'stderr')
+      const rollbackId = await this.createAutoRollback(
+        target.online,
+        target.previous.id,
+        null,
+        (line, stream = 'system') => this.appendLog(deploymentId, line, stream),
+      )
+      this.#failures.set(deploymentId, { afterStart: true, rollbackId })
+      await this.occupy(environmentId, () => this.execute(rollbackId, deploymentId))
+      await this.reportRequest(deploymentId)
+    })
   }
 
   /** Un déploiement attend déjà son tour : un nouvel appel de webhook peut s'y rattacher. */
@@ -279,7 +309,9 @@ export class DeploymentEngine {
    * Images qu'un déploiement lancé maintenant épinglerait, comparées à celles du dernier
    * déploiement réussi ou en cours. Sert aux webhooks : on ne redéploie que si une image a changé.
    */
-  async imagesChanged(environmentId: string): Promise<{ changed: boolean; tags: string[] }> {
+  async imagesChanged(
+    environmentId: string,
+  ): Promise<{ changed: boolean; refused: boolean; tags: string[] }> {
     const context = await this.loadContext(environmentId)
     const { images, versions } = await this.resolveImages(context, async () => {}, {
       commits: false,
@@ -303,7 +335,25 @@ export class DeploymentEngine {
     const changed =
       Object.keys(images).length > 0 &&
       (compared.length === 0 || compared.some((service) => previous[service] !== images[service]))
-    return { changed, tags }
+    return { changed, refused: changed && (await this.isRefused(environmentId, images)), tags }
+  }
+
+  private async isRefused(environmentId: string, images: Record<string, string>): Promise<boolean> {
+    const [latest, attempt] = await this.db
+      .select({ trigger: deployments.trigger, digests: deployments.digests })
+      .from(deployments)
+      .where(
+        and(
+          eq(deployments.environmentId, environmentId),
+          or(eq(deployments.trigger, 'auto_rollback'), isNull(deployments.rollbackOfId)),
+        ),
+      )
+      .orderBy(desc(deployments.createdAt))
+      .limit(2)
+    if (latest?.trigger !== 'auto_rollback' || !attempt) return false
+    const refused = (attempt.digests ?? {}) as Record<string, string>
+    const compared = Object.keys(images).filter((service) => service in refused)
+    return compared.length > 0 && compared.every((service) => refused[service] === images[service])
   }
 
   /**
@@ -552,9 +602,19 @@ export class DeploymentEngine {
     return items
   }
 
-  /** Ce que ferait un déploiement lancé maintenant, sans interroger les registries. */
-  async preview(environmentId: string): Promise<DeploymentPreview> {
+  /**
+   * Ce que ferait un déploiement lancé maintenant, sans interroger les registries.
+   * `refs` : versions choisies mais pas encore enregistrées, par source.
+   */
+  async preview(
+    environmentId: string,
+    refs: Record<string, string> = {},
+  ): Promise<DeploymentPreview> {
     const context = await this.loadContext(environmentId)
+    context.envSources = context.envSources.map((item) => ({
+      ...item,
+      ref: refs[item.appSourceId] ?? item.ref,
+    }))
     const current = await this.current(environmentId)
     let saved: Configuration
     try {
@@ -1225,7 +1285,9 @@ export class DeploymentEngine {
         )
       }
       const rollbackId =
-        afterStart && deployment.trigger !== 'auto_rollback'
+        afterStart &&
+        deployment.trigger !== 'auto_rollback' &&
+        (dataRestored || (await this.revertsOnStartFailure(deployment.environmentId, log)))
           ? await this.prepareAutoRollback(deployment, dataRestored ? safetyBackupId : null, log)
           : null
       await this.setStatus(deploymentId, {
@@ -1259,6 +1321,18 @@ export class DeploymentEngine {
     return this.#pluginDirs
   }
 
+  private async revertsOnStartFailure(
+    environmentId: string,
+    log: (line: string, stream?: DeploymentLogLine['stream']) => Promise<void>,
+  ): Promise<boolean> {
+    const { environment } = await this.loadContext(environmentId)
+    const { onStartFailure } = autoRollbackSchema.parse(environment.autoRollback)
+    if (!onStartFailure) {
+      await log('Retour à la version d’avant désactivé dans les paramètres du projet.')
+    }
+    return onStartFailure
+  }
+
   /** Crée le déploiement de retour vers la dernière version saine, s'il en existe une. */
   private async prepareAutoRollback(
     failed: DeploymentRow,
@@ -1281,12 +1355,21 @@ export class DeploymentEngine {
       await log('Aucune version précédente saine : pas de retour automatique.')
       return null
     }
+    return this.createAutoRollback(failed, previous.id, restoreBackupId, log)
+  }
+
+  private async createAutoRollback(
+    failed: DeploymentRow,
+    previousId: string,
+    restoreBackupId: string | null,
+    log: (line: string, stream?: DeploymentLogLine['stream']) => Promise<void>,
+  ): Promise<string> {
     const [rollback] = await this.db
       .insert(deployments)
       .values({
         environmentId: failed.environmentId,
         trigger: 'auto_rollback',
-        rollbackOfId: previous.id,
+        rollbackOfId: previousId,
         restoreBackupId,
       })
       .returning()
@@ -2261,6 +2344,7 @@ export function toSummary(row: DeploymentRow, username: string | null): Deployme
     versions: row.versions as DeploymentSummary['versions'],
     images: row.digests as Record<string, string>,
     error: row.error,
+    crashedAt: row.crashedAt?.toISOString() ?? null,
     rollbackOfId: row.rollbackOfId,
     backupId: row.backupId,
     restoreBackupId: row.restoreBackupId,

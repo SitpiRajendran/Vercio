@@ -5,14 +5,15 @@ import { cn } from '@/lib/utils'
 
 const STATUS: Record<
   DeploymentStatus,
-  { label: string; icon: LucideIcon; className: string; spin?: boolean }
+  { label: string; shortLabel?: string; icon: LucideIcon; className: string; spin?: boolean }
 > = {
   queued: { label: 'En attente', icon: CircleDashed, className: 'text-muted-foreground' },
   running: { label: 'En cours', icon: Loader2, className: 'text-brand', spin: true },
   succeeded: { label: 'Réussi', icon: CheckCircle2, className: 'text-success' },
   failed: { label: 'Échec', icon: XCircle, className: 'text-destructive' },
   rolled_back: {
-    label: 'Échec, version précédente rétablie',
+    label: 'Retiré, version d’avant remise',
+    shortLabel: 'Retiré',
     icon: Undo2,
     className: 'text-warning',
   },
@@ -29,27 +30,23 @@ export const TRIGGER_LABELS: Record<DeploymentSummary['trigger'], string> = {
 
 export function DeploymentStatusBadge({
   status,
+  compact = false,
   className,
 }: {
   status: DeploymentStatus
+  compact?: boolean
   className?: string
 }) {
-  const { label, icon: Icon, className: tone, spin } = STATUS[status]
+  const { label, shortLabel = label, icon: Icon, className: tone, spin } = STATUS[status]
   return (
     <Badge variant="outline" className={cn('gap-1.5', tone, className)}>
       <Icon className={cn('size-3.5 shrink-0', spin && 'animate-spin')} />
-      {label}
+      {compact ? shortLabel : label}
     </Badge>
   )
 }
 
 export const isFinal = (status: DeploymentStatus) => status !== 'queued' && status !== 'running'
-
-/** Tags déployés, lisibles : « v1.5 » ou « latest ». */
-export function deployedTags(deployment: DeploymentSummary): string {
-  const tags = [...new Set(Object.values(deployment.versions).map((version) => version.tag))]
-  return tags.join(', ') || 'images fixes'
-}
 
 /**
  * Ce qui a été déployé, précisément : le commit (ou le tag de version) derrière un tag mobile

@@ -98,7 +98,7 @@ function describe(item: ActivityItem, compact: boolean): Line {
           </Link>
         ),
         detail: [by, !compact ? deployment.error : null].filter(Boolean).join(' · ') || null,
-        badge: <DeploymentStatusBadge status={deployment.status} />,
+        badge: <DeploymentStatusBadge status={deployment.status} compact={compact} />,
       }
     }
     case 'webhook': {

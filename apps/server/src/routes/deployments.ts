@@ -26,6 +26,8 @@ import { auditAction, parseInput } from './helpers.js'
 
 const FINAL = new Set(['succeeded', 'failed', 'rolled_back', 'interrupted'])
 
+const previewRefsSchema = z.record(z.uuid(), z.string().trim().min(1).max(128))
+
 /** Déploiements : lancement, retour arrière, historique et journal en direct. */
 export const deploymentRoutes: FastifyPluginAsync<{
   db: Database
@@ -59,11 +61,12 @@ export const deploymentRoutes: FastifyPluginAsync<{
   /** Différences entre la configuration enregistrée et la version en service. */
   app.get('/projects/:id/environments/:envId/preview', viewer, async (request, reply) => {
     const params = parseInput(envParams, request.params, reply)
-    if (!params) return
+    const refs = params && parseInput(previewRefsSchema, request.query, reply)
+    if (!params || !refs) return
     if (!(await findEnvironment(params.id, params.envId))) {
       return reply.code(404).send({ error: 'Environnement introuvable' })
     }
-    return engine.preview(params.envId)
+    return engine.preview(params.envId, refs)
   })
 
   /** La configuration de la version en service remplace celle enregistrée. */
@@ -79,7 +82,7 @@ export const deploymentRoutes: FastifyPluginAsync<{
       if (!changes) {
         return reply
           .code(409)
-          .send({ error: 'La configuration en service ne peut pas être reprise ici' })
+          .send({ error: 'La configuration en ligne ne peut pas être reprise ici' })
       }
       await auditAction(
         db,
@@ -125,10 +128,11 @@ export const deploymentRoutes: FastifyPluginAsync<{
     if (!found) return reply.code(404).send({ error: 'Environnement introuvable' })
     const current = input.version === 'current' ? await engine.current(params.envId) : null
     if (input.version === 'current' && !current) {
-      return reply.code(409).send({ error: 'Aucune version en service à redéployer' })
+      return reply.code(409).send({ error: 'Aucune version en ligne à redéployer' })
     }
+    const reverted = current?.trigger === 'rollback' || current?.trigger === 'auto_rollback'
     const deployment = await engine.request(params.envId, {
-      trigger: 'user',
+      trigger: reverted ? 'rollback' : 'user',
       userId: request.user!.id,
       rollbackOfId: current?.id,
     })

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { EnvironmentView, ProjectView } from '@vercio/shared'
-import { envTarget } from '@/components/projects/project-overview-card'
+import { envTarget } from '@/components/projects/environment-parts'
 import { VariablesEditor } from '@/components/projects/variables-editor'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'

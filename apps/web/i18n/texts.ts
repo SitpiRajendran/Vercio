@@ -35,7 +35,10 @@ function decodeEntities(text: string): string {
   return text.replace(/&[a-z]+;/g, (entity) => ENTITIES[entity] ?? entity)
 }
 
+const STYLE_CLASSES = /(^| )(hover|aria-invalid):/
+
 export function looksFrench(key: string): boolean {
+  if (STYLE_CLASSES.test(key)) return false
   return FRENCH.test(key) || / [a-z]+ /.test(key)
 }
 

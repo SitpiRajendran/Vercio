@@ -2,6 +2,7 @@ import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { and, desc, eq, inArray, isNull, ne } from 'drizzle-orm'
 import { z } from 'zod'
 import {
+  autoRollbackSchema,
   addComposeServiceSchema,
   inlineComposeSchema,
   composeProjectName,
@@ -239,6 +240,7 @@ export const projectRoutes: FastifyPluginAsync<{
         slug: env.slug,
         composeProject: composeProjectName(project.slug, env.slug),
         restartPolicy: env.restartPolicy as RestartPolicy,
+        autoRollback: autoRollbackSchema.parse(env.autoRollback),
         migratingFrom: env.migratingFrom,
         publishedPorts: (env.publishedPorts as PublishedPortRule[]) ?? [],
         sources: envSources
@@ -977,6 +979,26 @@ export const projectRoutes: FastifyPluginAsync<{
         (port) => `${port.published}->${port.service}:${port.target}/${port.protocol}`,
       ),
     })
+    return projectView(params.id)
+  })
+
+  app.put('/:id/environments/:envId/auto-rollback', deployer, async (request, reply) => {
+    const params = parseInput(envParams, request.params, reply)
+    const input = params && parseInput(autoRollbackSchema, request.body, reply)
+    if (!params || !input) return
+    const found = await findEnvironment(params.id, params.envId)
+    if (!found) return reply.code(404).send({ error: 'Environnement introuvable' })
+    await db
+      .update(environments)
+      .set({ autoRollback: input })
+      .where(eq(environments.id, params.envId))
+    await auditAction(
+      db,
+      request,
+      'environment.auto_rollback',
+      `${found.project.slug}/${found.env.slug}`,
+      input,
+    )
     return projectView(params.id)
   })
 

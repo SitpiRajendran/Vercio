@@ -42,7 +42,7 @@ function Lists({ preview }: { preview: DeletionPreview }) {
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <List title="Supprimé" className="border-destructive/40">
+        <List title="Supprimé" className="bg-destructive-soft">
           <li>
             {containers.length > 0
               ? `${containers.length} conteneur${plural(containers.length)} et le réseau du projet`
@@ -95,7 +95,7 @@ function Lists({ preview }: { preview: DeletionPreview }) {
 
 function List({
   title,
-  className = '',
+  className = 'bg-card',
   children,
 }: {
   title: string
@@ -103,7 +103,7 @@ function List({
   children: ReactNode
 }) {
   return (
-    <div className={`min-w-0 space-y-1.5 rounded-lg border p-3 ${className}`}>
+    <div className={`min-w-0 space-y-1.5 rounded-xl p-4 ${className}`}>
       <p className="font-medium">{title}</p>
       <ul className="text-muted-foreground list-disc space-y-1 pl-4 text-xs">{children}</ul>
     </div>

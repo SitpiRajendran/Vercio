@@ -12,7 +12,13 @@ import {
   SquareTerminal,
   View,
 } from 'lucide-react'
-import type { ContainerUsage, ContainerView, PublishedPort, ResourceAlert } from '@vercio/shared'
+import type {
+  ContainerUsage,
+  ContainerView,
+  OverviewIncident,
+  PublishedPort,
+  ResourceAlert,
+} from '@vercio/shared'
 import { InspectSheet } from '@/components/containers/inspect-sheet'
 import { Button } from '@/components/ui/button'
 import {
@@ -38,6 +44,7 @@ export function ContainerList({
   containers,
   usage,
   alerts = [],
+  incidents = [],
   actions,
   className,
 }: {
@@ -46,13 +53,14 @@ export function ContainerList({
   usage?: Map<string, ContainerUsage>
   /** Saturations CPU ou mémoire des dernières 24 h. */
   alerts?: ResourceAlert[]
+  incidents?: OverviewIncident[]
   actions: ReturnType<typeof useContainerActions>
   className?: string
 }) {
   const [inspected, setInspected] = useState<ContainerView | null>(null)
   return (
     <>
-      <ul className={cn('bg-background divide-y rounded-lg border', className)}>
+      <ul className={cn('divide-y', className)}>
         {containers.map((container) => (
           <ContainerRow
             key={container.id}
@@ -60,6 +68,7 @@ export function ContainerList({
             container={container}
             usage={usage?.get(container.id)}
             alerts={alerts.filter((alert) => alert.service === container.service)}
+            status={containerStatus(container, incidents)}
             actions={actions}
             onInspect={() => setInspected(container)}
           />
@@ -80,6 +89,7 @@ function ContainerRow({
   container,
   usage,
   alerts,
+  status,
   actions,
   onInspect,
 }: {
@@ -87,21 +97,21 @@ function ContainerRow({
   container: ContainerView
   usage?: ContainerUsage
   alerts: ResourceAlert[]
+  status: ReturnType<typeof containerStatus>
   actions: ReturnType<typeof useContainerActions>
   onInspect: () => void
 }) {
   const workbench = useWorkbench()
-  const status = containerStatus(container)
   const running = isRunning(container)
   const pending = actions.pending?.service === container.service ? actions.pending.action : null
   const memoryHigh =
     usage && usage.memoryLimitBytes > 0 && usage.memoryBytes / usage.memoryLimitBytes > 0.9
 
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 text-sm">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5 text-sm">
       <StatusDot tone={status.tone} />
       <div className="min-w-28 flex-1 basis-40">
-        <p className="truncate font-medium" title={container.name}>
+        <p className="truncate font-semibold" title={container.name}>
           {container.service || container.name}
         </p>
         <p className={cn('truncate text-xs', TONE_TEXT[status.tone])} title={container.status}>
@@ -128,13 +138,12 @@ function ContainerRow({
           {formatBytes(usage.memoryBytes)}
         </p>
       )}
-      <div className="ml-auto flex shrink-0 items-center">
+      <div className="ml-auto flex shrink-0 items-center gap-1">
         {pending && <Loader2 className="text-muted-foreground mr-1 size-4 animate-spin" />}
         {workbench.canDeploy && !running && (
           <Button
             variant="ghost"
-            size="icon"
-            className="text-success size-8"
+            size="icon-sm"
             aria-label={`Démarrer ${container.service}`}
             title="Démarrer"
             disabled={actions.busy}
@@ -144,9 +153,8 @@ function ContainerRow({
           </Button>
         )}
         <Button
-          variant={status.tone === 'error' ? 'outline' : 'ghost'}
+          variant="outline"
           size="sm"
-          className={cn('h-8 px-3', status.tone === 'error' && 'text-destructive')}
           onClick={() => workbench.openLogs(target, container.service)}
         >
           <ScrollText />
@@ -155,8 +163,7 @@ function ContainerRow({
         {workbench.canUseTerminal && (
           <Button
             variant="ghost"
-            size="icon"
-            className="size-8"
+            size="icon-sm"
             aria-label={`Terminal dans ${container.service}`}
             title={container.state === 'running' ? 'Terminal' : 'Conteneur arrêté'}
             disabled={container.state !== 'running'}
@@ -173,12 +180,7 @@ function ContainerRow({
         )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8"
-              aria-label={`Actions sur ${container.service}`}
-            >
+            <Button variant="ghost" size="icon-sm" aria-label={`Actions sur ${container.service}`}>
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
@@ -226,7 +228,7 @@ export function PortChip({ port }: { port: PublishedPort }) {
   const local = port.ip === '127.0.0.1' || port.ip === '::1'
   const label = `${port.ip && !local ? `${port.ip}:` : ''}${port.hostPort}${port.protocol === 'tcp' ? '' : `/${port.protocol}`}`
   const className =
-    'inline-flex min-h-6 items-center gap-1 rounded-md border px-2 font-mono text-xs'
+    'bg-soft inline-flex min-h-7 items-center gap-1 rounded-full px-3 font-mono text-xs'
   if (local) {
     return (
       <span
@@ -254,7 +256,7 @@ export function PortChip({ port }: { port: PublishedPort }) {
       href={`http://${host.includes(':') ? `[${host}]` : host}:${port.hostPort}`}
       target="_blank"
       rel="noreferrer"
-      className={cn(className, 'hover:bg-accent')}
+      className={cn(className, 'hover:bg-soft-hover')}
       title={`Ouvert à tous sur le port ${port.hostPort} (→ ${port.containerPort} dans le conteneur) : accessible de l’extérieur si le pare-feu le permet`}
     >
       {label}
@@ -269,8 +271,8 @@ export function AlertChip({ alert }: { alert: ResourceAlert }) {
   return (
     <span
       className={cn(
-        'inline-flex min-h-6 items-center gap-1 rounded-md border px-2 text-xs',
-        alert.active ? 'border-destructive/40 text-destructive' : 'border-warning/40 text-warning',
+        'inline-flex min-h-7 items-center gap-1 rounded-full px-3 text-xs',
+        alert.active ? 'bg-destructive-soft text-destructive' : 'bg-warning-soft text-warning',
       )}
       title={`${alert.episodes} épisode${alert.episodes > 1 ? 's' : ''} de saturation sur 24 h, pic à ${alert.peak} %${alert.metric === 'cpu' ? ' d’un cœur' : ' de la limite'}${alert.active ? ' ; en cours' : ''}`}
     >

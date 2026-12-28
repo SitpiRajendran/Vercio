@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/layout/app-layout'
 import { StickyTabsList } from '@/components/layout/sticky-tabs-list'
 import { AppearanceDialog } from '@/components/projects/appearance-dialog'
 import { ConfigurationBanner } from '@/components/projects/configuration-banner'
+import { lastDeploymentRejected } from '@/components/projects/environment-alerts'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
 import {
   BackupLine,
@@ -16,10 +17,8 @@ import {
   EnvironmentActions,
   EnvironmentPills,
   useChosenEnvironment,
-  VersionLine,
-  ImageUpdatesLine,
   VulnerabilityLine,
-} from '@/components/projects/project-overview-card'
+} from '@/components/projects/environment-parts'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsTrigger } from '@/components/ui/tabs'
 import { useWorkbench } from '@/components/workbench/workbench'
@@ -175,6 +174,7 @@ function EnvironmentPage({
   const target = envTarget(project, environment)
   const actions = useContainerActions(target)
   const status = live ? environmentStatus(live) : null
+  const alertInOverview = tab === 'apercu' && live !== undefined && lastDeploymentRejected(live)
   const services = [...new Set(live?.containers.map((container) => container.service))].sort()
   const [logService, setLogService] = useState<string | null>(null)
   // Onglet « Base de données » : seulement si une base PostgreSQL est reconnue (rôle deployer).
@@ -190,12 +190,12 @@ function EnvironmentPage({
             <button
               type="button"
               onClick={onEditAppearance}
-              className="group relative shrink-0 rounded-[10px]"
+              className="group relative shrink-0 rounded-[14px]"
               aria-label="Changer l’icône ou l’image du projet"
               title="Changer l’icône ou l’image"
             >
               <ProjectAvatar project={project} size="lg" />
-              <span className="bg-background absolute -right-1 -bottom-1 rounded-md border p-1 group-hover:bg-accent">
+              <span className="bg-background absolute -right-1 -bottom-1 rounded-full p-1.5 group-hover:bg-accent">
                 <Pencil className="size-3" />
               </span>
             </button>
@@ -216,18 +216,16 @@ function EnvironmentPage({
           </span>
         }
         description={
-          <span className="flex flex-wrap items-center gap-x-2 text-xs">
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             {status && (
               <span className={cn('flex items-center gap-1.5 font-medium', TONE_TEXT[status.tone])}>
                 <StatusDot tone={status.tone} />
                 {status.label}
               </span>
             )}
-            {live && <VersionLine env={live} />}
             {live && <BackupLine env={live} projectSlug={project.slug} />}
-            {live && <ImageUpdatesLine target={target} env={live} />}
             {live && <VulnerabilityLine target={target} env={live} projectSlug={project.slug} />}
-            {project.description && <span>· {project.description}</span>}
+            {project.description && <span>{project.description}</span>}
           </span>
         }
         actions={
@@ -236,8 +234,8 @@ function EnvironmentPage({
           )
         }
       />
-      <div className="space-y-8 p-4 md:space-y-10 md:p-6">
-        <ConfigurationBanner project={project} environment={environment} />
+      <div className="space-y-4 p-4 md:px-8 md:py-4">
+        {!alertInOverview && <ConfigurationBanner project={project} environment={environment} />}
         <Tabs value={tab} onValueChange={(value) => onTab(value as Tab)}>
           <StickyTabsList>
             <TabsTrigger value="apercu">Vue d’ensemble</TabsTrigger>
@@ -262,7 +260,7 @@ function EnvironmentPage({
           </TabsContent>
           <TabsContent value="logs" className="pt-4">
             <LogViewer
-              className="h-[calc(100svh-15rem)] min-h-96"
+              className="h-[calc(100svh-14rem)] min-h-96"
               projectId={project.id}
               envId={environment.id}
               service={logService}

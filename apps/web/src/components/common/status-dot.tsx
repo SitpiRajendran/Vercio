@@ -51,7 +51,7 @@ export function StatusDot({
     case 'ok':
       return (
         <span {...a11y} className={box}>
-          <span className="bg-success size-2.5 rounded-full" />
+          <span className="bg-success-mark size-2.5 rounded-full" />
         </span>
       )
   }

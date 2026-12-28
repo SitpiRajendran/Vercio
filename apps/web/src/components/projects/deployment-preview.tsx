@@ -36,10 +36,7 @@ export function MissingVariablesWarning({
 
 function Warning({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div
-      role="alert"
-      className="border-warning/40 bg-warning/10 flex items-start gap-2 rounded-lg border p-3 text-sm"
-    >
+    <div role="alert" className="bg-warning-soft flex items-start gap-2 rounded-xl p-4 text-sm">
       <AlertTriangle className="text-warning mt-0.5 size-4 shrink-0" />
       <div className="min-w-0 space-y-1">
         <p className="font-medium">{title}</p>
@@ -61,7 +58,7 @@ export function DeploymentPreviewDetails({
   return (
     <div className="space-y-4">
       {error && (
-        <Warning title="Comparaison impossible avec la version en service">
+        <Warning title="Comparaison impossible avec la version en ligne">
           {translateMessage(error)}
         </Warning>
       )}
@@ -79,12 +76,12 @@ export function DeploymentPreviewDetails({
       <MissingVariablesWarning missing={preview.missingVariables} />
       {changes && environment.current && (
         <>
-          <ScrollRegion label="Ce que le déploiement va changer" className="rounded-lg border">
+          <ScrollRegion label="Ce que le déploiement va changer" className="bg-card rounded-xl">
             <table className="w-full text-sm">
               <thead className="text-muted-foreground text-left text-xs">
                 <tr className="border-b">
                   <th className="px-3 py-2 font-medium">Service</th>
-                  <th className="px-3 py-2 font-medium">En service</th>
+                  <th className="px-3 py-2 font-medium">En ligne</th>
                   <th className="px-3 py-2 font-medium">Après le déploiement</th>
                 </tr>
               </thead>
@@ -112,7 +109,7 @@ export function DeploymentPreviewDetails({
             <dt className="text-muted-foreground">Variables</dt>
             <dd>
               {changes.variables === null
-                ? 'Non comparables : la version en service ne les a pas enregistrées'
+                ? 'Non comparables : la version en ligne ne les a pas enregistrées'
                 : changes.variables.length
                   ? describeVariables(changes.variables)
                   : 'Identiques'}
@@ -128,7 +125,7 @@ export function DeploymentPreviewDetails({
           </dl>
           {!hasChanges(changes) && (
             <p className="text-muted-foreground text-sm">
-              La configuration enregistrée est celle en service. Les images sont téléchargées à
+              La configuration enregistrée est celle en ligne. Les images sont téléchargées à
               nouveau.
             </p>
           )}
@@ -140,7 +137,7 @@ export function DeploymentPreviewDetails({
 
 function ChangedService({ change }: { change: ServiceChange }) {
   return (
-    <tr className="bg-brand/5 align-top">
+    <tr className="bg-accent align-top">
       <td className="px-3 py-2 font-medium">{change.service}</td>
       <td className="px-3 py-2">
         {change.kind === 'added' ? (

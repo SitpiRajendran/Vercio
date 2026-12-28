@@ -11,7 +11,7 @@ import {
 } from '@vercio/shared'
 import { ChangeSummary } from '@/components/projects/configuration-changes'
 import { isFinal } from '@/components/projects/deployment-status'
-import { envTarget } from '@/components/projects/project-overview-card'
+import { envTarget } from '@/components/projects/environment-parts'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -29,7 +29,7 @@ import { cn } from '@/lib/utils'
 
 function reason(current: DeploymentSummary, preview: DeploymentPreview): string {
   if (preview.failed) {
-    return `Le fichier Compose enregistré a échoué le ${formatDateTime(preview.failed.at)}. La version en service est celle du ${formatDateTime(current.createdAt)}.`
+    return `Le fichier Compose enregistré a échoué le ${formatDateTime(preview.failed.at)}. La version en ligne est celle du ${formatDateTime(current.createdAt)}.`
   }
   if (current.trigger === 'rollback') {
     return 'Vous êtes revenu à une version antérieure. Un déploiement remettrait la configuration enregistrée.'
@@ -41,9 +41,12 @@ function reason(current: DeploymentSummary, preview: DeploymentPreview): string 
 export function ConfigurationBanner({
   project,
   environment,
+  belowAlert = false,
 }: {
   project: ProjectView
   environment: EnvironmentView
+  /** L'échec est déjà expliqué par l'alerte juste au-dessus. */
+  belowAlert?: boolean
 }) {
   const workbench = useWorkbench()
   const [restoring, setRestoring] = useState(false)
@@ -52,14 +55,14 @@ export function ConfigurationBanner({
   const deploying = lastDeployment && !isFinal(lastDeployment.status)
   if (!preview?.changes || !current || deploying || !hasChanges(preview.changes)) return null
 
-  const risky = preview.failed !== null || current.trigger === 'rollback'
+  const risky = !belowAlert && (preview.failed !== null || current.trigger === 'rollback')
   const Icon = risky ? AlertTriangle : Info
   return (
     <section
       aria-label="Configuration non déployée"
       className={cn(
-        'space-y-3 rounded-lg border p-4 text-sm',
-        risky && 'border-warning/40 bg-warning/10',
+        'space-y-3 rounded-2xl p-4 text-sm md:px-5',
+        risky ? 'bg-warning-soft' : 'bg-card',
       )}
     >
       <div className="flex items-start gap-3">
@@ -67,8 +70,8 @@ export function ConfigurationBanner({
           className={cn('mt-0.5 size-4 shrink-0', risky ? 'text-warning' : 'text-muted-foreground')}
         />
         <div className="min-w-0 space-y-1">
-          <p className="font-medium">La configuration enregistrée n’est pas celle en service</p>
-          <p className="text-muted-foreground">{reason(current, preview)}</p>
+          <p className="font-medium">La configuration enregistrée n’est pas celle en ligne</p>
+          {!belowAlert && <p className="text-muted-foreground">{reason(current, preview)}</p>}
           <p className="text-xs">
             <ChangeSummary changes={preview.changes} />
           </p>
@@ -88,7 +91,7 @@ export function ConfigurationBanner({
         {workbench.isAdmin && preview.restorable && (
           <Button size="sm" variant="ghost" onClick={() => setRestoring(true)}>
             <Undo2 />
-            Reprendre la configuration en service
+            Reprendre la configuration en ligne
           </Button>
         )}
       </div>
@@ -120,7 +123,7 @@ function RestoreConfigurationDialog({
   const restore = useMutation({
     mutationFn: () => api.deployments.restoreConfiguration(project.id, environment.id),
     onSuccess: async () => {
-      toast.success('Configuration en service reprise')
+      toast.success('Configuration en ligne reprise')
       await queryClient.invalidateQueries({ queryKey: ['projects'] })
       onClose()
     },
@@ -129,19 +132,19 @@ function RestoreConfigurationDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Reprendre la configuration en service ?</DialogTitle>
+          <DialogTitle>Reprendre la configuration en ligne ?</DialogTitle>
           <DialogDescription>
-            Les modifications enregistrées et jamais mises en service seront perdues. Les conteneurs
+            Les modifications enregistrées et jamais mises en ligne seront perdues. Les conteneurs
             ne sont pas touchés.
           </DialogDescription>
         </DialogHeader>
         <ul className="list-disc space-y-1 pl-5 text-sm">
           {services.length + sections.length > 0 && (
-            <li>Le fichier Compose et les versions suivies redeviennent ceux en service.</li>
+            <li>Le fichier Compose et les versions suivies redeviennent ceux en ligne.</li>
           )}
           {Boolean(variables?.length) && (
             <li>
-              Variables remises à leur valeur en service :{' '}
+              Variables remises à leur valeur en ligne :{' '}
               {variables!
                 .map((item) => (item.kind === 'added' ? `${item.key} (supprimée)` : item.key))
                 .join(', ')}
@@ -165,7 +168,7 @@ function RestoreConfigurationDialog({
           </Button>
           <Button onClick={() => restore.mutate()} disabled={restore.isPending}>
             {restore.isPending ? <Loader2 className="animate-spin" /> : <Undo2 />}
-            Reprendre la configuration en service
+            Reprendre la configuration en ligne
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -4,3 +4,4 @@ LICENSE
 apps/server/drizzle/
 .*/skills/
 skills-lock.json
+design/maquettes/*.html

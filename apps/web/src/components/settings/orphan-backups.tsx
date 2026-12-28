@@ -46,8 +46,8 @@ export function OrphanBackups() {
         </p>
       </div>
       {[...groups].map(([name, backups]) => (
-        <div key={name} className="overflow-hidden rounded-lg border">
-          <p className="bg-muted/40 border-b px-3 py-2 text-sm font-medium">
+        <div key={name} className="bg-card overflow-hidden rounded-2xl">
+          <p className="border-b px-4 py-3 text-sm font-medium md:px-5">
             {name}
             <span className="text-muted-foreground ml-2 text-xs font-normal">
               supprimé le {formatDate(backups[0]!.deletedAt)}
@@ -67,7 +67,7 @@ export function OrphanBackups() {
 
 function OrphanRow({ backup, onRemove }: { backup: OrphanBackupView; onRemove: () => void }) {
   return (
-    <li className="flex items-start gap-3 px-3 py-2 text-sm">
+    <li className="flex items-start gap-3 px-4 py-3 text-sm md:px-5">
       <div className="min-w-0 flex-1 space-y-1">
         <p className="font-medium">{formatDateTime(backup.startedAt)}</p>
         <p className="text-muted-foreground text-xs">
@@ -96,7 +96,7 @@ function OrphanRow({ backup, onRemove }: { backup: OrphanBackupView; onRemove: (
       <Button
         size="icon"
         variant="ghost"
-        className="text-muted-foreground hover:text-destructive size-7"
+        className="text-muted-foreground size-7"
         aria-label="Supprimer la sauvegarde"
         onClick={onRemove}
       >

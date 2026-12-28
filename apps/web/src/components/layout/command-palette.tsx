@@ -144,14 +144,14 @@ export function CommandPalette() {
           projectCommands.push({
             id: `deploy-${env.id}`,
             group: 'Projets',
-            label: `${env.current ? 'Mettre à jour' : 'Déployer'} ${where}`,
+            label: `Déployer ${where}`,
             keywords: 'deployer pull',
             icon: <Rocket />,
             run: () => workbench.openDeploy(target),
           })
         }
         for (const container of env.containers) {
-          const status = containerStatus(container)
+          const status = containerStatus(container, env.incidents)
           const dot = <StatusDot tone={status.tone} />
           containerCommands.push({
             id: `logs-${container.id}`,

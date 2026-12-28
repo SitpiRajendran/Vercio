@@ -169,6 +169,13 @@
       "when": 1798419872004,
       "tag": "0023_configuration_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798465882922,
+      "tag": "0024_auto_rollback",
+      "breakpoints": true
     }
   ]
 }

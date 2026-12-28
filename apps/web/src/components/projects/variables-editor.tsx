@@ -124,7 +124,7 @@ export function VariablesEditor({
   own: VariableView[]
   /** Absente : fichier Compose illisible, services inconnus. */
   analysis: ComposeAnalysis | undefined
-  /** Modifications enregistrées, pas encore en service. */
+  /** Modifications enregistrées, pas encore en ligne. */
   pending: VariableChange[]
   canEdit: boolean
   onDeploy: () => void
@@ -455,8 +455,8 @@ export function VariablesEditor({
           <p className="min-w-0 flex-1 basis-60">
             <span aria-hidden className="bg-warning mr-2 inline-block size-2 rounded-full" />
             {pending.length === 1
-              ? '1 modification enregistrée, pas encore en service'
-              : `${pending.length} modifications enregistrées, pas encore en service`}
+              ? '1 modification enregistrée, pas encore en ligne'
+              : `${pending.length} modifications enregistrées, pas encore en ligne`}
             <span className="text-muted-foreground block pl-4 text-xs">
               {describeVariables(pending)}
             </span>
@@ -464,7 +464,7 @@ export function VariablesEditor({
           {canEdit && (
             <Button size="sm" variant="outline" onClick={onDeploy}>
               <Rocket />
-              Redéployer…
+              Déployer…
             </Button>
           )}
         </div>

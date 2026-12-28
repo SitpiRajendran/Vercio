@@ -1,5 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import type { ContainerView, OverviewEnvironment, OverviewView } from '@vercio/shared'
+import type {
+  ContainerView,
+  OverviewEnvironment,
+  OverviewIncident,
+  OverviewView,
+} from '@vercio/shared'
 import { api } from '@/lib/api'
 
 export type Tone = 'ok' | 'warning' | 'error' | 'stopped' | 'busy'
@@ -67,7 +72,13 @@ export function exitCode(container: Pick<ContainerView, 'status'>): number | nul
 /** Arrêts normaux : demandé (0), SIGTERM (143), SIGKILL après délai (137). */
 const NORMAL_EXITS = new Set([0, 137, 143])
 
-export function containerStatus(container: ContainerView): { tone: Tone; label: string } {
+export const incidentOf = (container: ContainerView, incidents: OverviewIncident[]) =>
+  incidents.find((incident) => incident.service === container.service)
+
+export function containerStatus(
+  container: ContainerView,
+  incidents: OverviewIncident[] = [],
+): { tone: Tone; label: string } {
   const { state, health } = container
   if (state === 'running') {
     if (health === 'unhealthy') return { tone: 'error', label: 'Ne répond plus' }
@@ -82,6 +93,9 @@ export function containerStatus(container: ContainerView): { tone: Tone; label: 
     const code = exitCode(container)
     if (code !== null && !NORMAL_EXITS.has(code)) {
       return { tone: 'error', label: `Planté (code ${code})` }
+    }
+    if (incidentOf(container, incidents)?.type === 'down') {
+      return { tone: 'error', label: 'Arrêté tout seul' }
     }
     return { tone: 'stopped', label: 'Arrêté' }
   }
@@ -102,7 +116,7 @@ export function environmentStatus(env: OverviewEnvironment): { tone: Tone; label
     if (last?.status === 'failed') return { tone: 'error', label: 'Déploiement échoué' }
     return { tone: 'stopped', label: env.current ? 'Aucun conteneur' : 'Jamais déployé' }
   }
-  const tones = containers.map((container) => containerStatus(container).tone)
+  const tones = containers.map((container) => containerStatus(container, env.incidents).tone)
   const running = containers.filter((container) => container.state === 'running').length
   if (tones.includes('error')) {
     const count = tones.filter((tone) => tone === 'error').length
@@ -110,6 +124,7 @@ export function environmentStatus(env: OverviewEnvironment): { tone: Tone; label
   }
   if (running === 0) return { tone: 'stopped', label: 'Arrêté' }
   if (last?.status === 'failed') return { tone: 'warning', label: 'Dernier déploiement échoué' }
+  if (env.refused) return { tone: 'warning', label: 'Dernier commit refusé' }
   const saturated = env.alerts.filter((alert) => alert.active)
   if (saturated.length) {
     return {
