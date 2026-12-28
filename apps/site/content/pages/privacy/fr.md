@@ -2,7 +2,7 @@
 slug: confidentialite
 title: Confidentialité
 description: Ce que ce site et Vercio font de vos données : très peu, sans cookie ni traceur publicitaire.
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 ## Ce site
@@ -25,8 +25,8 @@ Le responsable du traitement est Sitpi Corp., dont les coordonnées figurent dan
 
 Cloudflare et GitHub sont des sociétés américaines. D’après leurs propres documents, ces transferts reposent sur le Data Privacy Framework ou sur des clauses contractuelles types.
 
-Vous pouvez demander l’accès à vos données, leur rectification, leur effacement, leur limitation ou leur portabilité, ou vous opposer à leur traitement, en écrivant à [contact@getkaptur.app](mailto:contact@getkaptur.app). Vous recevez une réponse sous un mois. Votre message est supprimé une fois la réponse apportée, sauf obligation légale. Vous pouvez aussi saisir la [CNIL](https://www.cnil.fr).
+Vous pouvez demander l’accès à vos données, leur rectification, leur effacement, leur limitation ou leur portabilité, ou vous opposer à leur traitement, en écrivant à [contact@sitpi.pro](mailto:contact@sitpi.pro). Vous recevez une réponse sous un mois. Votre message est supprimé une fois la réponse apportée, sauf obligation légale. Vous pouvez aussi saisir la [CNIL](https://www.cnil.fr).
 
 ## Une question ?
 
-Écrivez à [contact@getkaptur.app](mailto:contact@getkaptur.app), ou sur [GitHub](https://github.com/SitpiRajendran/Vercio/issues) pour une question sur le logiciel. Les messages sur GitHub sont publics : n’y mettez rien de personnel.
+Écrivez à [contact@sitpi.pro](mailto:contact@sitpi.pro), ou sur [GitHub](https://github.com/SitpiRajendran/Vercio/issues) pour une question sur le logiciel. Les messages sur GitHub sont publics : n’y mettez rien de personnel.

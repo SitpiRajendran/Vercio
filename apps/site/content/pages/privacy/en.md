@@ -2,7 +2,7 @@
 slug: privacy
 title: Privacy
 description: What this site and Vercio do with your data: very little, with no cookies and no advertising trackers.
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 ## This site
@@ -25,8 +25,8 @@ The data controller is Sitpi Corp., whose details are in the [legal notice](page
 
 Cloudflare and GitHub are US companies. According to their own documents, these transfers rely on the Data Privacy Framework or on standard contractual clauses.
 
-You can ask for access, correction, deletion, restriction or portability of your data, or object to its processing, by writing to [contact@getkaptur.app](mailto:contact@getkaptur.app). You get a reply within one month. Your message is deleted once answered, unless the law requires otherwise. You can also contact the French authority, the [CNIL](https://www.cnil.fr), or the one in your country.
+You can ask for access, correction, deletion, restriction or portability of your data, or object to its processing, by writing to [contact@sitpi.pro](mailto:contact@sitpi.pro). You get a reply within one month. Your message is deleted once answered, unless the law requires otherwise. You can also contact the French authority, the [CNIL](https://www.cnil.fr), or the one in your country.
 
 ## A question?
 
-Write to [contact@getkaptur.app](mailto:contact@getkaptur.app), or on [GitHub](https://github.com/SitpiRajendran/Vercio/issues) for a question about the software. Messages on GitHub are public: do not include anything personal.
+Write to [contact@sitpi.pro](mailto:contact@sitpi.pro), or on [GitHub](https://github.com/SitpiRajendran/Vercio/issues) for a question about the software. Messages on GitHub are public: do not include anything personal.

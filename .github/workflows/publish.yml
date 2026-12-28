@@ -3,9 +3,11 @@ name: Publish
 # Dépôt public : scripts/release.sh pousse la version sur une branche release/vX.Y.Z. Ce workflow
 # recrée le commit « 🔖 Release vX.Y.Z » par l'API GitHub, qui le signe (Verified), le place sur
 # main, construit les images latest et vX.Y.Z, pose le tag, crée la release et supprime la branche.
+# scripts/publish-site.sh pousse le site seul sur une branche site/* : même commit signé sur main,
+# mais ni image, ni tag, ni release.
 on:
   push:
-    branches: ['release/**']
+    branches: ['release/**', 'site/**']
 
 concurrency: publish
 
@@ -20,6 +22,8 @@ jobs:
       version: ${{ steps.commit.outputs.version }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - name: Commit signé sur main
         id: commit
         env:
@@ -29,17 +33,25 @@ jobs:
           set -euo pipefail
           repo="repos/$GITHUB_REPOSITORY"
           subject="$(git log -1 --format=%s)"
-          version="$(printf '%s' "$subject" | sed -nE 's/^🔖 Release v([0-9]+\.[0-9]+\.[0-9]+)$/\1/p')"
-          [ -n "$version" ] || { echo "Message attendu : « 🔖 Release vX.Y.Z », reçu : $subject" >&2; exit 1; }
-          if gh api "$repo/git/ref/tags/v$version" >/dev/null 2>&1; then
-            echo "v$version existe déjà" >&2
-            exit 1
+          version=''
+          if [[ "$BRANCH" == release/* ]]; then
+            version="$(printf '%s' "$subject" | sed -nE 's/^🔖 Release v([0-9]+\.[0-9]+\.[0-9]+)$/\1/p')"
+            [ -n "$version" ] || { echo "Message attendu : « 🔖 Release vX.Y.Z », reçu : $subject" >&2; exit 1; }
+            if gh api "$repo/git/ref/tags/v$version" >/dev/null 2>&1; then
+              echo "v$version existe déjà" >&2
+              exit 1
+            fi
           fi
 
           # Parent : le main actuel s'il est signé ; sinon nouveau départ, pour un historique
           # entièrement vérifié.
           parents='[]'
           head="$(gh api "$repo/git/ref/heads/main" --jq .object.sha 2>/dev/null || true)"
+          if [ -z "$version" ] && [ "$(git rev-parse 'HEAD^')" != "$head" ]; then
+            gh api -X DELETE "$repo/git/refs/heads/$BRANCH"
+            echo "main a changé depuis : relancez scripts/publish-site.sh" >&2
+            exit 1
+          fi
           if [ -n "$head" ] && [ "$(gh api "$repo/commits/$head" --jq .commit.verification.verified)" = true ]; then
             parents="[\"$head\"]"
           fi
@@ -77,6 +89,7 @@ jobs:
 
   image:
     needs: commit
+    if: needs.commit.outputs.version != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read

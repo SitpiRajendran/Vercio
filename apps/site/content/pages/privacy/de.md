@@ -2,7 +2,7 @@
 slug: datenschutz
 title: Datenschutz
 description: Was diese Website und Vercio mit deinen Daten machen: sehr wenig, ohne Cookies und ohne Werbetracker.
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 ## Diese Website
@@ -25,8 +25,8 @@ Verantwortlich ist Sitpi Corp., die Kontaktdaten stehen im [Impressum](page:lega
 
 Cloudflare und GitHub sind US-Unternehmen. Nach ihren eigenen Angaben beruhen diese Übermittlungen auf dem Data Privacy Framework oder auf Standardvertragsklauseln.
 
-Du kannst Auskunft, Berichtigung, Löschung, Einschränkung oder Übertragung deiner Daten verlangen oder der Verarbeitung widersprechen: Schreib an [contact@getkaptur.app](mailto:contact@getkaptur.app). Du bekommst innerhalb eines Monats eine Antwort. Deine Nachricht wird danach gelöscht, sofern keine gesetzliche Pflicht dagegensteht. Du kannst dich auch an die französische Behörde [CNIL](https://www.cnil.fr) oder an die Datenschutzbehörde deines Landes wenden.
+Du kannst Auskunft, Berichtigung, Löschung, Einschränkung oder Übertragung deiner Daten verlangen oder der Verarbeitung widersprechen: Schreib an [contact@sitpi.pro](mailto:contact@sitpi.pro). Du bekommst innerhalb eines Monats eine Antwort. Deine Nachricht wird danach gelöscht, sofern keine gesetzliche Pflicht dagegensteht. Du kannst dich auch an die französische Behörde [CNIL](https://www.cnil.fr) oder an die Datenschutzbehörde deines Landes wenden.
 
 ## Eine Frage?
 
-Schreib an [contact@getkaptur.app](mailto:contact@getkaptur.app) oder bei Fragen zur Software auf [GitHub](https://github.com/SitpiRajendran/Vercio/issues). Nachrichten auf GitHub sind öffentlich: Gib dort nichts Persönliches an.
+Schreib an [contact@sitpi.pro](mailto:contact@sitpi.pro) oder bei Fragen zur Software auf [GitHub](https://github.com/SitpiRajendran/Vercio/issues). Nachrichten auf GitHub sind öffentlich: Gib dort nichts Persönliches an.

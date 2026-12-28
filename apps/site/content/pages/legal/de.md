@@ -2,16 +2,17 @@
 slug: impressum
 title: Impressum
 description: Wer die Website von Vercio betreibt und hostet, und wie du uns erreichst.
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 ## Angaben gemäß § 5 DDG
 
-Sitpi Corp., Einzelunternehmen von Sitpi Rajendran, verantwortlich für den Inhalt.
+Sitpi Rajendran EI („entrepreneur individuel“, Einzelunternehmer nach französischem Recht), Geschäftsbezeichnung Sitpi Corp., verantwortlich für den Inhalt.
 
 - SIRET (Frankreich): 878 486 992 00018
+- Handelsregister: 878 486 992 RCS Melun (Frankreich)
 - Anschrift: 5 rue Arthur Rimbaud, 77680 Roissy-en-Brie, Frankreich
-- E-Mail: [contact@getkaptur.app](mailto:contact@getkaptur.app)
+- E-Mail: [contact@sitpi.pro](mailto:contact@sitpi.pro)
 - Telefon: +33 9 79 56 27 23
 
 ## Hosting
