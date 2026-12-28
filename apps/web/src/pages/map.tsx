@@ -24,7 +24,7 @@ export function MapPage() {
         title="Carte et ports"
         description="Qui communique avec qui, par quel réseau, et ce qui est ouvert sur l’hôte"
       />
-      <div className="p-4 md:p-6">
+      <div className="p-4 md:px-10 md:py-6">
         <Tabs value={tab} onValueChange={setTab}>
           <StickyTabsList>
             <TabsTrigger value="carte">Carte</TabsTrigger>

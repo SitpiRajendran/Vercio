@@ -45,12 +45,6 @@ export function DeploymentStatusBadge({
 
 export const isFinal = (status: DeploymentStatus) => status !== 'queued' && status !== 'running'
 
-/** Tags déployés, lisibles : « v1.5 » ou « latest ». */
-export function deployedTags(deployment: DeploymentSummary): string {
-  const tags = [...new Set(Object.values(deployment.versions).map((version) => version.tag))]
-  return tags.join(', ') || 'images fixes'
-}
-
 /**
  * Ce qui a été déployé, précisément : le commit (ou le tag de version) derrière un tag mobile
  * comme `prod`, quand il est connu ; sinon le tag.

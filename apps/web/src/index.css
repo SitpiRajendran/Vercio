@@ -13,25 +13,32 @@
   --logo-accent: var(--lagoon);
   --logo-ink: var(--ink);
   --brand: #006e8c;
-  --radius: 0.5rem;
   --background: #ffffff;
-  --foreground: #0a1216;
+  --foreground: #07151b;
   --card: #f1f5f6;
-  --card-foreground: #0a1216;
+  --card-foreground: #07151b;
   --popover: #ffffff;
-  --popover-foreground: #0a1216;
-  --primary: var(--lagoon);
-  --primary-foreground: var(--ink);
+  --popover-foreground: #07151b;
+  --primary: var(--ink);
+  --primary-foreground: #ffffff;
+  --deploy: var(--lagoon);
+  --deploy-foreground: var(--ink);
+  --soft: rgb(7 21 27 / 0.07);
+  --soft-hover: rgb(7 21 27 / 0.13);
   --secondary: #dfe7ea;
-  --secondary-foreground: #0a1216;
+  --secondary-foreground: #07151b;
   --muted: #e4ebee;
   --muted-foreground: #465560;
   --accent: #ddf6fd;
-  --accent-foreground: #0a1216;
+  --accent-foreground: #07151b;
   --destructive: #b3261e;
   --destructive-foreground: #ffffff;
   --success: #0e6b37;
+  --success-mark: #12864a;
+  --success-soft: #dcf3e5;
   --warning: #994300;
+  --warning-soft: #fff0d6;
+  --destructive-soft: #fdeceb;
   --warning-foreground: #ffffff;
   --chart: #006e8c;
   --border: #d3dde1;
@@ -40,22 +47,26 @@
   --console: #07151b;
   --console-foreground: #dbe5e9;
   --console-muted: #93a5ae;
-  --sidebar: #e6edf0;
-  --sidebar-foreground: #0a1216;
-  --sidebar-accent: #d3dfe4;
-  --sidebar-accent-foreground: #0a1216;
-  --sidebar-border: #c6d2d7;
+  --sidebar: #f1f5f6;
+  --sidebar-foreground: #07151b;
+  --sidebar-accent: #dfe7ea;
+  --sidebar-accent-foreground: #07151b;
+  --sidebar-border: #d9e1e4;
 }
 
 .dark {
   color-scheme: dark;
   --logo-ink: #ffffff;
   --brand: #4fd4f7;
-  --background: #0a1216;
+  --background: #07151b;
   --foreground: #f3f7f8;
-  --card: #142027;
+  --card: #101e25;
   --card-foreground: #f3f7f8;
-  --popover: #17242b;
+  --primary: #f3f7f8;
+  --primary-foreground: var(--ink);
+  --soft: rgb(243 247 248 / 0.08);
+  --soft-hover: rgb(243 247 248 / 0.15);
+  --popover: #1a2b34;
   --popover-foreground: #f3f7f8;
   --secondary: #263741;
   --secondary-foreground: #f3f7f8;
@@ -66,16 +77,20 @@
   --destructive: #ff9a92;
   --destructive-foreground: #2b0705;
   --success: #5be098;
+  --success-mark: #5be098;
+  --success-soft: #123a2a;
   --warning: #ffb95c;
+  --warning-soft: #3a2c12;
+  --destructive-soft: #331b1d;
   --warning-foreground: #2a1600;
   --chart: #19c5f0;
   --border: #2a3b45;
   --input: #6f838d;
   --ring: #4fd4f7;
-  --console: #050c10;
-  --sidebar: #04090c;
+  --console: #050e12;
+  --sidebar: #101e25;
   --sidebar-foreground: #f3f7f8;
-  --sidebar-accent: #17242b;
+  --sidebar-accent: #1f323c;
   --sidebar-accent-foreground: #f3f7f8;
   --sidebar-border: #22313a;
 }
@@ -88,11 +103,15 @@
   --text-xs--line-height: 1.45;
   --text-sm: 0.9375rem;
   --text-sm--line-height: 1.45;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 2px);
-  --radius-2xl: calc(var(--radius) + 4px);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+  --radius-3xl: 36px;
+  --ease-glide: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-fill: fill 1.8s var(--ease-glide) infinite;
+  --animate-arrive: arrive 1.2s var(--ease-glide) infinite alternate;
   --color-lagoon: var(--lagoon);
   --color-ink: var(--ink);
   --color-background: var(--background);
@@ -103,6 +122,10 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-deploy: var(--deploy);
+  --color-deploy-foreground: var(--deploy-foreground);
+  --color-soft: var(--soft);
+  --color-soft-hover: var(--soft-hover);
   --color-brand: var(--brand);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -113,7 +136,11 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
+  --color-success-mark: var(--success-mark);
+  --color-success-soft: var(--success-soft);
+  --color-destructive-soft: var(--destructive-soft);
   --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
   --color-warning-foreground: var(--warning-foreground);
   --color-chart: var(--chart);
   --color-border: var(--border);
@@ -143,7 +170,7 @@
   h1,
   h2,
   h3 {
-    @apply font-display;
+    @apply font-display tracking-[-0.025em];
     text-wrap: balance;
   }
   button:not(:disabled),
@@ -154,6 +181,21 @@
   ::selection {
     background: var(--lagoon);
     color: var(--ink);
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes arrive {
+  to {
+    transform: scale(0.6);
   }
 }
 

@@ -7,7 +7,7 @@ const HEIGHT_VAR = '--sticky-tabs-height'
 
 /**
  * Onglets d'une page (sous-menu), toujours visibles en haut de la zone qui défile. À placer
- * dans le conteneur `p-4 md:p-6` de la page : la barre s'étend sur toute sa largeur.
+ * dans le conteneur `p-4 md:px-10 md:py-6` de la page : la barre s'étend sur toute sa largeur.
  */
 export function StickyTabsList({ className, ...props }: ComponentProps<typeof TabsList>) {
   const ref = useRef<HTMLDivElement>(null)
@@ -37,7 +37,7 @@ export function StickyTabsList({ className, ...props }: ComponentProps<typeof Ta
   return (
     <div
       ref={ref}
-      className="bg-background sticky top-0 z-20 -mx-4 -mt-4 overflow-x-auto border-b px-4 py-2.5 md:-mx-6 md:-mt-6 md:overflow-visible md:px-6"
+      className="bg-background sticky top-0 z-20 -mx-4 -mt-4 overflow-x-auto border-b px-4 py-2.5 md:-mx-10 md:-mt-6 md:overflow-visible md:px-10"
     >
       <TabsList
         className={cn('w-max justify-start md:w-auto md:flex-wrap', className)}

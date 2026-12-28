@@ -302,12 +302,7 @@ function ChannelCard({
               Nouveau secret
             </Button>
           )}
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-destructive hover:text-destructive"
-            onClick={() => setConfirming('delete')}
-          >
+          <Button size="sm" variant="ghost" onClick={() => setConfirming('delete')}>
             <Trash2 />
             Supprimer
           </Button>
@@ -1100,12 +1095,7 @@ function SmtpForm({ settings }: { settings: SmtpSettingsView }) {
         </div>
         <div className="ml-auto flex gap-2">
           {settings.configured && (
-            <Button
-              type="button"
-              variant="ghost"
-              className="text-destructive hover:text-destructive"
-              onClick={() => setConfirmDelete(true)}
-            >
+            <Button type="button" variant="ghost" onClick={() => setConfirmDelete(true)}>
               <Trash2 />
               Supprimer
             </Button>

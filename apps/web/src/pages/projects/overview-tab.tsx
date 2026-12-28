@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+import { Plus, Rocket } from 'lucide-react'
 import type { EnvironmentView, OverviewEnvironment, ProjectView } from '@vercio/shared'
 import { useContainerActions } from '@/components/containers/container-actions'
 import { ContainerList } from '@/components/containers/container-list'
 import { ResourcesCard } from '@/components/containers/resources-card'
 import { ActivityList } from '@/components/events/activity-list'
+import { CommitThread, deployLabel } from '@/components/projects/commit-thread'
+import { EnvironmentAlert } from '@/components/projects/environment-alerts'
+import { ImageUpdatesLine } from '@/components/projects/environment-parts'
 import { EnvironmentPorts } from '@/components/projects/environment-ports'
 import { EnvironmentNetworks } from '@/components/networks/environment-networks'
 import {
@@ -20,10 +22,11 @@ import {
 import { Button } from '@/components/ui/button'
 import { AddServiceDialog } from '@/components/projects/add-service-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { EnvTarget } from '@/components/workbench/workbench'
+import { useWorkbench, type EnvTarget } from '@/components/workbench/workbench'
 import { api } from '@/lib/api'
-import { useUsage } from '@/lib/overview'
-import { translateMessage } from '@/lib/i18n'
+import { hasVersion } from '@/lib/commits'
+import { useOverview, useUsage } from '@/lib/overview'
+import { isDeploying, isReady, usePendingUpdates, type PendingUpdate } from '@/lib/pending'
 
 /** Vue d'ensemble d'un environnement : conteneurs, consommation, liens et activité. */
 export function OverviewTab({
@@ -49,30 +52,20 @@ export function OverviewTab({
     refetchInterval: 15_000,
     select: (items) => items.filter((item) => item.environment.slug === environment.slug),
   })
-  const last = environment.lastDeployment
+  const overview = useOverview()
+  const workbench = useWorkbench()
+  const pending = usePendingUpdates(
+    overview.data?.projects.filter((item) => item.id === project.id) ?? [],
+    workbench.canDeploy,
+  ).get(environment.id)
   const [adding, setAdding] = useState(false)
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="min-w-0 space-y-4">
-        {last?.status === 'failed' && (
-          <div className="border-destructive/40 bg-destructive/10 rounded-md border p-3 text-sm">
-            <p className="font-medium">Le dernier déploiement a échoué</p>
-            {last.error && (
-              <p className="text-muted-foreground mt-1 text-xs">{translateMessage(last.error)}</p>
-            )}
-            <p className="text-muted-foreground mt-1 text-xs">
-              Les conteneurs « jamais démarrés » sont ceux qu’il a créés sans pouvoir les lancer :
-              ils seront remplacés au prochain déploiement réussi.{' '}
-              <Link
-                to="/projets/$slug/deploiements/$deploymentId"
-                params={{ slug: project.slug, deploymentId: last.id }}
-                className="underline underline-offset-4"
-              >
-                Voir le journal
-              </Link>
-            </p>
-          </div>
+        {live && <EnvironmentAlert target={target} env={live} actions={actions} />}
+        {live?.current && hasVersion(live.current) && (
+          <CommitsCard target={target} env={live} pending={pending} />
         )}
         <Card className="gap-3">
           <CardHeader>
@@ -84,11 +77,7 @@ export function OverviewTab({
                 </Button>
               </CardAction>
             )}
-            <CardTitle>Conteneurs</CardTitle>
-            <CardDescription>
-              Pastille, ports ouverts (lien, ou cadenas si l’accès est réservé à l’hôte), processeur
-              et mémoire. État mis à jour toutes les 5 s.
-            </CardDescription>
+            <CardTitle>Services</CardTitle>
           </CardHeader>
           <CardContent>
             {!live && <Skeleton className="h-24 w-full" />}
@@ -103,9 +92,13 @@ export function OverviewTab({
                 containers={live.containers}
                 usage={usage.data}
                 alerts={live.alerts}
+                incidents={live.incidents}
                 actions={actions}
               />
             )}
+            <div className="text-muted-foreground text-xs">
+              <ImageUpdatesLine check={pending?.check} />
+            </div>
           </CardContent>
         </Card>
         <ResourcesCard projectId={project.id} envId={environment.id} />
@@ -160,5 +153,44 @@ export function OverviewTab({
         </Card>
       </aside>
     </div>
+  )
+}
+
+function commitsTitle(pending: PendingUpdate | undefined, deploying: boolean): string {
+  if (deploying) return 'Déploiement en cours'
+  if (!isReady(pending)) return 'Commits'
+  const count = pending.commits.length
+  return count > 1 ? `${count} commits prêts` : 'Un commit prêt'
+}
+
+function CommitsCard({
+  target,
+  env,
+  pending,
+}: {
+  target: EnvTarget
+  env: OverviewEnvironment
+  pending: PendingUpdate | undefined
+}) {
+  const workbench = useWorkbench()
+  const deploying = isDeploying(env)
+  return (
+    <Card className="gap-5">
+      <CardHeader>
+        <CardTitle>{commitsTitle(pending, deploying)}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        <CommitThread env={env} pending={pending} past={env.previous ? [env.previous] : []} />
+        {workbench.canDeploy && (deploying || isReady(pending)) && (
+          <Button
+            variant={deploying ? 'outline' : 'deploy'}
+            onClick={() => workbench.openDeploy(target)}
+          >
+            <Rocket />
+            {deploying ? 'Suivre le déploiement' : deployLabel(pending)}
+          </Button>
+        )}
+      </CardContent>
+    </Card>
   )
 }

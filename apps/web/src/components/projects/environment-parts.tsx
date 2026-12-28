@@ -5,35 +5,31 @@ import {
   DatabaseBackup,
   ExternalLink,
   Loader2,
-  Lock,
+  MoreHorizontal,
   Play,
-  RefreshCcw,
   Rocket,
   RotateCw,
   ShieldAlert,
   Square,
 } from 'lucide-react'
-import {
-  emptyCounts,
-  type ContainerUsage,
-  type EnvironmentUpdateCheck,
-  type OverviewEnvironment,
-  type OverviewProject,
-} from '@vercio/shared'
+import { emptyCounts, type EnvironmentUpdateCheck, type OverviewEnvironment } from '@vercio/shared'
 import { useContainerActions } from '@/components/containers/container-actions'
-import { ContainerList } from '@/components/containers/container-list'
-import { deployedTags } from '@/components/projects/deployment-status'
-import { ProjectAvatar } from '@/components/projects/project-avatar'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { useWorkbench, type EnvTarget } from '@/components/workbench/workbench'
 import { api } from '@/lib/api'
 import { ImageSnoozeMenu, newerLabel } from './image-snooze-menu'
 import { countsLabel } from '@/components/security/vulnerability-parts'
 import { formatDateTime, formatRelative } from '@/lib/format'
-import { environmentStatus, TONE_TEXT } from '@/lib/overview'
+import { environmentStatus } from '@/lib/overview'
+import { isDeploying } from '@/lib/pending'
 import { StatusDot } from '@/components/common/status-dot'
 import { cn } from '@/lib/utils'
-import { translateMessage } from '@/lib/i18n'
 
 const STORAGE_KEY = 'vercio:environnement'
 
@@ -91,7 +87,7 @@ export function EnvironmentPills({
     <div
       role="radiogroup"
       aria-label="Environnement"
-      className="bg-muted inline-flex rounded-lg p-1"
+      className="bg-soft inline-flex rounded-full p-1"
     >
       {environments.map((env) => {
         const tone = environmentStatus(env).tone
@@ -103,7 +99,7 @@ export function EnvironmentPills({
             aria-checked={env.id === value}
             onClick={() => onChange(env.id)}
             className={cn(
-              'flex min-h-6 items-center gap-1.5 rounded-md px-2 text-xs font-medium',
+              'flex min-h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium',
               env.id === value ? 'bg-background' : 'text-muted-foreground',
             )}
           >
@@ -116,149 +112,96 @@ export function EnvironmentPills({
   )
 }
 
-/**
- * Boutons selon l'état de l'environnement : jamais déployé (ou sans conteneur) → « Déployer » ;
- * arrêté → « Démarrer » ; en marche → « Redémarrer », « Arrêter ». « Mettre à jour » n'apparaît
- * que si le registry a de nouvelles images ; sinon un bouton discret « Redéployer » (après un
- * changement de variables, par exemple).
- */
 export function EnvironmentActions({
   target,
   env,
   actions,
-  compact = false,
   url,
 }: {
   target: EnvTarget
   env: OverviewEnvironment
   actions: ReturnType<typeof useContainerActions>
-  compact?: boolean
-  /** Adresse du site : bouton « Ouvrir le site ». */
   url?: string | null
 }) {
   const workbench = useWorkbench()
-  const update = useUpdateCheck(
-    target,
-    env.current?.id ?? null,
-    workbench.canDeploy &&
-      env.containers.length > 0 &&
-      env.lastDeployment?.status !== 'queued' &&
-      env.lastDeployment?.status !== 'running',
-  )
-  const open = url && (
-    <Button size="sm" variant="outline" asChild>
-      <a href={url} target="_blank" rel="noreferrer" title={url}>
-        <ExternalLink />
-        {compact ? 'Ouvrir' : 'Ouvrir le site'}
-      </a>
-    </Button>
-  )
-  if (!workbench.canDeploy) return open || null
-  const deploying =
-    env.lastDeployment?.status === 'queued' || env.lastDeployment?.status === 'running'
+  const deploying = isDeploying(env)
   const hasContainers = env.containers.length > 0
   const anyRunning = env.containers.some((container) => container.state === 'running')
-  const stopped = hasContainers && !anyRunning
-  const whole = actions.pending && !actions.pending.service ? actions.pending.action : null
   const disabled = actions.busy || deploying
-  const rebuilt = rebuiltImages(update.data)
-  const available = update.data?.status === 'available' || rebuilt.length > 0
-
-  const deploy =
-    deploying || !hasContainers || available ? (
-      <Button
-        size="sm"
-        variant={stopped && !available ? 'outline' : 'default'}
-        title={available ? availableTitle(update.data!) : undefined}
-        onClick={() => workbench.openDeploy(target)}
-      >
-        {deploying ? <Loader2 className="animate-spin" /> : <Rocket />}
-        {deploying ? 'Déploiement…' : hasContainers ? 'Mettre à jour' : 'Déployer'}
-      </Button>
-    ) : (
-      <Button
-        size="sm"
-        variant="outline"
-        title={redeployTitle(update.data)}
-        aria-label="Redéployer"
-        onClick={() => workbench.openDeploy(target)}
-      >
-        <RefreshCcw />
-        {!compact && 'Redéployer'}
-      </Button>
-    )
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {open}
-      {stopped && (
-        <Button
-          size="sm"
-          disabled={disabled}
-          onClick={() => actions.run('start')}
-          aria-label="Démarrer"
-        >
-          {whole === 'start' ? <Loader2 className="animate-spin" /> : <Play />}
-          {!compact && 'Démarrer'}
+    <div className="flex flex-wrap items-center gap-1.5">
+      <OpenSiteButton url={url} />
+      {workbench.canDeploy && !hasContainers && !deploying && (
+        <Button size="sm" variant="deploy" onClick={() => workbench.openDeploy(target)}>
+          <Rocket />
+          Déployer
         </Button>
       )}
-      {deploy}
-      {anyRunning && (
-        <>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={disabled}
-            onClick={() => actions.run('restart')}
-            aria-label="Redémarrer"
-          >
-            {whole === 'restart' ? <Loader2 className="animate-spin" /> : <RotateCw />}
-            {!compact && 'Redémarrer'}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="text-destructive hover:text-destructive"
-            disabled={disabled}
-            onClick={() => actions.run('stop')}
-            aria-label="Arrêter"
-          >
-            <Square />
-            {!compact && 'Arrêter'}
-          </Button>
-        </>
+      {workbench.canDeploy && deploying && (
+        <Button size="sm" variant="outline" onClick={() => workbench.openDeploy(target)}>
+          <Loader2 className="animate-spin" />
+          Suivre le déploiement
+        </Button>
+      )}
+      {workbench.canDeploy && hasContainers && !anyRunning && (
+        <Button size="sm" disabled={disabled} onClick={() => actions.run('start')}>
+          {actions.busy ? <Loader2 className="animate-spin" /> : <Play />}
+          Démarrer
+        </Button>
+      )}
+      {workbench.canDeploy && hasContainers && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="icon-sm"
+              variant="outline"
+              aria-label={`Actions sur ${target.projectName}`}
+            >
+              {actions.busy ? <Loader2 className="animate-spin" /> : <MoreHorizontal />}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem disabled={disabled} onSelect={() => workbench.openDeploy(target)}>
+              <Rocket />
+              Déployer…
+            </DropdownMenuItem>
+            {anyRunning && (
+              <>
+                <DropdownMenuItem disabled={disabled} onSelect={() => actions.run('restart')}>
+                  <RotateCw />
+                  Redémarrer
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={disabled} onSelect={() => actions.run('stop')}>
+                  <Square />
+                  Arrêter…
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
     </div>
   )
 }
 
-/** Images tierces reconstruites pour le même tag (postgres:16…) : un redéploiement les télécharge. */
-function rebuiltImages(check: EnvironmentUpdateCheck | undefined): string[] {
-  return (check?.images ?? []).filter((item) => item.status === 'rebuilt').map((item) => item.image)
-}
-
-function availableTitle(check: EnvironmentUpdateCheck): string {
-  const parts: string[] = []
-  if (check.status === 'available') parts.push(`Nouvelle version : ${check.tags.join(', ')}`)
-  const rebuilt = rebuiltImages(check)
-  if (rebuilt.length) parts.push(`Nouvelle image : ${rebuilt.join(', ')}`)
-  return parts.join(' · ')
+export function OpenSiteButton({ url }: { url?: string | null }) {
+  if (!url) return null
+  return (
+    <Button size="sm" variant="outline" asChild>
+      <a href={url} target="_blank" rel="noreferrer" title={url}>
+        <ExternalLink />
+        Ouvrir
+      </a>
+    </Button>
+  )
 }
 
 /**
  * Images tierces de l'environnement : nouvelle image pour le même tag (mise à jour par un
  * redéploiement) ou version plus récente à choisir dans le fichier Compose.
  */
-export function ImageUpdatesLine({ target, env }: { target: EnvTarget; env: OverviewEnvironment }) {
-  const workbench = useWorkbench()
-  const update = useUpdateCheck(
-    target,
-    env.current?.id ?? null,
-    workbench.canDeploy &&
-      env.containers.length > 0 &&
-      env.lastDeployment?.status !== 'queued' &&
-      env.lastDeployment?.status !== 'running',
-  )
-  const images = update.data?.images ?? []
+export function ImageUpdatesLine({ check }: { check: EnvironmentUpdateCheck | undefined }) {
+  const images = check?.images ?? []
   const rebuilt = images.filter((item) => item.status === 'rebuilt')
   // Versions plus récentes en sourdine : plus affichées sur le projet (Paramètres → Mises à jour).
   const newer = images.filter(
@@ -270,16 +213,32 @@ export function ImageUpdatesLine({ target, env }: { target: EnvTarget; env: Over
       {rebuilt.length > 0 && (
         <span
           className="text-brand font-medium"
-          title="Le même tag a été reconstruit (correctifs) : « Mettre à jour » télécharge la nouvelle image"
+          title="Le même tag a été reconstruit (correctifs) : « Déployer » télécharge la nouvelle image"
         >
           Nouvelle image : {rebuilt.map((item) => item.image).join(', ')}
         </span>
       )}
-      {newer.map((item) => (
-        <ImageSnoozeMenu key={item.image} item={item}>
-          {item.image} → {newerLabel(item)} disponible
+      {newer.length === 1 && (
+        <ImageSnoozeMenu item={newer[0]!}>
+          {newer[0]!.image} → {newerLabel(newer[0]!)} disponible
         </ImageSnoozeMenu>
-      ))}
+      )}
+      {newer.length > 1 && (
+        <details>
+          <summary className="hover:text-foreground min-h-6 underline-offset-4 hover:underline">
+            {newer.length} images ont une version plus récente
+          </summary>
+          <ul className="mt-1 mb-2 space-y-1">
+            {newer.map((item) => (
+              <li key={item.image}>
+                <ImageSnoozeMenu item={item}>
+                  {item.image} → {newerLabel(item)}
+                </ImageSnoozeMenu>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </>
   )
 }
@@ -324,54 +283,6 @@ export function VulnerabilityLine({
   )
 }
 
-/** Nouvelle version à déployer ? Relu toutes les 2 min et au retour sur l'onglet. */
-function useUpdateCheck(target: EnvTarget, currentId: string | null, enabled: boolean) {
-  return useQuery({
-    // Nouvelle clé après chaque déploiement : l'état est relu tout de suite.
-    queryKey: ['update-check', target.envId, currentId],
-    queryFn: () => api.deployments.updateCheck(target.projectId, target.envId),
-    enabled,
-    staleTime: 60_000,
-    refetchInterval: 120_000,
-    retry: false,
-  })
-}
-
-function redeployTitle(check: EnvironmentUpdateCheck | undefined): string {
-  switch (check?.status) {
-    case 'up_to_date':
-      return `À jour (${check.tags.join(', ')}) : redéployer la même version`
-    case 'fixed':
-      return 'Images fixes : redéployer (relit le fichier Compose et les variables)'
-    case 'locked':
-      return 'Version verrouillée : redéployer la même version'
-    case 'error':
-      return `Nouvelle version non vérifiée : ${check.message ?? 'registry injoignable'}`
-    default:
-      return 'Redéployer'
-  }
-}
-
-/** Ligne « version en service », discrète. */
-export function VersionLine({ env }: { env: OverviewEnvironment }) {
-  if (!env.current) return null
-  const at = env.current.finishedAt ?? env.current.createdAt
-  const tags = Object.keys(env.current.versions).length ? deployedTags(env.current) : null
-  return (
-    <span title={formatDateTime(at)}>
-      {tags ? (
-        <>
-          <span className="text-foreground font-mono">{tags}</span> en service depuis{' '}
-        </>
-      ) : (
-        'Déployé '
-      )}
-      {formatRelative(at)}
-      {env.locked && <Lock className="ml-1 inline size-3" aria-label="version verrouillée" />}
-    </span>
-  )
-}
-
 /** « Sauvegardé il y a 3 h », en rouge si la dernière a échoué. */
 export function BackupLine({
   env,
@@ -406,109 +317,5 @@ export function BackupLine({
       <DatabaseBackup className="size-3" />
       {label}
     </Link>
-  )
-}
-
-/** Carte d'un projet sur l'accueil : son état, ses conteneurs et les actions courantes. */
-export function ProjectOverviewCard({
-  project,
-  usage,
-}: {
-  project: OverviewProject
-  usage?: Map<string, ContainerUsage>
-}) {
-  const [env, choose] = useChosenEnvironment(project)
-  if (!env) return null
-  return <CardBody key={env.id} project={project} env={env} onChoose={choose} usage={usage} />
-}
-
-function CardBody({
-  project,
-  env,
-  onChoose,
-  usage,
-}: {
-  project: OverviewProject
-  env: OverviewEnvironment
-  onChoose: (id: string) => void
-  usage?: Map<string, ContainerUsage>
-}) {
-  const target = envTarget(project, env)
-  const actions = useContainerActions(target)
-  const status = environmentStatus(env)
-  return (
-    <article className="bg-card flex flex-col gap-4 rounded-2xl p-4 md:p-5">
-      <header className="flex flex-wrap items-start gap-3">
-        <Link
-          to="/projets/$slug"
-          params={{ slug: project.slug }}
-          className="shrink-0"
-          tabIndex={-1}
-          aria-hidden
-        >
-          <ProjectAvatar project={project} size="lg" />
-        </Link>
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate text-xl font-semibold">
-              <Link to="/projets/$slug" params={{ slug: project.slug }} className="hover:underline">
-                {project.name}
-              </Link>
-            </h2>
-            <EnvironmentPills
-              environments={project.environments}
-              value={env.id}
-              onChange={onChoose}
-            />
-          </div>
-          <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
-            <span className={cn('flex items-center gap-1.5 font-medium', TONE_TEXT[status.tone])}>
-              <StatusDot tone={status.tone} />
-              {status.label}
-            </span>
-            <VersionLine env={env} />
-            <BackupLine env={env} projectSlug={project.slug} />
-            <ImageUpdatesLine target={target} env={env} />
-            <VulnerabilityLine target={target} env={env} projectSlug={project.slug} />
-          </p>
-        </div>
-        <div className="w-full sm:w-auto">
-          <EnvironmentActions
-            target={target}
-            env={env}
-            actions={actions}
-            url={project.url}
-            compact
-          />
-        </div>
-      </header>
-      {env.lastDeployment?.status === 'failed' && (
-        <p className="text-destructive text-xs">
-          Dernier déploiement échoué
-          {env.lastDeployment.error ? ` : ${translateMessage(env.lastDeployment.error)}` : ''}{' '}
-          <Link
-            to="/projets/$slug/deploiements/$deploymentId"
-            params={{ slug: project.slug, deploymentId: env.lastDeployment.id }}
-            className="underline underline-offset-4"
-          >
-            Journal
-          </Link>
-        </p>
-      )}
-      {env.containers.length > 0 ? (
-        <ContainerList
-          target={target}
-          containers={env.containers}
-          usage={usage}
-          alerts={env.alerts}
-          actions={actions}
-        />
-      ) : (
-        <p className="text-muted-foreground rounded-lg border border-dashed px-4 py-4 text-center text-sm">
-          {env.current ? 'Aucun conteneur.' : 'Jamais déployé : cliquez sur « Déployer ».'}
-        </p>
-      )}
-      {actions.dialog}
-    </article>
   )
 }

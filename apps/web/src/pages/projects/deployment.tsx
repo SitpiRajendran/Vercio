@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
+import { deploymentTitle } from '@/lib/commits'
 import { useCurrentUser } from '@/lib/auth'
 import { formatDateTime } from '@/lib/format'
 import { translateMessage } from '@/lib/i18n'
@@ -87,11 +88,12 @@ function DeploymentView({
   return (
     <>
       <PageHeader
-        title={`Déploiement ${detail.environmentName}`}
+        title={deploymentTitle(summary)}
+        documentTitle={`Déploiement ${detail.environmentName}`}
         description={`${project.data?.name ?? slug} · ${formatDateTime(summary.createdAt)}`}
         actions={<DeploymentStatusBadge status={summary.status} />}
       />
-      <div className="space-y-4 p-4 md:p-6">
+      <div className="space-y-4 p-4 md:px-10 md:py-6">
         <Button variant="ghost" size="sm" asChild>
           <Link to="/projets/$slug" params={{ slug }}>
             <ArrowLeft />

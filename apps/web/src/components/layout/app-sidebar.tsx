@@ -40,11 +40,13 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarTrigger,
   useSidebar,
 } from '@/components/ui/sidebar'
 import { StatusDot } from '@/components/common/status-dot'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
 import { environmentStatus, useOverview, type Tone } from '@/lib/overview'
+import { isDeploying, isReady, usePendingUpdates } from '@/lib/pending'
 import { openCommandPalette } from './command-palette'
 import { api } from '@/lib/api'
 import { ChangePasswordDialog } from './change-password-dialog'
@@ -68,6 +70,10 @@ export function AppSidebar({ user }: { user: SessionUser }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const overview = useOverview()
   const isAdmin = hasRole(user.roles, 'vercio-admin')
+  const pending = usePendingUpdates(
+    overview.data?.projects ?? [],
+    hasRole(user.roles, 'vercio-deployer'),
+  )
   const { isMobile, setOpenMobile } = useSidebar()
   const closeOnMobile = () => isMobile && setOpenMobile(false)
   const [aboutOpen, setAboutOpen] = useState(false)
@@ -76,10 +82,10 @@ export function AppSidebar({ user }: { user: SessionUser }) {
   const updating = !!update.data?.run && UPDATE_RUNNING.includes(update.data.run.phase)
 
   return (
-    <Sidebar collapsible="icon" variant="inset">
+    <Sidebar collapsible="icon">
       <SidebarHeader>
         <SidebarMenu>
-          <SidebarMenuItem>
+          <SidebarMenuItem className="flex items-center justify-between group-data-[collapsible=icon]:flex-col">
             <Link
               to="/"
               activeOptions={{ exact: true }}
@@ -90,11 +96,12 @@ export function AppSidebar({ user }: { user: SessionUser }) {
               <VercioWordmark className="h-9 w-auto group-data-[collapsible=icon]:hidden" />
               <VercioLogo className="hidden size-7 group-data-[collapsible=icon]:block" />
             </Link>
+            <SidebarTrigger className="text-muted-foreground hidden md:inline-flex" />
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip="Rechercher (Ctrl K)"
-              className="bg-background text-muted-foreground"
+              className="bg-soft text-muted-foreground"
               onClick={() => {
                 closeOnMobile()
                 openCommandPalette()
@@ -102,7 +109,7 @@ export function AppSidebar({ user }: { user: SessionUser }) {
             >
               <Search />
               <span>Rechercher…</span>
-              <kbd className="bg-muted ml-auto rounded-md px-1.5 font-mono text-xs">Ctrl K</kbd>
+              <kbd className="ml-auto font-mono text-xs">Ctrl K</kbd>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -150,6 +157,9 @@ export function AppSidebar({ user }: { user: SessionUser }) {
                 const tones = project.environments.map((env) => environmentStatus(env).tone)
                 const tone = TONE_ORDER.find((item) => tones.includes(item)) ?? 'stopped'
                 const path = `/projets/${project.slug}`
+                const ready = project.environments
+                  .filter((env) => !isDeploying(env) && isReady(pending.get(env.id)))
+                  .reduce((total, env) => total + (pending.get(env.id)?.commits.length || 1), 0)
                 return (
                   <SidebarMenuItem key={project.id}>
                     <SidebarMenuButton
@@ -162,17 +172,22 @@ export function AppSidebar({ user }: { user: SessionUser }) {
                         params={{ slug: project.slug }}
                         onClick={closeOnMobile}
                       >
-                        <span className="bg-sidebar -ml-0.5 rounded-[5px] group-data-[collapsible=icon]:-ml-1">
-                          <ProjectAvatar project={project} size="sm" />
-                        </span>
+                        <ProjectAvatar
+                          project={project}
+                          size="sm"
+                          className="-ml-1 group-data-[collapsible=icon]:-ml-1.5"
+                        />
                         <span className="truncate group-data-[collapsible=icon]:hidden">
                           {project.name}
                         </span>
-                        <StatusDot
-                          tone={tone}
-                          labelled
-                          className="in-data-[active=true]:bg-sidebar in-data-[active=true]:ring-sidebar ml-auto rounded-full in-data-[active=true]:ring-3"
-                        />
+                        <span className="mr-0.5 ml-auto flex items-center gap-2.5 overflow-visible! group-data-[collapsible=icon]:hidden">
+                          {ready > 0 && <ReadyCount count={ready} />}
+                          <StatusDot
+                            tone={tone}
+                            labelled
+                            className="in-data-[active=true]:bg-sidebar in-data-[active=true]:ring-sidebar rounded-full in-data-[active=true]:ring-3"
+                          />
+                        </span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -219,6 +234,20 @@ export function AppSidebar({ user }: { user: SessionUser }) {
         <UpdateDialog isAdmin={isAdmin} onClose={() => setAboutOpen(false)} />
       )}
     </Sidebar>
+  )
+}
+
+function ReadyCount({ count }: { count: number }) {
+  const label = count > 1 ? `${count} commits prêts à déployer` : 'Un commit prêt à déployer'
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className="bg-lagoon text-ink min-w-5.5 rounded-full px-1.5 text-center text-xs leading-5.5 font-semibold"
+    >
+      {count}
+    </span>
   )
 }
 

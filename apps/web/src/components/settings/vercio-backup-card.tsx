@@ -358,7 +358,7 @@ function PlanForm({ plan, onDone }: { plan: BackupPlanView | null; onDone: () =>
         {plan && (
           <Button
             variant="ghost"
-            className="text-destructive hover:text-destructive ml-auto"
+            className="ml-auto"
             onClick={() => remove.mutate()}
             disabled={remove.isPending}
           >

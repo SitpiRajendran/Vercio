@@ -1,15 +1,9 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { Loader2, RotateCcw } from 'lucide-react'
+import { Loader2, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
-import {
-  dataLeftBy,
-  hasRole,
-  type DeploymentSummary,
-  type ProjectView,
-  type RollbackInput,
-} from '@vercio/shared'
+import { dataLeftBy, hasRole, type DeploymentSummary, type RollbackInput } from '@vercio/shared'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -24,6 +18,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { useCurrentUser } from '@/lib/auth'
+import { hasVersion, quotedTitle } from '@/lib/commits'
 import { formatDateTime } from '@/lib/format'
 
 export function RollbackButton({
@@ -33,7 +28,7 @@ export function RollbackButton({
   label,
   ...button
 }: {
-  project: ProjectView
+  project: { id: string; slug: string; name: string }
   deployment: DeploymentSummary
   history: DeploymentSummary[]
   label: string
@@ -63,17 +58,22 @@ export function RollbackButton({
   return (
     <>
       <Button {...button} onClick={() => setOpen(true)}>
-        <RotateCcw />
+        <Undo2 />
         {label}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              Revenir à la version du {formatDateTime(deployment.createdAt)}
+              {hasVersion(deployment)
+                ? `Revenir à ${quotedTitle(deployment)} ?`
+                : 'Revenir à cette version ?'}
             </DialogTitle>
             <DialogDescription>
-              Les images, le fichier Compose et les variables de ce déploiement sont repris.
+              Déployé le {formatDateTime(deployment.createdAt)}. Les images, le fichier Compose et
+              les variables de ce déploiement sont repris.
+              {hasVersion(deployment) &&
+                ' Le projet reste ensuite figé sur cette version : les nouveaux commits ne partent plus tout seuls.'}
             </DialogDescription>
           </DialogHeader>
           {canRestoreData && (
@@ -123,11 +123,11 @@ export function RollbackButton({
               Annuler
             </Button>
             <Button
-              variant={restoreData ? 'destructive' : 'default'}
+              variant="deploy"
               onClick={() => rollback.mutate({ restoreData, confirm })}
               disabled={rollback.isPending || (restoreData && confirm.trim() !== project.name)}
             >
-              {rollback.isPending ? <Loader2 className="animate-spin" /> : <RotateCcw />}
+              {rollback.isPending ? <Loader2 className="animate-spin" /> : <Undo2 />}
               Revenir à cette version
             </Button>
           </DialogFooter>

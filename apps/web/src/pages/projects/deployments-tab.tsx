@@ -5,11 +5,12 @@ import { ChevronLeft, ChevronRight, History, ScrollText, Search } from 'lucide-r
 import type { DeploymentSummary, ProjectView } from '@vercio/shared'
 import {
   DeploymentStatusBadge,
-  deployedTags,
   duration,
   TRIGGER_LABELS,
 } from '@/components/projects/deployment-status'
 import { RollbackButton } from '@/components/projects/rollback-button'
+import { CommitMeta } from '@/components/projects/commit-thread'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -21,8 +22,7 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
-import { formatDateTime, formatRelative } from '@/lib/format'
-import { ScrollRegion } from '@/components/common/scroll-region'
+import { deployedCommit, deploymentTitle } from '@/lib/commits'
 import { translateMessage } from '@/lib/i18n'
 
 export function DeploymentsTab({
@@ -59,7 +59,7 @@ export function DeploymentsTab({
         </p>
       )}
       {history.data?.length === 0 && (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed py-12 text-center">
+        <div className="flex flex-col items-center gap-2 bg-card rounded-2xl py-12 text-center">
           <History className="text-muted-foreground size-8" />
           <p className="font-medium">Aucun déploiement</p>
           <p className="text-muted-foreground text-sm">
@@ -68,7 +68,7 @@ export function DeploymentsTab({
         </div>
       )}
       {Boolean(history.data?.length) && (
-        <DeploymentTable
+        <DeploymentHistory
           project={project}
           deployments={history.data!}
           currentId={environment.current?.id ?? null}
@@ -101,8 +101,7 @@ function searchable(deployment: DeploymentSummary): string {
     .toLowerCase()
 }
 
-/** Historique en tableau : statut, commit et message, version suivie, déclencheur, durée. */
-function DeploymentTable({
+function DeploymentHistory({
   project,
   deployments,
   currentId,
@@ -124,8 +123,8 @@ function DeploymentTable({
   const shown = filtered.slice(current * pageSize, (current + 1) * pageSize)
 
   return (
-    <div className="overflow-hidden rounded-lg border">
-      <div className="border-b p-2">
+    <div className="bg-card overflow-hidden rounded-2xl">
+      <div className="border-b px-5 py-4 md:px-6">
         <div className="relative max-w-sm">
           <Search className="text-muted-foreground absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
           <Input
@@ -139,43 +138,24 @@ function DeploymentTable({
           />
         </div>
       </div>
-      <ScrollRegion label="Historique des déploiements">
-        <table className="w-full text-sm">
-          <thead className="text-muted-foreground border-b text-left text-xs">
-            <tr>
-              <th className="px-3 py-2 font-medium">Statut</th>
-              <th className="px-3 py-2 font-medium">Commit</th>
-              <th className="px-3 py-2 font-medium">Version</th>
-              <th className="px-3 py-2 font-medium">Déclencheur</th>
-              <th className="px-3 py-2 font-medium">Lancé</th>
-              <th className="px-3 py-2 font-medium">Durée</th>
-              <th className="px-3 py-2">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {shown.map((deployment) => (
-              <DeploymentRow
-                key={deployment.id}
-                project={project}
-                deployment={deployment}
-                history={deployments}
-                isCurrent={currentId === deployment.id}
-                canDeploy={canDeploy}
-              />
-            ))}
-            {shown.length === 0 && (
-              <tr>
-                <td colSpan={7} className="text-muted-foreground px-3 py-6 text-center">
-                  Aucun déploiement ne correspond.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </ScrollRegion>
-      <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 text-xs">
+      <ol className="divide-y">
+        {shown.map((deployment) => (
+          <DeploymentRow
+            key={deployment.id}
+            project={project}
+            deployment={deployment}
+            history={deployments}
+            isCurrent={currentId === deployment.id}
+            canDeploy={canDeploy}
+          />
+        ))}
+      </ol>
+      {shown.length === 0 && (
+        <p className="text-muted-foreground px-6 py-8 text-center text-sm">
+          Aucun déploiement ne correspond.
+        </p>
+      )}
+      <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-t px-5 py-3 text-xs md:px-6">
         <div className="flex items-center gap-2">
           <span>
             {filtered.length ? current * pageSize + 1 : 0}–
@@ -202,9 +182,8 @@ function DeploymentTable({
         </div>
         <div className="flex gap-1">
           <Button
-            size="icon"
+            size="icon-sm"
             variant="outline"
-            className="size-7"
             aria-label="Page précédente"
             disabled={current === 0}
             onClick={() => setPage(current - 1)}
@@ -212,9 +191,8 @@ function DeploymentTable({
             <ChevronLeft />
           </Button>
           <Button
-            size="icon"
+            size="icon-sm"
             variant="outline"
-            className="size-7"
             aria-label="Page suivante"
             disabled={current >= pages - 1}
             onClick={() => setPage(current + 1)}
@@ -240,64 +218,45 @@ function DeploymentRow({
   isCurrent: boolean
   canDeploy: boolean
 }) {
-  const commit = Object.values(deployment.versions).find((version) => version.commit)?.commit
-  const tags = deployedTags(deployment)
-
+  const commit = deployedCommit(deployment)
+  const elapsed = duration(deployment)
   return (
-    <tr className="align-top">
-      <td className="px-3 py-2.5">
-        <DeploymentStatusBadge status={deployment.status} />
-      </td>
-      <td className="max-w-[28rem] min-w-56 px-3 py-2.5">
-        {commit ? (
-          <p className="flex min-w-0 items-baseline gap-2">
-            <a
-              href={commit.url}
-              target="_blank"
-              rel="noreferrer"
-              className="shrink-0 font-mono text-xs underline-offset-4 hover:underline"
-              title={commit.sha}
-            >
-              {commit.shortSha.slice(0, 7)}
-            </a>
-            <span className="truncate" title={commit.message ?? undefined}>
-              {commit.message ?? ''}
-            </span>
-          </p>
-        ) : (
-          <p className="text-muted-foreground text-xs italic">
-            {Object.keys(deployment.versions).length ? 'commit inconnu' : 'images fixes'}
-          </p>
-        )}
-        {commit?.author && <p className="text-muted-foreground text-xs">{commit.author}</p>}
+    <li className="grid items-center gap-x-6 gap-y-3 px-5 py-4 md:px-6 lg:grid-cols-[minmax(0,1fr)_auto_auto]">
+      <div className="min-w-0">
+        <p className="font-medium wrap-anywhere">{deploymentTitle(deployment)}</p>
+        <CommitMeta commit={commit} at={deployment.createdAt}>
+          <span>
+            {TRIGGER_LABELS[deployment.trigger]}
+            {deployment.username ? ` (${deployment.username})` : ''}
+          </span>
+          {elapsed && <span>{elapsed}</span>}
+        </CommitMeta>
         {deployment.error && (
           <p
-            className="text-destructive truncate text-xs"
+            className="text-destructive mt-1 truncate text-xs"
             title={translateMessage(deployment.error)}
           >
             {translateMessage(deployment.error)}
           </p>
         )}
-      </td>
-      <td className="px-3 py-2.5 whitespace-nowrap">
-        <span className="font-mono text-xs">{tags}</span>
-        {isCurrent && <span className="text-success ml-2 text-xs">en service</span>}
-      </td>
-      <td className="text-muted-foreground px-3 py-2.5 text-xs whitespace-nowrap">
-        {TRIGGER_LABELS[deployment.trigger]}
-        {deployment.username ? ` · ${deployment.username}` : ''}
-      </td>
-      <td
-        className="text-muted-foreground px-3 py-2.5 text-xs whitespace-nowrap"
-        title={formatDateTime(deployment.createdAt)}
-      >
-        {formatRelative(deployment.createdAt)}
-      </td>
-      <td className="text-muted-foreground px-3 py-2.5 text-xs whitespace-nowrap">
-        {duration(deployment) ?? '—'}
-      </td>
-      <td className="px-2 py-1.5 text-right whitespace-nowrap">
-        <Button variant="ghost" size="sm" asChild>
+      </div>
+      {isCurrent ? (
+        <Badge className="bg-success-soft text-success w-fit">En ligne</Badge>
+      ) : (
+        <DeploymentStatusBadge status={deployment.status} />
+      )}
+      <div className="flex flex-wrap gap-1.5 lg:w-80 lg:justify-end">
+        {canDeploy && deployment.status === 'succeeded' && !isCurrent && (
+          <RollbackButton
+            project={project}
+            deployment={deployment}
+            history={history}
+            label={commit ? 'Revenir à ce commit' : 'Revenir à cette version'}
+            variant="outline"
+            size="sm"
+          />
+        )}
+        <Button variant="outline" size="sm" asChild>
           <Link
             to="/projets/$slug/deploiements/$deploymentId"
             params={{ slug: project.slug, deploymentId: deployment.id }}
@@ -306,17 +265,7 @@ function DeploymentRow({
             Journal
           </Link>
         </Button>
-        {canDeploy && deployment.status === 'succeeded' && !isCurrent && (
-          <RollbackButton
-            project={project}
-            deployment={deployment}
-            history={history}
-            label="Revenir"
-            variant="ghost"
-            size="sm"
-          />
-        )}
-      </td>
-    </tr>
+      </div>
+    </li>
   )
 }

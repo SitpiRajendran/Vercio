@@ -49,7 +49,7 @@ export function ContainersPage() {
         title="Hôte"
         description="Docker, disques, tous les conteneurs de la machine et nettoyage"
       />
-      <div className="space-y-6 p-4 md:p-6">
+      <div className="space-y-6 p-4 md:px-10 md:py-6">
         <HostCards />
         <HostContainers isAdmin={isAdmin} />
         {isAdmin && <Cleanup />}

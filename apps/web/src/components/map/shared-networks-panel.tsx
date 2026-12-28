@@ -150,13 +150,7 @@ function NetworkCard({
             <Button variant="ghost" size="icon" aria-label="Modifier" onClick={onEdit}>
               <Pencil />
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Supprimer"
-              className="text-destructive hover:text-destructive"
-              onClick={onRemove}
-            >
+            <Button variant="ghost" size="icon" aria-label="Supprimer" onClick={onRemove}>
               <Trash2 />
             </Button>
           </CardAction>

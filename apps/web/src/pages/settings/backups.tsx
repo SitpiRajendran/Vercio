@@ -186,7 +186,6 @@ function DestinationCard({
           <Button
             size="sm"
             variant="ghost"
-            className="text-destructive hover:text-destructive"
             onClick={() => setConfirming(true)}
             disabled={destination.plans > 0}
             title={

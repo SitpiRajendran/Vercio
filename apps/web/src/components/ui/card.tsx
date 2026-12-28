@@ -32,7 +32,7 @@ function CardTitle({
   return (
     <Heading
       data-slot="card-title"
-      className={cn('text-lg leading-tight font-semibold', className)}
+      className={cn('text-xl leading-tight font-semibold', className)}
       {...props}
     />
   )

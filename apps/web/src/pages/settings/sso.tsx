@@ -230,7 +230,7 @@ function SsoForm({ view }: { view: SsoSettingsView }) {
                   <Button
                     type="button"
                     variant="ghost"
-                    className="text-destructive hover:text-destructive ml-auto"
+                    className="ml-auto"
                     disabled={remove.isPending}
                     onClick={() => remove.mutate()}
                   >

@@ -169,7 +169,7 @@ function SectionNav() {
   return (
     <nav
       aria-label="Sections"
-      className="bg-background sticky top-(--sticky-tabs-height,0px) z-10 -mx-4 min-w-0 border-b px-4 py-2 md:-mx-6 md:px-6 lg:top-[calc(var(--sticky-tabs-height,0px)+1rem)] lg:mx-0 lg:self-start lg:border-0 lg:p-0"
+      className="bg-background sticky top-(--sticky-tabs-height,0px) z-10 -mx-4 min-w-0 border-b px-4 py-2 md:-mx-10 md:px-10 lg:top-[calc(var(--sticky-tabs-height,0px)+1rem)] lg:mx-0 lg:self-start lg:border-0 lg:p-0"
     >
       <ul className="flex gap-1 overflow-x-auto text-sm lg:flex-col">
         {SECTIONS.map((section) => (
@@ -514,11 +514,7 @@ function ConfigurationTab({ project, canEdit }: { project: ProjectView; canEdit:
 
       {canEdit && (
         <div className="flex flex-wrap justify-between gap-2">
-          <Button
-            variant="ghost"
-            className="text-destructive hover:text-destructive"
-            onClick={() => setConfirming(true)}
-          >
+          <Button variant="ghost" onClick={() => setConfirming(true)}>
             <Trash2 />
             Supprimer le projet
           </Button>

@@ -96,7 +96,6 @@ export function ResourceCard<T extends Resource>({
           <Button
             size="sm"
             variant="ghost"
-            className="text-destructive hover:text-destructive"
             onClick={() => setConfirming(true)}
             disabled={item.usedBy > 0}
             title={item.usedBy > 0 ? 'Utilisé par des projets' : undefined}
