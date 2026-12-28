@@ -24,7 +24,7 @@ import {
 import { useWorkbench, type EnvTarget } from '@/components/workbench/workbench'
 import { api } from '@/lib/api'
 import { ImageSnoozeMenu, newerLabel } from './image-snooze-menu'
-import { countsLabel } from '@/components/security/vulnerability-parts'
+import { countsLabel } from '@/lib/vulnerabilities'
 import { formatDateTime, formatRelative } from '@/lib/format'
 import { environmentStatus } from '@/lib/overview'
 import { isDeploying } from '@/lib/pending'
@@ -203,7 +203,7 @@ export function OpenSiteButton({ url }: { url?: string | null }) {
 export function ImageUpdatesLine({ check }: { check: EnvironmentUpdateCheck | undefined }) {
   const images = check?.images ?? []
   const rebuilt = images.filter((item) => item.status === 'rebuilt')
-  // Versions plus récentes en sourdine : plus affichées sur le projet (Paramètres → Mises à jour).
+  // Versions plus récentes en sourdine : plus affichées sur le projet (page « Mises à jour »).
   const newer = images.filter(
     (item) => (item.newer.minor || item.newer.major) && !item.newerSnoozedUntil,
   )

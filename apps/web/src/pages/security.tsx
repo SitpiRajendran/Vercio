@@ -1,25 +1,35 @@
 import { Link } from '@tanstack/react-router'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, RefreshCcw, ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import type { EnvironmentVulnerabilitySummary } from '@vercio/shared'
-import { countsLabel } from '@/components/security/vulnerability-parts'
+import { PageHeader } from '@/components/layout/app-layout'
+import { countsLabel } from '@/lib/vulnerabilities'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useWorkbench } from '@/components/workbench/workbench'
 import { api } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { translateMessage } from '@/lib/i18n'
+import { useVulnerabilities } from '@/lib/monitoring'
 
-/** Failles de tous les environnements : où agir en premier. */
-export function SecuritySettingsTab() {
+export function SecurityPage() {
+  return (
+    <>
+      <PageHeader title="Sécurité" description="Failles connues des images en ligne" />
+      <div className="p-4 md:px-8 md:py-4">
+        <VulnerabilitiesCard />
+      </div>
+    </>
+  )
+}
+
+function VulnerabilitiesCard() {
   const client = useQueryClient()
-  const overview = useQuery({
-    queryKey: ['vulnerabilities', 'overview'],
-    queryFn: api.vulnerabilities.overview,
-    refetchInterval: (query) => ((query.state.data?.scanner.queued ?? 0) > 0 ? 4000 : 60_000),
-  })
+  const { canDeploy } = useWorkbench()
+  const overview = useVulnerabilities()
   const scan = useMutation({
     mutationFn: api.vulnerabilities.scanAll,
     onSuccess: (data) => {
@@ -60,7 +70,7 @@ export function SecuritySettingsTab() {
         )}
       </CardHeader>
       <CardContent className="space-y-3">
-        {scanner.enabled && (
+        {scanner.enabled && canDeploy && (
           <Button
             size="sm"
             variant="outline"

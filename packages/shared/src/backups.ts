@@ -290,6 +290,22 @@ export interface BackupSummary {
   finishedAt: string | null
 }
 
+export const BACKUP_HISTORY_DAYS = 14
+
+export interface BackupRun {
+  /** Null : sauvegarde de Vercio lui-même. */
+  environmentId: string | null
+  status: BackupStatus
+  startedAt: string
+  sizeBytes: number
+}
+
+/** Sauvegardes des derniers jours, tous projets confondus, de la plus ancienne à la plus récente. */
+export interface BackupHistory {
+  runs: BackupRun[]
+  lastVerification: { status: BackupVerificationStatus; startedAt: string } | null
+}
+
 /** Onglet « Sauvegardes » d'un environnement. */
 export interface BackupEnvironmentPage extends BackupPlanPage {
   backups: BackupView[]

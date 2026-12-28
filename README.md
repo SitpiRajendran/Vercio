@@ -24,7 +24,7 @@
   <a href="CHANGELOG.md">What's new</a>
 </p>
 
-![Vercio home page: projects, their containers, ports and resource usage](.github/screenshots/accueil.png)
+![Vercio home page: state of the server, and what needs you, from the most to the least urgent](.github/screenshots/accueil.png)
 
 ## Why Vercio?
 

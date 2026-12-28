@@ -473,7 +473,7 @@ export class ImageUpdateChecker {
               { label: 'Version installée', value: docker.current ?? '' },
               { label: 'Dernière version', value: docker.latest ?? '' },
             ],
-            url: notifications.link('/parametres#mises-a-jour'),
+            url: notifications.link('/mises-a-jour'),
             linkLabel: 'Voir les mises à jour',
             project: null,
             environment: null,

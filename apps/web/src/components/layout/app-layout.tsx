@@ -7,7 +7,7 @@ import { AppSidebar } from './app-sidebar'
 import { CommandPalette } from './command-palette'
 
 const MAIN_ID = 'contenu'
-const TITLE_ID = 'titre-page'
+export const PAGE_TITLE_ID = 'titre-page'
 
 function useFocusOnNavigation() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
@@ -41,7 +41,7 @@ export function AppLayout({ user, children }: { user: SessionUser; children: Rea
         ref={main}
         id={MAIN_ID}
         tabIndex={-1}
-        aria-labelledby={TITLE_ID}
+        aria-labelledby={PAGE_TITLE_ID}
         className="h-svh min-h-0 min-w-0 overflow-hidden outline-none"
       >
         <WorkbenchProvider>
@@ -51,6 +51,12 @@ export function AppLayout({ user, children }: { user: SessionUser; children: Rea
       </SidebarInset>
     </SidebarProvider>
   )
+}
+
+export function useDocumentTitle(title: string | undefined) {
+  useEffect(() => {
+    document.title = title ? `${title} · Vercio` : 'Vercio'
+  }, [title])
 }
 
 export function PageHeader({
@@ -67,16 +73,14 @@ export function PageHeader({
   /** Avant le titre : avatar du projet… */
   leading?: ReactNode
 }) {
-  useEffect(() => {
-    document.title = documentTitle ? `${documentTitle} · Vercio` : 'Vercio'
-  }, [documentTitle])
+  useDocumentTitle(documentTitle)
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-4 pb-2 md:px-8 md:pt-6">
       <SidebarTrigger className="-ml-1.5 md:hidden" />
       {leading}
       <div className="min-w-0 flex-1 basis-52">
         <h1
-          id={TITLE_ID}
+          id={PAGE_TITLE_ID}
           className="text-2xl font-semibold tracking-[-0.03em] break-words md:text-[1.625rem] md:leading-tight"
         >
           {title}

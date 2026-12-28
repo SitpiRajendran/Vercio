@@ -12,6 +12,7 @@ import {
   type ImageUpdate,
   type ImageUpdatesView,
 } from '@vercio/shared'
+import { PageHeader } from '@/components/layout/app-layout'
 import { ImageSnoozeMenu } from '@/components/projects/image-snooze-menu'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -32,25 +33,30 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useWorkbench } from '@/components/workbench/workbench'
 import { api } from '@/lib/api'
 import { formatRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { translateMessage } from '@/lib/i18n'
-
-export function useImageUpdates() {
-  return useQuery({
-    queryKey: ['system', 'image-updates'],
-    queryFn: api.system.imageUpdates,
-    // Vérification en cours : relue jusqu'à la fin.
-    refetchInterval: (query) => (query.state.data?.checking ? 3000 : 120_000),
-  })
-}
+import { useImageUpdates } from '@/lib/monitoring'
 
 /**
  * Mises à jour des images tierces (postgres, redis…) et du moteur Docker. Vercio vérifie
  * toutes les 6 h ; le bouton relance tout de suite.
  */
-export function ImageUpdatesTab() {
+export function ImageUpdatesPage() {
+  return (
+    <>
+      <PageHeader title="Mises à jour" description="Images des services et moteur Docker" />
+      <div className="p-4 md:px-8 md:py-4">
+        <ImageUpdates />
+      </div>
+    </>
+  )
+}
+
+function ImageUpdates() {
+  const { canDeploy } = useWorkbench()
   const updates = useImageUpdates()
   const client = useQueryClient()
   const check = useMutation({
@@ -84,15 +90,17 @@ export function ImageUpdatesTab() {
           leur registry toutes les 6 h, et version du moteur Docker de l’hôte.
           {data.checkedAt && ` Dernière vérification ${formatRelative(data.checkedAt)}.`}
         </p>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={busy || !data.enabled}
-          onClick={() => check.mutate()}
-        >
-          {busy ? <Loader2 className="animate-spin" /> : <RefreshCcw />}
-          Vérifier maintenant
-        </Button>
+        {canDeploy && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy || !data.enabled}
+            onClick={() => check.mutate()}
+          >
+            {busy ? <Loader2 className="animate-spin" /> : <RefreshCcw />}
+            Vérifier maintenant
+          </Button>
+        )}
       </div>
       {!data.enabled && (
         <p className="text-muted-foreground text-sm">
@@ -121,10 +129,12 @@ type Confirm = 'upgrade' | 'rollback' | 'live-restore' | null
 
 function DockerCard({ docker }: { docker: DockerEngineUpdate | null }) {
   const client = useQueryClient()
+  const { isAdmin } = useWorkbench()
   const [confirm, setConfirm] = useState<Confirm>(null)
   const engine = useQuery({
     queryKey: ['system', 'docker-engine'],
     queryFn: () => api.system.dockerEngine(),
+    enabled: isAdmin,
     // Opération en cours : relue souvent ; Vercio peut être injoignable le temps du redémarrage.
     refetchInterval: (query) => {
       const phase = query.state.data?.run?.phase
@@ -199,7 +209,7 @@ function DockerCard({ docker }: { docker: DockerEngineUpdate | null }) {
           <p className="text-muted-foreground">Pas encore vérifié.</p>
         )}
 
-        {engine.isPending && !running ? (
+        {!isAdmin ? null : engine.isPending && !running ? (
           <Skeleton className="h-8 w-full" />
         ) : engine.error && !running ? (
           <p className="text-muted-foreground">

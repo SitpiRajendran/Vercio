@@ -376,7 +376,7 @@ export class DockerEngineUpdater {
             { label: 'Avant', value: run.from ?? '' },
             { label: 'Maintenant', value: version ?? 'Docker injoignable' },
           ],
-          url: notifications.link('/parametres#mises-a-jour'),
+          url: notifications.link('/mises-a-jour'),
           linkLabel: 'Voir les mises à jour',
           project: null,
           environment: null,

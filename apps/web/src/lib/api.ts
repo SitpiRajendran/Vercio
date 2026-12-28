@@ -98,6 +98,7 @@ import type {
   BackupDestinationView,
   BackupDetail,
   BackupEnvironmentPage,
+  BackupHistory,
   BackupPlanInput,
   BackupPlanView,
   BackupRestoreInput,
@@ -300,6 +301,7 @@ export const api = {
   overview: {
     get: () => request<OverviewView>('/overview'),
     usage: () => request<ContainerUsage[]>('/overview/usage'),
+    backups: () => request<BackupHistory>('/overview/backups'),
   },
 
   projects: {

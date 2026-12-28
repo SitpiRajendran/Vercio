@@ -1,7 +1,12 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ChevronDown, ScrollText } from 'lucide-react'
-import type { ContainerUsage, OverviewEnvironment, OverviewProject } from '@vercio/shared'
+import { Check, ChevronDown, CircleArrowUp, Rocket, ScrollText, ShieldAlert } from 'lucide-react'
+import type {
+  ContainerUsage,
+  EnvironmentVulnerabilitySummary,
+  OverviewEnvironment,
+  OverviewProject,
+} from '@vercio/shared'
 import { StatusDot } from '@/components/common/status-dot'
 import { useContainerActions } from '@/components/containers/container-actions'
 import { ContainerList } from '@/components/containers/container-list'
@@ -14,22 +19,22 @@ import {
   ImageUpdatesLine,
   OpenSiteButton,
   useChosenEnvironment,
-  VulnerabilityLine,
 } from '@/components/projects/environment-parts'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
 import { Button } from '@/components/ui/button'
 import { deployedCommit, deploymentTitle, hasVersion } from '@/lib/commits'
+import { isSafe, newerVersion, type Checks } from '@/lib/dashboard'
 import { environmentStatus, TONE_TEXT } from '@/lib/overview'
-import type { PendingUpdate } from '@/lib/pending'
+import { isReady, type PendingUpdate } from '@/lib/pending'
 import { cn } from '@/lib/utils'
 
 export function ProjectRow({
   project,
-  pending,
+  checks,
   usage,
 }: {
   project: OverviewProject
-  pending: Map<string, PendingUpdate>
+  checks: Checks
   usage?: Map<string, ContainerUsage>
 }) {
   const [env, choose] = useChosenEnvironment(project)
@@ -43,7 +48,7 @@ export function ProjectRow({
       onChoose={choose}
       open={open}
       onToggle={() => setOpen(!open)}
-      pending={pending.get(env.id)}
+      checks={checks}
       usage={usage}
     />
   )
@@ -55,7 +60,7 @@ function EnvironmentRow({
   onChoose,
   open,
   onToggle,
-  pending,
+  checks,
   usage,
 }: {
   project: OverviewProject
@@ -63,18 +68,19 @@ function EnvironmentRow({
   onChoose: (id: string) => void
   open: boolean
   onToggle: () => void
-  pending: PendingUpdate | undefined
+  checks: Checks
   usage?: Map<string, ContainerUsage>
 }) {
   const target = envTarget(project, env)
   const actions = useContainerActions(target)
   const status = environmentStatus(env)
+  const pending = checks.pending.get(env.id)
   const count = env.containers.length
   const panelId = `services-${project.slug}`
   const search = { onglet: 'logs', env: env.slug }
   return (
     <li className="px-4 py-2.5 md:px-5">
-      <div className="grid items-center gap-x-6 gap-y-3 lg:grid-cols-[minmax(12rem,3fr)_minmax(0,5fr)_21rem]">
+      <div className="grid items-center gap-x-4 gap-y-3 @xl:grid-cols-[minmax(0,1fr)_auto] @5xl:grid-cols-[minmax(9.5rem,1.1fr)_minmax(0,1.8fr)_10.5rem_8rem_13rem]">
         <div className="flex min-w-0 items-center gap-3.5">
           <ProjectAvatar project={project} />
           <div className="min-w-0">
@@ -98,8 +104,18 @@ function EnvironmentRow({
             </p>
           </div>
         </div>
-        <VersionInService project={project} env={env} />
-        <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
+        <div className="min-w-0 @xl:order-2 @5xl:order-none">
+          <VersionInService project={project} env={env} />
+        </div>
+        <div className="flex flex-wrap gap-1.5 empty:hidden @xl:order-3 @xl:justify-end @5xl:contents">
+          <div className="flex flex-wrap gap-1.5">
+            <VulnerabilityPills project={project} env={env} checks={checks} />
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <UpdatePills env={env} pending={pending} checks={checks} />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 @xl:order-1 @xl:justify-end @5xl:order-none">
           <OpenSiteButton url={project.url} />
           {count > 0 && (
             <Button size="sm" variant="outline" asChild>
@@ -111,14 +127,14 @@ function EnvironmentRow({
           )}
           {count > 0 ? (
             <Button
-              size="sm"
+              size="icon-sm"
               variant="outline"
-              className="min-w-32"
+              aria-label={`Services de ${project.name}`}
+              title={`Services de ${project.name}`}
               aria-expanded={open}
               aria-controls={panelId}
               onClick={onToggle}
             >
-              {count} service{count > 1 ? 's' : ''}
               <ChevronDown
                 className={cn('ease-glide transition-transform duration-350', open && 'rotate-180')}
               />
@@ -129,7 +145,7 @@ function EnvironmentRow({
         </div>
       </div>
       {project.environments.length > 1 && (
-        <div className="mt-2 lg:ml-13.5">
+        <div className="mt-2 @5xl:ml-13.5">
           <EnvironmentPills
             environments={project.environments}
             value={env.id}
@@ -138,7 +154,7 @@ function EnvironmentRow({
         </div>
       )}
       {open && count > 0 && (
-        <div id={panelId} className="mt-3 border-t pt-1 lg:ml-13.5">
+        <div id={panelId} className="mt-3 border-t pt-1 @5xl:ml-13.5">
           <ContainerList
             target={target}
             containers={env.containers}
@@ -150,7 +166,6 @@ function EnvironmentRow({
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
             <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 text-xs">
               <BackupLine env={env} projectSlug={project.slug} />
-              <VulnerabilityLine target={target} env={env} projectSlug={project.slug} />
               <ImageUpdatesLine check={pending?.check} />
             </div>
             <EnvironmentActions target={target} env={env} actions={actions} />
@@ -190,5 +205,105 @@ function VersionInService({
         {backupProblem && <BackupLine env={env} projectSlug={project.slug} />}
       </CommitMeta>
     </div>
+  )
+}
+
+function VulnerabilityPills({
+  project,
+  env,
+  checks,
+}: {
+  project: OverviewProject
+  env: OverviewEnvironment
+  checks: Checks
+}) {
+  const { vulnerabilities } = checks
+  const summary = vulnerabilities?.environments.find((item) => item.environmentId === env.id)
+  if (!summary || !vulnerabilities?.scanner.enabled) return null
+  const { critical, high } = summary.fixable
+  return (
+    <Link
+      to="/projets/$slug"
+      params={{ slug: project.slug }}
+      search={{ onglet: 'securite', env: env.slug }}
+      title="Failles corrigeables dans les images en ligne"
+      className="flex flex-wrap gap-1.5 rounded-full"
+    >
+      {critical > 0 && (
+        <span className={cn(PILL, 'bg-destructive-soft text-destructive')}>
+          <ShieldAlert />
+          {critical > 1 ? `${critical} critiques` : '1 critique'}
+        </span>
+      )}
+      {high > 0 && (
+        <span className={cn(PILL, 'bg-warning-soft text-warning')}>
+          {high > 1 ? `${high} hautes` : '1 haute'}
+        </span>
+      )}
+      {!critical && !high && <SafetyPill summary={summary} />}
+    </Link>
+  )
+}
+
+const PILL =
+  'inline-flex min-h-6.5 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap [&_svg]:size-3.5'
+
+function SafetyPill({ summary }: { summary: EnvironmentVulnerabilitySummary }) {
+  if (!isSafe(summary)) {
+    const label = summary.scanned + summary.failed < summary.images ? 'À analyser' : 'Non analysé'
+    return <span className={cn(PILL, 'bg-muted text-muted-foreground')}>{label}</span>
+  }
+  if (summary.hidden) {
+    return (
+      <span
+        className={cn(PILL, 'bg-muted text-muted-foreground')}
+        title="Le code d’une image au moins n’est pas visible par l’analyse"
+      >
+        Aucune visible
+      </span>
+    )
+  }
+  return (
+    <span className={cn(PILL, 'bg-success-soft text-success')}>
+      <Check />
+      Aucune faille
+    </span>
+  )
+}
+
+function UpdatePills({
+  env,
+  pending,
+  checks,
+}: {
+  env: OverviewEnvironment
+  pending: PendingUpdate | undefined
+  checks: Checks
+}) {
+  const images = checks.updates?.images.filter((item) => item.environmentId === env.id) ?? []
+  const versions = [...new Set(images.flatMap((item) => newerVersion(item)?.label ?? []))]
+  const rebuilt = images.some((item) => item.status === 'rebuilt')
+  const commits = pending?.commits.length ?? 0
+  return (
+    <>
+      {isReady(pending) && (
+        <span className={cn(PILL, 'bg-accent text-accent-foreground')}>
+          <Rocket />
+          {commits > 1 ? `${commits} commits` : commits === 1 ? '1 commit' : 'Nouvelle version'}
+        </span>
+      )}
+      {versions.map((version) => (
+        <span key={version} className={cn(PILL, 'bg-accent text-accent-foreground')}>
+          <CircleArrowUp />
+          {version}
+        </span>
+      ))}
+      {rebuilt && !isReady(pending) && (
+        <span className={cn(PILL, 'bg-accent text-accent-foreground')}>
+          <CircleArrowUp />
+          Nouvelle image
+        </span>
+      )}
+    </>
   )
 }

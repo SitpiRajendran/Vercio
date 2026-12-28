@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import {
+  CircleArrowUp,
   History,
   LayoutGrid,
   Network,
@@ -10,6 +11,7 @@ import {
   Search,
   Server,
   Settings,
+  ShieldCheck,
   SquareTerminal,
 } from 'lucide-react'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
@@ -73,7 +75,23 @@ export function CommandPalette() {
   const commands = useMemo<Command[]>(() => {
     const go = (to: string) => () => void navigate({ to })
     const pages: Command[] = [
-      { id: 'p-home', group: 'Pages', label: 'Projets', icon: <LayoutGrid />, run: go('/') },
+      { id: 'p-home', group: 'Pages', label: 'Accueil', icon: <LayoutGrid />, run: go('/') },
+      {
+        id: 'p-security',
+        group: 'Pages',
+        label: 'Sécurité',
+        keywords: 'failles vulnerabilites cve trivy',
+        icon: <ShieldCheck />,
+        run: go('/securite'),
+      },
+      {
+        id: 'p-updates',
+        group: 'Pages',
+        label: 'Mises à jour',
+        keywords: 'images docker postgres version',
+        icon: <CircleArrowUp />,
+        run: go('/mises-a-jour'),
+      },
       {
         id: 'p-activity',
         group: 'Pages',

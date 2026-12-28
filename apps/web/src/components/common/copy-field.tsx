@@ -66,14 +66,25 @@ export function CopyField({
 }
 
 /** Bloc de code avec bouton de copie. */
-export function CodeBlock({ code, label }: { code: string; label?: string }) {
+export function CodeBlock({
+  code,
+  label,
+  wrap = false,
+}: {
+  code: string
+  label?: string
+  wrap?: boolean
+}) {
   return (
     <div className="relative">
       <pre
         tabIndex={0}
         role="region"
         aria-label={label ?? 'Code'}
-        className="overflow-x-auto bg-console text-console-foreground rounded-lg border p-4 pr-12 font-mono text-xs leading-relaxed"
+        className={cn(
+          'overflow-x-auto bg-console text-console-foreground rounded-lg border p-4 pr-12 font-mono text-xs leading-relaxed',
+          wrap && 'break-words whitespace-pre-wrap',
+        )}
       >
         {code}
       </pre>

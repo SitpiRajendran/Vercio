@@ -60,13 +60,13 @@ export function LoginPage() {
 
   return (
     <main className="grid min-h-svh grid-rows-[auto_1fr] lg:grid-cols-[1.1fr_1fr] lg:grid-rows-1">
-      <div className="bg-lagoon text-ink relative flex flex-col justify-between gap-10 overflow-hidden p-6 [--logo-accent:#ffffff] [--logo-ink:var(--ink)] lg:p-12">
+      <div className="bg-lagoon text-ink relative flex flex-col justify-between gap-10 overflow-hidden p-6 [--logo-ink:var(--ink)] lg:p-12">
         <img
           src={rails}
           alt=""
           className="absolute top-0 -right-40 h-full max-w-none lg:-right-36 lg:h-3/5"
         />
-        <VercioWordmark className="relative h-9 w-auto self-start lg:h-12" />
+        <VercioWordmark className="relative h-5 w-auto self-start lg:h-7" />
         <p className="font-display relative hidden text-7xl leading-[0.95] font-semibold tracking-tight lg:block xl:text-8xl">
           Poussez.
           <br />

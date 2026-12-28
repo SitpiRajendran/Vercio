@@ -1,13 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type {
   ActivityItem,
+  BackupHistory,
   ContainerStatsSample,
   ContainerUsage,
   OverviewView,
   ProjectView,
 } from '@vercio/shared'
 import { SessionStore } from '../src/auth/sessions.js'
-import { notificationIncidents, users } from '../src/db/schema.js'
+import { backups, backupVerifications, notificationIncidents, users } from '../src/db/schema.js'
 import { FakeHost, ORIGIN, setupTestApp, TEST_DATABASE_URL } from './helpers.js'
 
 const sample = (at: number, cpu: number | null, memory: number): ContainerStatsSample => ({
@@ -138,6 +139,51 @@ describe.skipIf(!TEST_DATABASE_URL)('Vue d’ensemble', () => {
       expect.objectContaining({ id: 'c-web', memoryBytes: 200, memoryLimitBytes: 1000 }),
     ])
     expect(host.statsStreams.has('c-other')).toBe(false)
+  })
+
+  it('renvoie les sauvegardes des 14 derniers jours et le dernier essai de restauration', async () => {
+    const environmentId = site.environments[0]!.id
+    const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 3_600_000)
+    const run = (days: number, status: string, sizeBytes: number, env: string | null) => ({
+      environmentId: env,
+      status,
+      sizeBytes,
+      trigger: 'schedule',
+      location: `sauvegarde-${days}`,
+      encrypted: false,
+      startedAt: daysAgo(days),
+    })
+    await ctx.db
+      .insert(backups)
+      .values([
+        run(1, 'failed', 0, environmentId),
+        run(20, 'succeeded', 10, environmentId),
+        run(3, 'succeeded', 30, null),
+      ])
+    await ctx.db.insert(backupVerifications).values([
+      {
+        environmentId,
+        backupStartedAt: daysAgo(3),
+        status: 'failed' as const,
+        startedAt: daysAgo(3),
+      },
+      {
+        environmentId,
+        backupStartedAt: daysAgo(1),
+        status: 'succeeded' as const,
+        startedAt: daysAgo(1),
+      },
+    ])
+    const response = await call('GET', '/overview/backups', undefined, 'viewer')
+    expect(response.statusCode).toBe(200)
+    const history = response.json() as BackupHistory
+    expect(history.runs).toEqual([
+      { environmentId: null, status: 'succeeded', sizeBytes: 30, startedAt: expect.any(String) },
+      { environmentId, status: 'failed', sizeBytes: 0, startedAt: expect.any(String) },
+    ])
+    expect(history.lastVerification).toMatchObject({ status: 'succeeded' })
+    await ctx.db.delete(backups)
+    await ctx.db.delete(backupVerifications)
   })
 
   it('modifie l’apparence (admin seulement) et refuse une image invalide', async () => {

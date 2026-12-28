@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
 import {
   ChevronsUpDown,
@@ -16,6 +16,7 @@ import {
   Settings,
   Sun,
   Languages,
+  CircleArrowUp,
 } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { hasRole, ROLE_LABELS, type SessionUser } from '@vercio/shared'
@@ -45,26 +46,57 @@ import {
 } from '@/components/ui/sidebar'
 import { StatusDot } from '@/components/common/status-dot'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
+import { newerVersion } from '@/lib/dashboard'
+import { useImageUpdates, useVulnerabilities } from '@/lib/monitoring'
 import { environmentStatus, useOverview, type Tone } from '@/lib/overview'
 import { isDeploying, isReady, usePendingUpdates } from '@/lib/pending'
 import { openCommandPalette } from './command-palette'
 import { api } from '@/lib/api'
 import { ChangePasswordDialog } from './change-password-dialog'
 import { RecoveryNotice, TotpDevicesDialog } from './totp-devices-dialog'
-import { VercioLogo, VercioWordmark } from './vercio-logo'
+import { VercioWordmark } from './vercio-logo'
 import { UPDATE_RUNNING, UpdateDialog, UpdateNotice, useUpdateStatus } from './vercio-update'
 import { meQueryKey } from '@/lib/auth'
 import { useTheme } from '@/lib/theme'
+import { cn } from '@/lib/utils'
 import { LANGUAGES, chooseLanguage, otherLanguage } from '@/lib/i18n'
 
 const NAVIGATION = [
-  { to: '/', label: 'Projets', icon: LayoutGrid },
+  { to: '/', label: 'Accueil', icon: LayoutGrid },
+  { to: '/securite', label: 'Sécurité', icon: ShieldCheck },
+  { to: '/mises-a-jour', label: 'Mises à jour', icon: CircleArrowUp },
   { to: '/evenements', label: 'Activité', icon: History },
   { to: '/carte', label: 'Carte et ports', icon: Network },
   { to: '/conteneurs', label: 'Hôte', icon: Server },
 ] as const
 
 const TONE_ORDER: Tone[] = ['error', 'busy', 'warning', 'ok', 'stopped']
+
+function useNavigationBadges(isAdmin: boolean): Partial<Record<string, ReactNode>> {
+  const environments = useVulnerabilities().data?.environments ?? []
+  const updates = useImageUpdates().data
+  const critical = environments.reduce((total, item) => total + item.fixable.critical, 0)
+  const flaws = environments.reduce((total, item) => total + item.fixable.high, critical)
+  const images = updates?.images.filter((item) => item.status === 'rebuilt' || newerVersion(item))
+  const available =
+    (images?.length ?? 0) + (isAdmin && updates?.docker?.status === 'available' ? 1 : 0)
+  return {
+    '/securite': flaws > 0 && (
+      <CountBadge
+        count={flaws}
+        tone={critical ? 'critical' : 'neutral'}
+        label={flaws > 1 ? `${flaws} failles à corriger` : 'Une faille à corriger'}
+      />
+    ),
+    '/mises-a-jour': available > 0 && (
+      <CountBadge
+        count={available}
+        tone="lagoon"
+        label={available > 1 ? `${available} mises à jour possibles` : 'Une mise à jour possible'}
+      />
+    ),
+  }
+}
 
 export function AppSidebar({ user }: { user: SessionUser }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
@@ -74,6 +106,8 @@ export function AppSidebar({ user }: { user: SessionUser }) {
     overview.data?.projects ?? [],
     hasRole(user.roles, 'vercio-deployer'),
   )
+  const badges = useNavigationBadges(isAdmin)
+  const vulnerabilities = useVulnerabilities()
   const { isMobile, setOpenMobile } = useSidebar()
   const closeOnMobile = () => isMobile && setOpenMobile(false)
   const [aboutOpen, setAboutOpen] = useState(false)
@@ -91,10 +125,9 @@ export function AppSidebar({ user }: { user: SessionUser }) {
               activeOptions={{ exact: true }}
               onClick={closeOnMobile}
               aria-label="Vercio, accueil"
-              className="flex h-11 items-center rounded-lg px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+              className="flex h-11 items-center rounded-lg px-2 group-data-[collapsible=icon]:hidden"
             >
-              <VercioWordmark className="h-7 w-auto group-data-[collapsible=icon]:hidden" />
-              <VercioLogo className="hidden size-7 group-data-[collapsible=icon]:block" />
+              <VercioWordmark className="h-4.5 w-auto" />
             </Link>
             <SidebarTrigger className="text-muted-foreground hidden md:inline-flex" />
           </SidebarMenuItem>
@@ -133,6 +166,7 @@ export function AppSidebar({ user }: { user: SessionUser }) {
                     >
                       <item.icon />
                       <span>{item.label}</span>
+                      {badges[item.to]}
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -160,6 +194,9 @@ export function AppSidebar({ user }: { user: SessionUser }) {
                 const ready = project.environments
                   .filter((env) => !isDeploying(env) && isReady(pending.get(env.id)))
                   .reduce((total, env) => total + (pending.get(env.id)?.commits.length || 1), 0)
+                const critical = (vulnerabilities.data?.environments ?? [])
+                  .filter((item) => item.projectId === project.id)
+                  .reduce((total, item) => total + item.fixable.critical, 0)
                 return (
                   <SidebarMenuItem key={project.id}>
                     <SidebarMenuButton
@@ -181,7 +218,28 @@ export function AppSidebar({ user }: { user: SessionUser }) {
                           {project.name}
                         </span>
                         <span className="mr-0.5 ml-auto flex items-center gap-2.5 overflow-visible! group-data-[collapsible=icon]:hidden">
-                          {ready > 0 && <ReadyCount count={ready} />}
+                          {critical > 0 && (
+                            <CountBadge
+                              count={critical}
+                              tone="critical"
+                              label={
+                                critical > 1
+                                  ? `${critical} failles critiques`
+                                  : 'Une faille critique'
+                              }
+                            />
+                          )}
+                          {ready > 0 && (
+                            <CountBadge
+                              count={ready}
+                              tone="lagoon"
+                              label={
+                                ready > 1
+                                  ? `${ready} commits prêts à déployer`
+                                  : 'Un commit prêt à déployer'
+                              }
+                            />
+                          )}
                           <StatusDot
                             tone={tone}
                             labelled
@@ -237,14 +295,30 @@ export function AppSidebar({ user }: { user: SessionUser }) {
   )
 }
 
-function ReadyCount({ count }: { count: number }) {
-  const label = count > 1 ? `${count} commits prêts à déployer` : 'Un commit prêt à déployer'
+const BADGE_TONES = {
+  critical: 'bg-destructive text-destructive-foreground',
+  neutral: 'bg-muted text-foreground',
+  lagoon: 'bg-lagoon text-ink',
+}
+
+function CountBadge({
+  count,
+  tone,
+  label,
+}: {
+  count: number
+  tone: keyof typeof BADGE_TONES
+  label: string
+}) {
   return (
     <span
       role="img"
       aria-label={label}
       title={label}
-      className="bg-lagoon text-ink min-w-5.5 rounded-full px-1.5 text-center text-xs leading-5.5 font-semibold"
+      className={cn(
+        'ml-auto min-w-5.5 shrink-0 rounded-full px-1.5 text-center text-xs leading-5.5 font-semibold group-data-[collapsible=icon]:hidden',
+        BADGE_TONES[tone],
+      )}
     >
       {count}
     </span>

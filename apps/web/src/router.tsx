@@ -14,10 +14,12 @@ import { ContainersPage } from '@/pages/containers'
 import { HomePage } from '@/pages/home'
 import { MapPage } from '@/pages/map'
 import { EventsPage } from '@/pages/events'
+import { ImageUpdatesPage } from '@/pages/image-updates'
 import { LoginPage } from '@/pages/login'
 import { DeploymentPage } from '@/pages/projects/deployment'
 import { ProjectDetailPage } from '@/pages/projects/detail'
 import { NewProjectPage } from '@/pages/projects/new'
+import { SecurityPage } from '@/pages/security'
 import { SettingsPage } from '@/pages/settings'
 
 const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -97,7 +99,22 @@ const routeTree = rootRoute.addChildren([
     }),
     createRoute({ getParentRoute: () => appRoute, path: '/conteneurs', component: ContainersPage }),
     createRoute({ getParentRoute: () => appRoute, path: '/evenements', component: EventsPage }),
-    createRoute({ getParentRoute: () => appRoute, path: '/parametres', component: SettingsPage }),
+    createRoute({ getParentRoute: () => appRoute, path: '/securite', component: SecurityPage }),
+    createRoute({
+      getParentRoute: () => appRoute,
+      path: '/mises-a-jour',
+      component: ImageUpdatesPage,
+    }),
+    createRoute({
+      getParentRoute: () => appRoute,
+      path: '/parametres',
+      // Anciens onglets des paramètres : liens des notifications déjà envoyées.
+      beforeLoad: ({ location }) => {
+        if (location.hash === 'securite') throw redirect({ to: '/securite' })
+        if (location.hash === 'mises-a-jour') throw redirect({ to: '/mises-a-jour' })
+      },
+      component: SettingsPage,
+    }),
   ]),
   createRoute({
     getParentRoute: () => rootRoute,

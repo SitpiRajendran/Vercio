@@ -4,6 +4,20 @@ All notable changes to Vercio are listed here. Versions follow [semantic version
 
 ## [Unreleased]
 
+## [0.2.12] - 2026-12-28
+
+### Added
+
+- The home page is now a dashboard: the state of the server at a glance (vulnerabilities, projects up to date, backups, disk), then « À faire », the list of what needs you, from the most to the least urgent, each with its button.
+- When a new major version of PostgreSQL is out, « Préparer le passage » gives the steps and commands for your database: export, new volume, reload, way back.
+- The home page shows the backups of the last 14 days, with their size and the ones that failed.
+
+### Changed
+
+- « Sécurité » and « Mises à jour » have their own pages in the menu, with a counter, visible to every role. The old links in Settings lead there.
+- The projects on the home page show their vulnerabilities and available updates, and the ones with a problem come first.
+- The logo in the application is the name alone.
+
 ## [0.2.11] - 2026-12-28
 
 ### Added

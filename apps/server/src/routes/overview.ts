@@ -2,7 +2,10 @@ import type { FastifyPluginAsync } from 'fastify'
 import { and, desc, eq, gte, inArray, isNull, ne, notInArray } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import {
+  BACKUP_HISTORY_DAYS,
   composeProjectName,
+  type BackupHistory,
+  type BackupStatus,
   type BackupSummary,
   type ContainerUsage,
   type ContainerView,
@@ -14,6 +17,7 @@ import {
 import type { Database } from '../db/client.js'
 import {
   backups,
+  backupVerifications,
   deployments,
   environments,
   environmentSources,
@@ -228,6 +232,37 @@ export const overviewRoutes: FastifyPluginAsync<{
         }),
     }))
     return { projects: result, dockerError }
+  })
+
+  app.get('/overview/backups', viewer, async (): Promise<BackupHistory> => {
+    const since = new Date(Date.now() - BACKUP_HISTORY_DAYS * 24 * 3_600_000)
+    const [runs, [verification]] = await Promise.all([
+      db
+        .select({
+          environmentId: backups.environmentId,
+          status: backups.status,
+          startedAt: backups.startedAt,
+          sizeBytes: backups.sizeBytes,
+        })
+        .from(backups)
+        .where(gte(backups.startedAt, since))
+        .orderBy(backups.startedAt),
+      db
+        .select({ status: backupVerifications.status, startedAt: backupVerifications.startedAt })
+        .from(backupVerifications)
+        .orderBy(desc(backupVerifications.startedAt))
+        .limit(1),
+    ])
+    return {
+      runs: runs.map((run) => ({
+        ...run,
+        status: run.status as BackupStatus,
+        startedAt: run.startedAt.toISOString(),
+      })),
+      lastVerification: verification
+        ? { ...verification, startedAt: verification.startedAt.toISOString() }
+        : null,
+    }
   })
 
   /** Consommation des conteneurs en marche de tous les environnements Vercio. */

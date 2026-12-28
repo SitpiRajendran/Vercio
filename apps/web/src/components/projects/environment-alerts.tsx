@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { useWorkbench, type EnvTarget } from '@/components/workbench/workbench'
 import { api } from '@/lib/api'
 import { deployedCommit, hasVersion, quotedTitle } from '@/lib/commits'
+import { failingContainers } from '@/lib/dashboard'
 import { formatRelative } from '@/lib/format'
 import { translateMessage } from '@/lib/i18n'
 import { containerStatus, incidentOf, isRunning } from '@/lib/overview'
@@ -23,20 +24,6 @@ interface AlertProps {
   actions: ReturnType<typeof useContainerActions>
   /** Projet nommé dans l'alerte : utile hors de sa propre page. */
   where?: string
-}
-
-export function failingContainers(env: OverviewEnvironment) {
-  return env.containers.filter(
-    (container) => containerStatus(container, env.incidents).tone === 'error',
-  )
-}
-
-export function lastDeploymentRejected(env: OverviewEnvironment) {
-  return (
-    !isDeploying(env) &&
-    !failingContainers(env).length &&
-    (env.refused !== null || env.lastDeployment?.status === 'failed')
-  )
 }
 
 export function EnvironmentAlert(props: AlertProps) {

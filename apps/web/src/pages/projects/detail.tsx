@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/layout/app-layout'
 import { StickyTabsList } from '@/components/layout/sticky-tabs-list'
 import { AppearanceDialog } from '@/components/projects/appearance-dialog'
 import { ConfigurationBanner } from '@/components/projects/configuration-banner'
-import { lastDeploymentRejected } from '@/components/projects/environment-alerts'
+import { lastDeploymentRejected } from '@/lib/dashboard'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
 import {
   BackupLine,
