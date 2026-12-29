@@ -1,20 +1,24 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, Loader2, RefreshCcw, ShieldCheck, Undo2 } from 'lucide-react'
+import { Loader2, RefreshCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   VULN_IGNORE_DURATIONS,
+  VULN_IGNORE_REASONS,
   type EnvironmentImageScan,
   type EnvironmentVulnerabilities,
+  type ProjectView,
   type ScannerStatus,
   type VulnIgnoreDuration,
+  type VulnIgnoreReason,
 } from '@vercio/shared'
 import {
   coverageLabel,
   imageVerdict,
-  SeverityBadge,
   TONE_CLASSES,
 } from '@/components/security/vulnerability-parts'
+import { FixAllButton } from '@/components/security/fix-all-button'
+import { VulnerabilityTable } from '@/components/security/vulnerability-table'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -41,22 +45,23 @@ import { api } from '@/lib/api'
 import { formatDate, formatRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { translateMessage } from '@/lib/i18n'
+import { groupByPackage, type ImageVulnerability } from '@/lib/vulnerability-fixes'
 
-type Vuln = EnvironmentImageScan['vulnerabilities'][number]
-type Target = { image: EnvironmentImageScan; vuln: Vuln }
+type Target = { image: EnvironmentImageScan; vuln: ImageVulnerability }
 
 /** Failles connues des images en ligne (analyse Trivy). */
 export function SecurityTab({
-  projectId,
+  project,
   envId,
   canDeploy,
   isAdmin,
 }: {
-  projectId: string
+  project: ProjectView
   envId: string
   canDeploy: boolean
   isAdmin: boolean
 }) {
+  const projectId = project.id
   const client = useQueryClient()
   const key = ['vulnerabilities', envId]
   const query = useQuery({
@@ -114,17 +119,24 @@ export function SecurityTab({
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <ScannerLine scanner={data.scanner} />
-        {canDeploy && data.scanner.enabled && (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={scan.isPending}
-            onClick={() => scan.mutate()}
-          >
-            {scan.isPending ? <Loader2 className="animate-spin" /> : <RefreshCcw />}
-            Analyser maintenant
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <FixAllButton
+            project={project.name}
+            repositories={project.sources.map((source) => source.repository)}
+            images={data.images}
+          />
+          {canDeploy && data.scanner.enabled && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={scan.isPending}
+              onClick={() => scan.mutate()}
+            >
+              {scan.isPending ? <Loader2 className="animate-spin" /> : <RefreshCcw />}
+              Analyser maintenant
+            </Button>
+          )}
+        </div>
       </div>
 
       {isAdmin && (
@@ -207,22 +219,22 @@ function ImageCard({
   image: EnvironmentImageScan
   scannerError: string | null
   canAccept: boolean
-  onAccept: (vuln: Vuln) => void
+  onAccept: (vuln: ImageVulnerability) => void
   onChanged: () => void
 }) {
   const verdict = imageVerdict(image, scannerError)
   const fixable = image.fixable.critical + image.fixable.high
   const [fixableOnly, setFixableOnly] = useState(true)
   const [withTools, setWithTools] = useState(false)
-  const [all, setAll] = useState(false)
-  const visible = useMemo(
+  const packages = useMemo(
     () =>
-      image.vulnerabilities.filter(
-        (item) => (!fixableOnly || item.fixed) && (withTools || item.kind !== 'tool'),
+      groupByPackage(
+        image.vulnerabilities.filter(
+          (item) => (!fixableOnly || item.fixed) && (withTools || item.kind !== 'tool'),
+        ),
       ),
     [image.vulnerabilities, fixableOnly, withTools],
   )
-  const shown = all ? visible : visible.slice(0, 50)
   const tools = image.vulnerabilities.filter((item) => item.kind === 'tool').length
   const unfixed = image.vulnerabilities.filter((item) => !item.fixed && item.kind !== 'tool').length
 
@@ -290,109 +302,19 @@ function ImageCard({
               </label>
             )}
           </div>
-          {visible.length === 0 ? (
+          {packages.length === 0 ? (
             <p className="text-muted-foreground text-sm">Aucune faille avec ces filtres.</p>
           ) : (
-            <ul className="divide-y rounded-md border text-sm">
-              {shown.map((vuln) => (
-                <VulnRow
-                  key={`${vuln.id}|${vuln.pkg}|${vuln.path ?? ''}`}
-                  vuln={vuln}
-                  canAccept={canAccept}
-                  onAccept={() => onAccept(vuln)}
-                  onChanged={onChanged}
-                />
-              ))}
-            </ul>
-          )}
-          {visible.length > shown.length && (
-            <Button size="sm" variant="ghost" onClick={() => setAll(true)}>
-              Afficher les {visible.length - shown.length} autres
-            </Button>
+            <VulnerabilityTable
+              packages={packages}
+              canAccept={canAccept}
+              onAccept={onAccept}
+              onChanged={onChanged}
+            />
           )}
         </CardContent>
       )}
     </Card>
-  )
-}
-
-const KIND_LABELS = { os: 'système', app: 'application', tool: 'outil de l’image' } as const
-
-function VulnRow({
-  vuln,
-  canAccept,
-  onAccept,
-  onChanged,
-}: {
-  vuln: Vuln
-  canAccept: boolean
-  onAccept: () => void
-  onChanged: () => void
-}) {
-  const remove = useMutation({
-    mutationFn: () => api.vulnerabilities.unignore(vuln.ignore!.id),
-    onSuccess: () => {
-      toast.success(`${vuln.id} de nouveau comptée`)
-      onChanged()
-    },
-    onError: (error) => toast.error(error.message),
-  })
-  return (
-    <li className={cn('space-y-1 px-3 py-2', vuln.ignore && 'opacity-60')}>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <SeverityBadge severity={vuln.severity} />
-        {vuln.url ? (
-          <a
-            href={vuln.url}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 font-mono text-xs underline-offset-4 hover:underline"
-          >
-            {vuln.id}
-            <ExternalLink className="size-3" />
-          </a>
-        ) : (
-          <span className="font-mono text-xs">{vuln.id}</span>
-        )}
-        <span className="font-medium">{vuln.pkg}</span>
-        <span className="font-mono text-xs">
-          {vuln.installed}
-          {vuln.fixed ? (
-            <span className="text-success"> → {vuln.fixed}</span>
-          ) : (
-            <span className="text-muted-foreground"> · pas de correctif</span>
-          )}
-        </span>
-        <span className="text-muted-foreground text-xs">{KIND_LABELS[vuln.kind]}</span>
-        <span className="ml-auto">
-          {vuln.ignore
-            ? canAccept && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={remove.isPending}
-                  onClick={() => remove.mutate()}
-                >
-                  <Undo2 />
-                  Ne plus accepter
-                </Button>
-              )
-            : canAccept && (
-                <Button size="sm" variant="ghost" onClick={onAccept}>
-                  <ShieldCheck />
-                  Accepter le risque
-                </Button>
-              )}
-        </span>
-      </div>
-      {vuln.title && <p className="text-muted-foreground text-xs">{vuln.title}</p>}
-      {vuln.ignore && (
-        <p className="text-xs">
-          Risque accepté par {vuln.ignore.createdBy ?? '?'} jusqu’au{' '}
-          {formatDate(vuln.ignore.expiresAt)} : {vuln.ignore.reason}
-        </p>
-      )}
-    </li>
   )
 }
 
@@ -405,7 +327,10 @@ function AcceptDialog({
   onClose: () => void
   onDone: () => void
 }) {
-  const [reason, setReason] = useState('')
+  const [choice, setChoice] = useState<VulnIgnoreReason | 'other' | ''>('')
+  const [otherReason, setOtherReason] = useState('')
+  const reason =
+    choice === 'other' ? otherReason.trim() : choice === '' ? '' : VULN_IGNORE_REASONS[choice]
   const [duration, setDuration] = useState<VulnIgnoreDuration>('3m')
   const accept = useMutation({
     mutationFn: () =>
@@ -417,7 +342,8 @@ function AcceptDialog({
       }),
     onSuccess: (data) => {
       toast.success(`${target!.vuln.id} acceptée jusqu’au ${formatDate(data.expiresAt)}`)
-      setReason('')
+      setChoice('')
+      setOtherReason('')
       onClose()
       onDone()
     },
@@ -437,13 +363,29 @@ function AcceptDialog({
         <div className="space-y-3">
           <div className="space-y-1.5">
             <Label htmlFor="accept-reason">Motif</Label>
-            <Textarea
-              id="accept-reason"
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              placeholder="Fonction concernée non utilisée, service non exposé…"
-              maxLength={500}
-            />
+            <Select value={choice} onValueChange={(value) => setChoice(value as typeof choice)}>
+              <SelectTrigger id="accept-reason" className="w-full">
+                <SelectValue placeholder="Choisir un motif" />
+              </SelectTrigger>
+              <SelectContent>
+                {(Object.keys(VULN_IGNORE_REASONS) as VulnIgnoreReason[]).map((key) => (
+                  <SelectItem key={key} value={key}>
+                    {VULN_IGNORE_REASONS[key]}
+                  </SelectItem>
+                ))}
+                <SelectItem value="other">Autre</SelectItem>
+              </SelectContent>
+            </Select>
+            {choice === 'other' && (
+              <Textarea
+                autoFocus
+                aria-label="Précisez le motif"
+                placeholder="Précisez le motif"
+                value={otherReason}
+                onChange={(event) => setOtherReason(event.target.value)}
+                maxLength={500}
+              />
+            )}
           </div>
           <div className="space-y-1.5">
             <Label>Durée</Label>
@@ -468,10 +410,7 @@ function AcceptDialog({
           <Button variant="outline" onClick={onClose}>
             Annuler
           </Button>
-          <Button
-            disabled={reason.trim().length < 3 || accept.isPending}
-            onClick={() => accept.mutate()}
-          >
+          <Button disabled={reason.length < 3 || accept.isPending} onClick={() => accept.mutate()}>
             {accept.isPending && <Loader2 className="animate-spin" />}
             Accepter le risque
           </Button>

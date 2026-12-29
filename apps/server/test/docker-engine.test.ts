@@ -130,6 +130,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Mise à jour du moteur Docker', () => {
       'log-driver': 'local',
       'live-restore': true,
     })
+    expect(host.detached.at(-1)!.env).toEqual({ DOCKER_HOST: 'unix:///var/run/docker.sock' })
     daemonJson = '{ invalide'
     const refused = await call('POST', '/system/docker-engine/live-restore')
     expect(refused.json().error).toContain('n’est pas un JSON valide')

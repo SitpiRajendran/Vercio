@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/layout/app-layout'
 import { StickyTabsList } from '@/components/layout/sticky-tabs-list'
 import { Tabs, TabsContent, TabsTrigger } from '@/components/ui/tabs'
 import { useCurrentUser } from '@/lib/auth'
+import { HomeStatsTab } from '@/components/settings/home-stats'
 import { CodeToImageFlow } from '@/components/projects/code-to-image-flow'
 import { ApiTokensTab } from './api-tokens'
 import { BackupsSettingsTab } from './backups'
@@ -25,6 +26,7 @@ const TABS = [
   'api',
   'notifications',
   'sauvegardes',
+  'accueil',
   'infos',
 ] as const
 /** Anciens onglets, réunis dans « Code et images ». */
@@ -56,7 +58,7 @@ export function SettingsPage() {
     <>
       <PageHeader
         title="Paramètres"
-        description="Utilisateurs, connexion SSO, code et images (GitLab, GitHub, registries), webhooks, notifications et sauvegardes"
+        description="Utilisateurs, connexion SSO, code et images (GitLab, GitHub, registries), webhooks, notifications, sauvegardes et accueil"
       />
       <div className="p-4 md:px-8 md:py-4">
         {isAdmin ? (
@@ -69,6 +71,7 @@ export function SettingsPage() {
               <TabsTrigger value="api">API</TabsTrigger>
               <TabsTrigger value="notifications">Notifications</TabsTrigger>
               <TabsTrigger value="sauvegardes">Sauvegardes</TabsTrigger>
+              <TabsTrigger value="accueil">Accueil</TabsTrigger>
               <TabsTrigger value="infos">Pour les nerds</TabsTrigger>
             </StickyTabsList>
             <TabsContent value="users" className="pt-4">
@@ -99,6 +102,9 @@ export function SettingsPage() {
             </TabsContent>
             <TabsContent value="sauvegardes" className="pt-4">
               <BackupsSettingsTab />
+            </TabsContent>
+            <TabsContent value="accueil" className="pt-4">
+              <HomeStatsTab />
             </TabsContent>
             <TabsContent value="infos" className="pt-4">
               <SystemInfoTab />

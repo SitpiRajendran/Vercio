@@ -119,6 +119,28 @@ describe.skipIf(!TEST_DATABASE_URL)('Import de projets Compose existants', () =>
     })
   })
 
+  it('ne propose pas l’installation de Vercio lui-même', async () => {
+    const inventory = host.inventory
+    const own = { ...container(dir, 'vercio').labels, 'com.docker.compose.project': 'vercio' }
+    host.self = { id: 'vercio', image: 'ghcr.io/x/vercio', labels: own, mounts: [] }
+    host.inventory = [
+      ...inventory,
+      ...['vercio', 'db'].map((service) => ({
+        ...container(dir, service),
+        project: 'vercio',
+        labels: own,
+      })),
+    ]
+    const response = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/projects/imports',
+      headers: { cookie, origin: ORIGIN },
+    })
+    host.self = null
+    host.inventory = inventory
+    expect((response.json() as ExternalComposeProject[]).map((p) => p.name)).toEqual(['budgie'])
+  })
+
   it('explique un fichier illisible', async () => {
     host.inventory = [
       {

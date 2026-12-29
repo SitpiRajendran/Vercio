@@ -15,6 +15,7 @@ import type { HostDriver, SelfContainer } from '../docker/host-driver.js'
 import { audit } from '../lib/audit.js'
 import { clockStatus, recordReferenceTime } from '../lib/clock.js'
 import { describeNetworkError, httpRequest } from '../lib/http.js'
+import { composeInstallation, UpdateError, type Installation } from './installation.js'
 
 /** Dépôt public : ses releases annoncent les versions, ses images sont sur ghcr.io. */
 export const UPDATE_REPOSITORY = 'SitpiRajendran/Vercio'
@@ -26,9 +27,6 @@ const FINISHED: UpdateRun['phase'][] = ['done', 'failed', 'rolled_back']
 
 type User = { id: string; username: string }
 
-/** Erreur à montrer telle quelle à l'administrateur. */
-export class UpdateError extends Error {}
-
 export interface UpdateServiceOptions {
   db: Database
   host: HostDriver
@@ -39,16 +37,6 @@ export interface UpdateServiceOptions {
   log: FastifyBaseLogger
   /** Tests : réponse de l'API GitHub. */
   fetchRelease?: () => Promise<VercioRelease>
-}
-
-/** Ce que le conteneur auxiliaire doit savoir de l'installation de Vercio. */
-interface Installation {
-  project: string
-  service: string
-  workingDir: string
-  configFiles: string[]
-  dataDirOnHost: string
-  socketOnHost: string
 }
 
 /**
@@ -170,6 +158,11 @@ export class UpdateService {
     }
   }
 
+  async isRunning(): Promise<boolean> {
+    const run = await this.#withHelperPhase()
+    return run !== null && !FINISHED.includes(run.phase)
+  }
+
   /** Lance la mise à jour ; elle continue en arrière-plan (étape visible dans `status`). */
   async update(version: string, user: User, ip: string): Promise<void> {
     if (this.#run && !FINISHED.includes(this.#run.phase)) {
@@ -260,21 +253,7 @@ export class UpdateService {
     if (!self.image.startsWith(`${UPDATE_IMAGE}:`) && self.image !== UPDATE_IMAGE) {
       throw new UpdateError(`Image ${self.image} : seule l’image ${UPDATE_IMAGE} est mise à jour`)
     }
-    const label = (key: string) => self.labels[`com.docker.compose.${key}`]
-    const project = label('project')
-    const service = label('service')
-    const workingDir = label('project.working_dir')
-    const configFiles = label('project.config_files')?.split(',').filter(Boolean) ?? []
-    if (!project || !service || !workingDir || !configFiles.length) {
-      throw new UpdateError('Vercio n’a pas été lancé avec docker compose')
-    }
-    const mount = (destination: string) =>
-      self.mounts.find((item) => resolve(item.destination) === resolve(destination))?.source
-    const dataDirOnHost = mount(this.options.dataDir)
-    const socketOnHost = mount('/var/run/docker.sock')
-    if (!dataDirOnHost) throw new UpdateError('Dossier de données de Vercio non monté')
-    if (!socketOnHost) throw new UpdateError('Socket Docker non monté')
-    return { project, service, workingDir, configFiles, dataDirOnHost, socketOnHost }
+    return composeInstallation(self, this.options.dataDir)
   }
 
   /** En cours : l'étape vient du conteneur auxiliaire dès qu'il a pris la suite. */

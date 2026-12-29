@@ -102,11 +102,24 @@ function VulnerabilitiesCard() {
 function EnvironmentRow({ item }: { item: EnvironmentVulnerabilitySummary }) {
   const fixable = countsLabel(item.fixable, true)
   const notes: string[] = []
-  if (item.images > item.scanned + item.failed) {
-    notes.push(`${item.images - item.scanned - item.failed} pas encore analysée(s)`)
+  const waiting = item.images - item.scanned - item.failed
+  if (waiting > 0) {
+    notes.push(waiting > 1 ? `${waiting} pas encore analysées` : 'Une pas encore analysée')
   }
-  if (item.failed) notes.push(`${item.failed} analyse(s) impossible(s) : failles inconnues`)
-  if (item.hidden) notes.push(`${item.hidden} image(s) dont le code n’est pas visible`)
+  if (item.failed) {
+    notes.push(
+      item.failed > 1
+        ? `${item.failed} analyses impossibles : failles inconnues`
+        : 'Une analyse impossible : failles inconnues',
+    )
+  }
+  if (item.hidden) {
+    notes.push(
+      item.hidden > 1
+        ? `${item.hidden} images dont le code n’est pas visible`
+        : 'Une image dont le code n’est pas visible',
+    )
+  }
   return (
     <li className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-2">
       <div className="min-w-0">

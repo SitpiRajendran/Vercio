@@ -35,7 +35,7 @@ services:
       db:
         condition: service_healthy
 
-  # Base de données propre à Vercio : elle n'est pas gérée par Vercio lui-même.
+  # Base de données propre à Vercio (correctifs : Paramètres → « Pour les nerds »).
   db:
     image: postgres:17
     restart: unless-stopped

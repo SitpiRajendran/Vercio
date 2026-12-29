@@ -142,6 +142,15 @@ export const VULN_IGNORE_DURATIONS = {
 } as const
 export type VulnIgnoreDuration = keyof typeof VULN_IGNORE_DURATIONS
 
+export const VULN_IGNORE_REASONS = {
+  not_applicable: 'Non applicable à notre système ou à notre configuration',
+  not_used: 'Fonction concernée non utilisée',
+  not_exposed: 'Service non exposé',
+  mitigated: 'Déjà protégé autrement (pare-feu, proxy…)',
+  planned: 'Correction prévue plus tard',
+} as const
+export type VulnIgnoreReason = keyof typeof VULN_IGNORE_REASONS
+
 export const vulnerabilityIgnoreSchema = z.object({
   repository: z.string().trim().min(1).max(300),
   vulnerabilityId: z

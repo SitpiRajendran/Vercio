@@ -1,14 +1,14 @@
 import { LOCALE, language } from '@/lib/i18n'
 const units = language === 'fr' ? ['o', 'Ko', 'Mo', 'Go', 'To'] : ['B', 'KB', 'MB', 'GB', 'TB']
 
-export function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number, digits = 1): string {
   let value = bytes
   let unit = 0
   while (value >= 1024 && unit < units.length - 1) {
     value /= 1024
     unit++
   }
-  return `${value.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} ${units[unit]}`
+  return `${value.toLocaleString(LOCALE, { maximumFractionDigits: digits })} ${units[unit]}`
 }
 
 const relative = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' })
@@ -30,9 +30,20 @@ export function formatRelative(date: string | Date, now = Date.now()): string {
   return 'à l’instant'
 }
 
+/** Durée écoulée, au plus court : « 3h », « 12j ». */
+export function formatElapsed(date: string | Date, now = Date.now()): string {
+  const seconds = Math.max(0, now - new Date(date).getTime()) / 1000
+  const [unit, size] = UNITS.find(([, length]) => seconds >= length) ?? ['minute', 60]
+  return new Intl.NumberFormat(LOCALE, { style: 'unit', unit, unitDisplay: 'narrow' }).format(
+    Math.floor(seconds / size),
+  )
+}
+
 export function formatDateTime(date: string | Date): string {
   return new Date(date).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' })
 }
+
+export const plural = (count: number) => (count > 1 ? 's' : '')
 
 /** « 20 nov. 2026 » */
 export function formatDate(date: string | Date): string {

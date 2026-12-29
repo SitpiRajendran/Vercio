@@ -4,9 +4,8 @@ import { Link } from '@tanstack/react-router'
 import type { DeletionPreview } from '@vercio/shared'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
+import { plural } from '@/lib/format'
 import { translateMessage } from '@/lib/i18n'
-
-const plural = (count: number) => (count > 1 ? 's' : '')
 
 /** Avant une suppression : ce qui disparaît, et ce qui reste sur le serveur. */
 export function DeletionSummary({

@@ -55,9 +55,13 @@ export async function externalComposeProjects(
     .from(environments)
     .innerJoin(projects, eq(projects.id, environments.projectId))
   const managed = new Set(rows.map((row) => composeProjectName(row.project, row.environment)))
+  // Repris comme projet, Vercio s'arrêterait lui-même pendant son premier déploiement.
+  const self = await host.selfContainer()
+  const ownProject = self?.labels[LABEL.project]
   const groups = new Map<string, ComposeContainer[]>()
   for (const container of await host.composeInventory()) {
     if (managed.has(container.project) || container.labels['vercio.managed'] === 'true') continue
+    if (container.project === ownProject) continue
     if (container.labels[LABEL.oneoff] === 'True') continue
     groups.set(container.project, [...(groups.get(container.project) ?? []), container])
   }

@@ -22,6 +22,7 @@ import { StatsSampler } from './docker/stats.js'
 import { overviewRoutes } from './routes/overview.js'
 import { BackupService } from './backups/service.js'
 import type { VercioRelease } from '@vercio/shared'
+import { DatabaseUpdateService } from './updates/database.js'
 import { UpdateService } from './updates/service.js'
 import { VERCIO_VERSION } from './version.js'
 import { backupRoutes } from './routes/backups.js'
@@ -192,6 +193,17 @@ export async function buildApp({
     ...update.images,
   })
   await imageUpdates.load()
+  const databaseUpdates = new DatabaseUpdateService({
+    db,
+    host,
+    backups: backupService,
+    dataDir: config.VERCIO_DATA_DIR,
+    databaseUrl: config.DATABASE_URL,
+    enabled: config.VERCIO_UPDATE_CHECK,
+    isLatest: (row) => imageUpdates.isLatest(row),
+    log: app.log,
+  })
+  await databaseUpdates.recover()
   const dockerEngine = new DockerEngineUpdater({
     db,
     host,
@@ -281,6 +293,7 @@ export async function buildApp({
         host,
         disk,
         updates,
+        databaseUpdates,
         images: imageUpdates,
         dockerEngine,
         settings: {

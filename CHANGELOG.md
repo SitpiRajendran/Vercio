@@ -4,6 +4,28 @@ All notable changes to Vercio are listed here. Versions follow [semantic version
 
 ## [Unreleased]
 
+## [0.2.13] - 2026-12-29
+
+### Added
+
+- « Tout corriger », in the « Sécurité » tab of a project, gives the command that updates the vulnerable JavaScript packages (npm, pnpm or yarn) and a prompt for an AI assistant that covers the whole list: dependencies, system packages and third-party images.
+- Settings → « Pour les nerds » has a button to look for a new version of Vercio and install it.
+- « Mettre à jour la base », on the same page, installs the latest fixes of Vercio's own PostgreSQL without changing its major version: backup first, then a restart of about a minute, and the previous image comes back if the new one does not start.
+- Settings → « Accueil » chooses the statistics of the home page banner and their place: 16 to choose from (critical vulnerabilities, projects online, outages, last deployment, projects never backed up, CPU, memory…), four places, with a preview.
+
+### Changed
+
+- Vulnerabilities are shown in a table, 10 per page, with one row per package: several vulnerabilities fixed by the same update are no longer listed one by one.
+- The banner of the home page changes colour with the state of the server: turquoise when everything runs and is up to date, blue when updates are waiting, yellow when a container is stopped, orange for a project with a problem, red for several or when Docker does not answer, grey when everything is stopped.
+- The gauges of the home page say what is left to do: « 6 · Projets avec des failles graves » and « 1 · Projet à mettre à jour », instead of the share of projects without a severe vulnerability or already up to date.
+- The home page speaks in sentences: « Tous vos projets sont en ligne » with a check mark instead of 6/6, « Tous sauf Boutique » when one is missing, « Vos 6 projets tournent, avec 18 conteneurs ». Counts across the application no longer show « conteneur(s) ».
+- « Accepter le risque » offers a list of reasons (not applicable, not used, not exposed…), and « Autre » to write your own.
+
+### Fixed
+
+- Vercio no longer offers its own installation in the list of Compose projects to take over: it would have stopped itself during the first deployment.
+- « Activer live-restore » always failed with « Docker a refusé live-restore », even when Docker had accepted it: the check now asks the Docker engine of the server. In swarm mode, where live-restore is not supported, nothing is changed and the message says why.
+
 ## [0.2.12] - 2026-12-28
 
 ### Added

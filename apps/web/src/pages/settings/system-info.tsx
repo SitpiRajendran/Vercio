@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Box, Copy, Database, HardDrive, Server, Sparkles } from 'lucide-react'
+import { ArrowUpCircle, Box, Copy, Database, HardDrive, Server, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import type { SystemInfo } from '@vercio/shared'
-import { useUpdateStatus } from '@/components/layout/vercio-update'
+import { UpdateDialog, useUpdateStatus } from '@/components/layout/vercio-update'
+import { DatabaseUpdateButton, useDatabaseUpdate } from '@/components/settings/database-update'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { useImageUpdates } from '@/lib/monitoring'
@@ -30,6 +31,7 @@ export function SystemInfoTab() {
     refetchInterval: 10_000,
   })
   const update = useUpdateStatus()
+  const [updating, setUpdating] = useState(false)
   const engine = useImageUpdates().data?.docker
   // Durée de fonctionnement qui avance entre deux relectures.
   const [now, setNow] = useState(() => Date.now())
@@ -70,7 +72,22 @@ export function SystemInfoTab() {
         </Button>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Section icon={<Sparkles />} title="Vercio">
+        <Section
+          icon={<Sparkles />}
+          title="Vercio"
+          action={
+            <Button
+              size="sm"
+              variant={update.data?.available ? 'default' : 'outline'}
+              onClick={() => setUpdating(true)}
+            >
+              <ArrowUpCircle />
+              {update.data?.available
+                ? `Mettre à jour vers ${update.data.latest!.version}`
+                : 'Rechercher une mise à jour'}
+            </Button>
+          }
+        >
           <Row label="Version">
             {data.vercio.version}
             {latest && (update.data?.available ? ` · ${latest.version} disponible` : ' · à jour')}
@@ -97,7 +114,11 @@ export function SystemInfoTab() {
           </Row>
         </Section>
 
-        <Section icon={<Database />} title="Base de données de Vercio">
+        <Section
+          icon={<Database />}
+          title="Base de données de Vercio"
+          action={<DatabaseUpdateButton />}
+        >
           {data.database.error ? (
             <p role="alert" className="text-destructive text-sm">
               {translateMessage(data.database.error)}
@@ -105,6 +126,7 @@ export function SystemInfoTab() {
           ) : (
             <>
               <Row label="Serveur">{data.database.server ?? '—'}</Row>
+              <DatabaseImageRow />
               <Row label="Connexion">
                 {data.database.user}@{data.database.host}:{data.database.port}/{data.database.name}
               </Row>
@@ -174,17 +196,32 @@ export function SystemInfoTab() {
           <Row label="Sauvegardes">{data.counts.backups}</Row>
         </Section>
       </div>
+      {updating && <UpdateDialog isAdmin onClose={() => setUpdating(false)} />}
     </div>
+  )
+}
+
+function DatabaseImageRow() {
+  const status = useDatabaseUpdate().data
+  if (!status?.image) return null
+  return (
+    <Row label="Image">
+      {status.image}
+      {status.available === true && ' · correctifs disponibles'}
+      {status.available === false && ' · à jour'}
+    </Row>
   )
 }
 
 function Section({
   icon,
   title,
+  action,
   children,
 }: {
   icon: React.ReactNode
   title: string
+  action?: React.ReactNode
   children: React.ReactNode
 }) {
   return (
@@ -194,6 +231,7 @@ function Section({
           <span className="text-muted-foreground">{icon}</span>
           {title}
         </CardTitle>
+        {action && <CardAction>{action}</CardAction>}
       </CardHeader>
       <CardContent>
         <dl className="divide-y text-sm">{children}</dl>

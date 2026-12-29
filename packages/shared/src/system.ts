@@ -70,6 +70,23 @@ export interface UpdateStatus {
   run: UpdateRun | null
 }
 
+export interface DatabaseUpdateRun extends Omit<UpdateRun, 'to'> {
+  /** Version en service à la fin ; null tant que la mise à jour n'est pas terminée. */
+  to: string | null
+}
+
+/** Base PostgreSQL de Vercio : correctifs de la même version majeure. */
+export interface DatabaseUpdateStatus {
+  version: string
+  /** `postgres:17` ; null si la base n'est pas dans l'installation de Vercio. */
+  image: string | null
+  /** Image plus récente publiée pour le même tag ; null si le registry ne permet pas de le dire. */
+  available: boolean | null
+  canUpdate: boolean
+  reason: string | null
+  run: DatabaseUpdateRun | null
+}
+
 export const updateStartSchema = z.object({
   version: z.string().regex(/^\d+\.\d+\.\d+$/, { message: 'Version invalide' }),
 })

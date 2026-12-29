@@ -148,6 +148,11 @@ export class DockerEngineUpdater {
     return this.#probing
   }
 
+  async isRunning(): Promise<boolean> {
+    await this.#refreshRun()
+    return this.#run !== null && !DOCKER_UPGRADE_FINISHED.includes(this.#run.phase)
+  }
+
   async upgrade(user: User, ip: string): Promise<DockerEngineStatus> {
     await this.#ensureIdle()
     const probe = await this.probe(true)
@@ -444,7 +449,8 @@ export class DockerEngineUpdater {
     await this.options.host.runDetached({
       image: UPDATE_HELPER_IMAGE,
       command: ['chroot', '/host', '/bin/sh', posix.join(hostDir, `${name}.sh`), hostDir],
-      env: {},
+      // Sans cette valeur, l'entrypoint de docker:cli impose DOCKER_HOST=tcp://docker:2375.
+      env: { DOCKER_HOST: 'unix:///var/run/docker.sock' },
       binds: ['/:/host'],
       labels: { 'vercio.managed': 'true', 'vercio.docker-helper': name },
       hostAccess: true,
@@ -553,6 +559,17 @@ D="$1"
 out="$D/live-restore.out"
 F=/etc/docker/daemon.json
 B=/etc/docker/daemon.json.vercio-bak
+swarm=$(docker info --format '{{.Swarm.LocalNodeState}}' 2>/dev/null)
+if [ "$swarm" != inactive ]; then
+  echo result=failed > "$out"
+  if [ -n "$swarm" ]; then
+    echo "message=live-restore est incompatible avec le mode swarm, actif sur ce serveur : rien n’a été changé" >> "$out"
+  else
+    echo "message=Docker ne répond pas sur /var/run/docker.sock : rien n’a été changé" >> "$out"
+  fi
+  touch "$D/live-restore.done"
+  exit 0
+fi
 had=no
 mkdir -p /etc/docker
 [ -f "$F" ] && cp -p "$F" "$B" && had=yes
@@ -563,7 +580,7 @@ else
   if [ "$had" = yes ]; then cp -p "$B" "$F"; else rm -f "$F"; fi
   systemctl reload docker
   echo result=failed > "$out"
-  echo "message=Docker a refusé live-restore (mode swarm ?) : configuration d’origine remise" >> "$out"
+  echo "message=Docker n’a pas activé live-restore (voir journalctl -u docker) : configuration d’origine remise" >> "$out"
 fi
 touch "$D/live-restore.done"
 `

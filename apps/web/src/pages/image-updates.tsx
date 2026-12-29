@@ -364,6 +364,9 @@ function RunState({ run, offline }: { run: DockerUpgradeRun; offline: boolean })
   )
 }
 
+const isCurrent = ({ status, newer }: ImageUpdate) =>
+  status === 'up_to_date' && !newer.minor && !newer.major
+
 function ImagesCard({ images, checked }: { images: ImageUpdate[]; checked: boolean }) {
   const rebuilt = images.filter((item) => item.status === 'rebuilt').length
   return (
@@ -379,10 +382,17 @@ function ImagesCard({ images, checked }: { images: ImageUpdate[]; checked: boole
           choisit en changeant le tag dans le fichier Compose : pour une base de données, lisez
           d’abord sa procédure de migration.
         </CardDescription>
-        {rebuilt > 0 && (
+        {rebuilt > 0 ? (
           <CardAction>
             <Badge>{rebuilt} à mettre à jour</Badge>
           </CardAction>
+        ) : (
+          images.length > 0 &&
+          images.every(isCurrent) && (
+            <CardAction>
+              <Badge variant="secondary">Tout est à jour</Badge>
+            </CardAction>
+          )
         )}
       </CardHeader>
       <CardContent>

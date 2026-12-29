@@ -212,7 +212,7 @@ export function VariablesEditor({
       }
       return next
     })
-    toast.success(`${parsed.length} variable(s) importée(s)`)
+    toast.success(parsed.length > 1 ? `${parsed.length} variables importées` : 'Variable importée')
     setDotenv('')
     setImporting(false)
   }

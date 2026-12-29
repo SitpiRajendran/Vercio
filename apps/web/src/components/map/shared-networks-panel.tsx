@@ -194,7 +194,11 @@ function NetworkCard({
                 <summary className="cursor-pointer">
                   <Badge variant="outline">
                     <span className="bg-success size-1.5 rounded-full" aria-hidden />
-                    {network.docker.containers.length} conteneur(s) attaché(s)
+                    {network.docker.containers.length > 1
+                      ? `${network.docker.containers.length} conteneurs attachés`
+                      : network.docker.containers.length
+                        ? 'Un conteneur attaché'
+                        : 'Aucun conteneur attaché'}
                   </Badge>
                 </summary>
                 <ul className="text-muted-foreground mt-1.5 space-y-0.5 font-mono text-xs">

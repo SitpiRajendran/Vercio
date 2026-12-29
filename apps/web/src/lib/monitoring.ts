@@ -3,6 +3,22 @@ import { api } from '@/lib/api'
 
 const MINUTE = 60_000
 
+export const HOME_STATS_KEY = ['overview', 'stats']
+
+export function useHomeStats() {
+  return useQuery({ queryKey: HOME_STATS_KEY, queryFn: api.overview.stats })
+}
+
+export function useDockerInfo(enabled = true) {
+  return useQuery({
+    queryKey: ['system', 'docker'],
+    queryFn: api.dockerInfo,
+    refetchInterval: 15_000,
+    retry: false,
+    enabled,
+  })
+}
+
 export function useVulnerabilities() {
   return useQuery({
     queryKey: ['vulnerabilities', 'overview'],

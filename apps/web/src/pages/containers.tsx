@@ -35,7 +35,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { useCurrentUser } from '@/lib/auth'
-import { formatBytes } from '@/lib/format'
+import { formatBytes, plural } from '@/lib/format'
 import { ScrollRegion } from '@/components/common/scroll-region'
 import { cn } from '@/lib/utils'
 import { translateMessage } from '@/lib/i18n'
@@ -118,6 +118,11 @@ function StateBadge({ container }: { container: HostContainerView }) {
   )
 }
 
+function presence(running: number, total: number): string {
+  if (running < total) return `${running} conteneur${plural(running)} en marche sur ${total}.`
+  return total > 1 ? `Les ${total} conteneurs sont en marche.` : 'Tout est en marche.'
+}
+
 function HostContainers({ isAdmin }: { isAdmin: boolean }) {
   const containers = useQuery({
     queryKey: ['system', 'containers'],
@@ -137,7 +142,7 @@ function HostContainers({ isAdmin }: { isAdmin: boolean }) {
         </CardTitle>
         <CardDescription>
           {containers.data
-            ? `${containers.data.length} conteneur(s), ${running} en marche. Ceux lancés hors de Vercio sont affichés en lecture seule.`
+            ? `${presence(running, containers.data.length)} Ceux lancés hors de Vercio sont affichés en lecture seule.`
             : 'Projets Vercio, autres projets Compose et conteneurs isolés.'}
         </CardDescription>
         <CardAction>
@@ -313,7 +318,7 @@ function Cleanup() {
                   </div>
                   <div className="shrink-0 text-right text-sm tabular-nums">
                     <p className="font-medium">{formatBytes(item.bytes)}</p>
-                    <p className="text-muted-foreground text-xs">{item.count} élément(s)</p>
+                    <p className="text-muted-foreground text-xs">{`${item.count} élément${plural(item.count)}`}</p>
                   </div>
                 </li>
               )

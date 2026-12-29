@@ -131,8 +131,11 @@ export interface HostDriver {
   composeInventory(): Promise<ComposeContainer[]>
   /** Tous les conteneurs de l'hôte, gérés ou non par Vercio. */
   hostContainers(): Promise<HostContainerView[]>
-  /** Image en service de chaque conteneur déployé par Vercio (vérification des mises à jour). */
-  runningImages(): Promise<RunningImage[]>
+  /**
+   * Image en service de chaque conteneur portant ce label ; par défaut, ceux que Vercio a
+   * déployés (vérification des mises à jour).
+   */
+  runningImages(label?: string): Promise<RunningImage[]>
   /** Espace récupérable par type de nettoyage (`docker system df`). */
   cleanupPreview(): Promise<CleanupPreview>
   /** Nettoyage d'un type : éléments supprimés et octets récupérés. */

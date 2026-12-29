@@ -28,7 +28,9 @@ export function ComposeAnalysisView({
   return (
     <div className="space-y-2">
       <p className="text-muted-foreground text-sm">
-        {analysis.services.length} service(s) détecté(s) :
+        {analysis.services.length > 1
+          ? `${analysis.services.length} services détectés :`
+          : 'Un service détecté :'}
       </p>
       <div className="flex flex-wrap gap-2">
         {analysis.services.map((service) => (

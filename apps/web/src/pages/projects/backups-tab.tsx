@@ -55,7 +55,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { api } from '@/lib/api'
-import { formatBytes, formatDateTime, formatRelative } from '@/lib/format'
+import { formatBytes, formatDateTime, formatRelative, plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { language, LOCALE, translateMessage } from '@/lib/i18n'
 
@@ -198,9 +198,15 @@ function ProtectionSwitch({
 function resultLabel(result: BackupVerificationResult): string {
   if (result.error) return translateMessage(result.error)
   const seconds = Math.max(1, Math.round(result.durationMs / 1000))
-  return result.kind === 'volume'
-    ? `${result.files} fichier(s) relu(s) en ${seconds} s`
-    : `${result.tables} table(s), ${result.rows} ligne(s) en ${seconds} s`
+  if (result.kind === 'volume') {
+    const files = result.files ?? 0
+    return files > 1
+      ? `${files} fichiers relus en ${seconds} s`
+      : `${files} fichier relu en ${seconds} s`
+  }
+  const tables = result.tables ?? 0
+  const rows = result.rows ?? 0
+  return `${tables} table${plural(tables)}, ${rows} ligne${plural(rows)} en ${seconds} s`
 }
 
 function VerificationCard({ page }: { page: BackupEnvironmentPage }) {

@@ -220,28 +220,40 @@ function UpdateProgress({ status }: { status: UpdateStatus }) {
               : 'Ne fermez pas cette page : elle se rechargera toute seule.'}
           </DialogDescription>
         </DialogHeader>
-        <ol className="space-y-2 text-sm">
-          {STEPS.map((step, position) => {
-            const done = updated || position < index
-            const current = !updated && position === index
-            return (
-              <li key={step.phase} className="flex items-center gap-2">
-                {done ? (
-                  <Check className="text-success size-4" />
-                ) : current ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <span className="border-muted-foreground/40 size-4 rounded-full border" />
-                )}
-                <span className={cn(!done && !current && 'text-muted-foreground')}>
-                  {step.label}
-                </span>
-              </li>
-            )
-          })}
-        </ol>
+        <UpdateSteps labels={STEPS.map((step) => step.label)} index={index} finished={updated} />
       </DialogContent>
     </Dialog>
+  )
+}
+
+export function UpdateSteps({
+  labels,
+  index,
+  finished = false,
+}: {
+  labels: string[]
+  index: number
+  finished?: boolean
+}) {
+  return (
+    <ol className="space-y-2 text-sm">
+      {labels.map((label, position) => {
+        const done = finished || position < index
+        const current = !finished && position === index
+        return (
+          <li key={label} className="flex items-center gap-2">
+            {done ? (
+              <Check className="text-success size-4" />
+            ) : current ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <span className="border-muted-foreground/40 size-4 rounded-full border" />
+            )}
+            <span className={cn(!done && !current && 'text-muted-foreground')}>{label}</span>
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 

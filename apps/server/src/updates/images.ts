@@ -325,6 +325,16 @@ export class ImageUpdateChecker {
     return results
   }
 
+  /** L'image en service est-elle la dernière publiée pour son tag ? null : impossible à dire. */
+  async isLatest(row: RunningImage): Promise<boolean | null> {
+    const reference = resolveImageReference(row.image)
+    const current = reference ? currentDigests(reference, [row]) : []
+    if (!reference || !current.length) return null
+    const registry = await this.registryFor(reference.registry)
+    const latest = await registry.tagDigest(reference.repository, reference.tag)
+    return latest === null ? null : current.includes(latest)
+  }
+
   private async tags(registry: ImageRegistry, reference: ImageReference): Promise<string[] | null> {
     const key = `${reference.registry}/${reference.repository}`
     const cached = this.#tags.get(key)

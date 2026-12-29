@@ -184,10 +184,10 @@ export class LocalSocketDriver implements HostDriver {
     }))
   }
 
-  async runningImages(): Promise<RunningImage[]> {
+  async runningImages(label = 'vercio.managed=true'): Promise<RunningImage[]> {
     const containers = await this.#docker.listContainers({
       all: true,
-      filters: { label: ['vercio.managed=true'] },
+      filters: { label: [label] },
     })
     const digests = new Map<string, Promise<string[]>>()
     const repoDigests = (imageId: string) => {

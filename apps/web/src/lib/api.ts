@@ -68,6 +68,7 @@ import type {
   CleanupPreview,
   CleanupResult,
   CleanupTarget,
+  HomeStats,
   HostContainerView,
   ActivityItem,
   ActivityQuery,
@@ -110,6 +111,7 @@ import type {
   EnvironmentLinkResult,
   LinkTarget,
   EnvironmentPortsInput,
+  DatabaseUpdateStatus,
   UpdateStatus,
   ImageUpdatesView,
   EnvironmentVulnerabilities,
@@ -236,6 +238,9 @@ export const api = {
     enableLiveRestore: () =>
       request<DockerEngineStatus>('/system/docker-engine/live-restore', json('POST')),
     checkImageUpdates: () => request<ImageUpdatesView>('/system/image-updates/check', json('POST')),
+    databaseUpdate: () => request<DatabaseUpdateStatus>('/system/database-update'),
+    startDatabaseUpdate: () =>
+      request<DatabaseUpdateStatus>('/system/database-update', json('POST')),
     startUpdate: (version: string) =>
       request<UpdateStatus>('/system/update', json('POST', { version })),
   },
@@ -302,6 +307,8 @@ export const api = {
     get: () => request<OverviewView>('/overview'),
     usage: () => request<ContainerUsage[]>('/overview/usage'),
     backups: () => request<BackupHistory>('/overview/backups'),
+    stats: () => request<HomeStats>('/overview/stats'),
+    saveStats: (stats: HomeStats) => request<HomeStats>('/overview/stats', json('PUT', stats)),
   },
 
   projects: {

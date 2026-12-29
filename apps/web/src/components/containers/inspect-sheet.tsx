@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, plural } from '@/lib/format'
 import { ScrollRegion } from '@/components/common/scroll-region'
 
 /** `docker inspect` lisible : variables (secrets masqués), montages, réseaux, healthcheck. */
@@ -92,7 +92,10 @@ function Details({ view }: { view: ContainerInspectView }) {
         <dt className="text-muted-foreground">Redémarrage</dt>
         <dd>
           <code className="text-xs">{view.restartPolicy}</code>
-          <span className="text-muted-foreground"> · {view.restartCount} redémarrage(s)</span>
+          <span className="text-muted-foreground">
+            {' '}
+            {`· ${view.restartCount} redémarrage${plural(view.restartCount)}`}
+          </span>
         </dd>
         <dt className="text-muted-foreground">Commande</dt>
         <dd className="font-mono text-xs break-all">{command || '—'}</dd>
@@ -110,7 +113,9 @@ function Details({ view }: { view: ContainerInspectView }) {
             <Badge variant="outline">{view.health.status}</Badge>
             {view.health.failingStreak > 0 && (
               <span className="text-destructive ml-2 text-xs">
-                {view.health.failingStreak} échec(s) d’affilée
+                {view.health.failingStreak > 1
+                  ? `${view.health.failingStreak} échecs d’affilée`
+                  : 'Un échec'}
               </span>
             )}
           </p>

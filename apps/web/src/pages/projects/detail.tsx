@@ -293,7 +293,7 @@ function EnvironmentPage({
           )}
           <TabsContent value="securite" className="pt-4">
             <SecurityTab
-              projectId={project.id}
+              project={project}
               envId={environment.id}
               canDeploy={can.canDeploy}
               isAdmin={can.isAdmin}

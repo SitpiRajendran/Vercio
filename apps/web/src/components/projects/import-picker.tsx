@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
+import { plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { translateMessage } from '@/lib/i18n'
 
@@ -81,7 +82,11 @@ export function ImportPicker({
                 {project.workingDir ?? 'dossier inconnu'}
               </p>
               <p className="text-muted-foreground mt-1 text-xs">
-                {project.services.length} service(s), {running.length} en marche
+                {running.length === project.services.length
+                  ? running.length > 1
+                    ? `${running.length} services, tous en marche`
+                    : 'Un service, en marche'
+                  : `${project.services.length} service${plural(project.services.length)}, ${running.length} en marche`}
               </p>
             </button>
           )

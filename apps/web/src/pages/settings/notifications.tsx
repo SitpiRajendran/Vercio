@@ -1197,7 +1197,9 @@ function DeliveriesSection() {
                     {delivery.channelName}
                     {delivery.attempts > 1 && ` · ${delivery.attempts} essais`}
                     {delivery.suppressedCount > 0 &&
-                      ` · ${delivery.suppressedCount} répétition(s) regroupée(s)`}
+                      (delivery.suppressedCount > 1
+                        ? ` · ${delivery.suppressedCount} répétitions regroupées`
+                        : ' · une répétition regroupée')}
                     {delivery.nextAttemptAt &&
                       delivery.attempts > 0 &&
                       ` · nouvel essai à ${new Date(delivery.nextAttemptAt).toLocaleTimeString(LOCALE, { timeStyle: 'short' })}`}

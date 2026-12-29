@@ -1,7 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
 import { Box, Cpu, HardDrive, Layers } from 'lucide-react'
 import type { ReactNode } from 'react'
-import type { DiskUsageView } from '@vercio/shared'
+import type { DiskUsageView, DockerInfo } from '@vercio/shared'
 import {
   Card,
   CardAction,
@@ -11,25 +10,20 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { api } from '@/lib/api'
 import { translateMessage } from '@/lib/i18n'
+import { useDiskUsage, useDockerInfo } from '@/lib/monitoring'
 import { formatBytes } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
+function presence({ running, total }: DockerInfo['containers']): string {
+  if (running === total) return total > 1 ? 'Tous en marche' : 'Aucun arrêté'
+  return running ? `sur ${total}` : 'Tous arrêtés'
+}
+
 /** Docker et disques de l'hôte. */
 export function HostCards() {
-  const docker = useQuery({
-    queryKey: ['system', 'docker'],
-    queryFn: api.dockerInfo,
-    refetchInterval: 15_000,
-    retry: false,
-  })
-  const disk = useQuery({
-    queryKey: ['system', 'disk'],
-    queryFn: api.diskUsage,
-    refetchInterval: 60_000,
-    retry: false,
-  })
+  const docker = useDockerInfo()
+  const disk = useDiskUsage()
   return (
     <>
       {docker.isError && (
@@ -48,12 +42,8 @@ export function HostCards() {
           icon={<Box />}
           label="Conteneurs actifs"
           loading={docker.isPending}
-          value={
-            docker.data
-              ? `${docker.data.containers.running} / ${docker.data.containers.total}`
-              : '—'
-          }
-          hint={docker.data && `${docker.data.containers.stopped} arrêté(s)`}
+          value={docker.data ? docker.data.containers.running : '—'}
+          hint={docker.data && presence(docker.data.containers)}
         />
         <StatCard
           icon={<Layers />}

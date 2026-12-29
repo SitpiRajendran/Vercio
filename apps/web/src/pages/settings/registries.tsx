@@ -25,6 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { api, ApiError } from '@/lib/api'
+import { plural } from '@/lib/format'
 import { ConnectionResult } from './connection-result'
 import { Field } from './form-fields'
 import { gitProvidersKey } from './git-providers'
@@ -91,7 +92,11 @@ export function RegistriesTab() {
                 </span>
                 {registry.insecure && <span className="text-warning">HTTP non chiffré</span>}
                 {registry.caCertificate && <span>Autorité interne</span>}
-                <span>{registry.usedBy > 0 ? `${registry.usedBy} service(s)` : 'Non utilisé'}</span>
+                <span>
+                  {registry.usedBy > 0
+                    ? `${registry.usedBy} service${plural(registry.usedBy)}`
+                    : 'Non utilisé'}
+                </span>
               </>
             }
           />

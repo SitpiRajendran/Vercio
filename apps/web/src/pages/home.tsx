@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Plus, Search } from 'lucide-react'
-import type { OverviewProject } from '@vercio/shared'
+import { DEFAULT_HOME_STATS, type OverviewProject } from '@vercio/shared'
 import { useContainerActions } from '@/components/containers/container-actions'
 import { ActivityList } from '@/components/events/activity-list'
 import { BackupChart } from '@/components/home/backup-chart'
@@ -19,7 +19,6 @@ import { api } from '@/lib/api'
 import {
   byUrgency,
   headline,
-  metersOf,
   needsRepair,
   placesOf,
   situation,
@@ -29,14 +28,11 @@ import {
   type Todo,
 } from '@/lib/dashboard'
 import { translateMessage } from '@/lib/i18n'
-import {
-  useBackupHistory,
-  useDiskUsage,
-  useImageUpdates,
-  useVulnerabilities,
-} from '@/lib/monitoring'
+import { metersOf, type Meter } from '@/lib/meters'
+import { useHomeStats } from '@/lib/monitoring'
 import { useOverview, useUsage } from '@/lib/overview'
-import { isDeploying, usePendingUpdates } from '@/lib/pending'
+import { isDeploying } from '@/lib/pending'
+import { useChecks } from '@/lib/use-checks'
 
 const FILTER_FROM = 4
 const ACTIVITY_SHOWN = 5
@@ -50,25 +46,14 @@ function matches(project: OverviewProject, needle: string): boolean {
   )
 }
 
-const reading = <T,>({ data, isError }: { data: T | undefined; isError: boolean }) =>
-  data ?? (isError ? null : undefined)
-
-function useChecks(projects: OverviewProject[]): Checks {
-  const { canDeploy } = useWorkbench()
-  return {
-    pending: usePendingUpdates(projects, canDeploy),
-    vulnerabilities: reading(useVulnerabilities()),
-    updates: reading(useImageUpdates()),
-    backups: reading(useBackupHistory()),
-    disks: reading(useDiskUsage()),
-  }
-}
-
 export function HomePage() {
   const overview = useOverview()
   const { isAdmin } = useWorkbench()
   const projects = overview.data?.projects ?? []
-  const checks = useChecks(projects)
+  const saved = useHomeStats()
+  const stats = saved.data ?? (saved.isError ? DEFAULT_HOME_STATS : [])
+  const checks = useChecks(projects, overview.data?.dockerError ?? null, stats)
+  const meters = metersOf(stats, placesOf(projects), checks)
 
   if (overview.isPending) {
     return (
@@ -84,7 +69,7 @@ export function HomePage() {
   }
   if (!overview.data) {
     return (
-      <Hero title="Vercio ne répond pas." meters={[]} isAdmin={isAdmin}>
+      <Hero title="Vercio ne répond pas." tone="down" meters={[]} isAdmin={isAdmin}>
         <span role="alert">{overview.error?.message}</span>
       </Hero>
     )
@@ -93,7 +78,7 @@ export function HomePage() {
     return (
       <Hero
         title="Tout est prêt."
-        meters={metersOf([], checks)}
+        meters={meters}
         isAdmin={isAdmin}
         actions={
           isAdmin && (
@@ -112,23 +97,19 @@ export function HomePage() {
     )
   }
   const { dockerError } = overview.data
-  return (
-    <Dashboard
-      projects={projects}
-      dockerError={dockerError}
-      checks={dockerError ? { ...checks, vulnerabilities: null, updates: null } : checks}
-    />
-  )
+  return <Dashboard projects={projects} dockerError={dockerError} checks={checks} meters={meters} />
 }
 
 function Dashboard({
   projects,
   dockerError,
   checks,
+  meters,
 }: {
   projects: OverviewProject[]
   dockerError: string | null
   checks: Checks
+  meters: Meter[]
 }) {
   const { isAdmin } = useWorkbench()
   const places = placesOf(projects)
@@ -139,8 +120,8 @@ function Dashboard({
   return (
     <>
       <Hero
-        title={headline(places, dockerError)}
-        meters={metersOf(places, checks)}
+        {...headline(places, checks, dockerError)}
+        meters={meters}
         isAdmin={isAdmin}
         actions={!dockerError && <HeroActions repairs={repairs} todos={todos} />}
       >

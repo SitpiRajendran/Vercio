@@ -30,6 +30,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { api, ApiError } from '@/lib/api'
+import { plural } from '@/lib/format'
 import { ConnectionResult } from './connection-result'
 import { Field } from './form-fields'
 import { EmptyState, ResourceCard } from './resource-list'
@@ -105,7 +106,11 @@ export function GitProvidersTab() {
                 <span>{PROVIDER_LABELS[provider.type]}</span>
                 <span>Token {provider.tokenHint}</span>
                 {provider.caCertificate && <span>Autorité interne</span>}
-                <span>{provider.usedBy > 0 ? `${provider.usedBy} source(s)` : 'Non utilisé'}</span>
+                <span>
+                  {provider.usedBy > 0
+                    ? `${provider.usedBy} source${plural(provider.usedBy)}`
+                    : 'Non utilisé'}
+                </span>
                 {provider.registries.length > 0 ? (
                   <span>Images : {provider.registries.map((item) => item.url).join(', ')}</span>
                 ) : (

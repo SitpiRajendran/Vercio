@@ -4,11 +4,14 @@ import { alias } from 'drizzle-orm/pg-core'
 import {
   BACKUP_HISTORY_DAYS,
   composeProjectName,
+  DEFAULT_HOME_STATS,
+  homeStatsSchema,
   type BackupHistory,
   type BackupStatus,
   type BackupSummary,
   type ContainerUsage,
   type ContainerView,
+  type HomeStats,
   type OverviewIncident,
   type OverviewProject,
   type OverviewView,
@@ -16,6 +19,7 @@ import {
 } from '@vercio/shared'
 import type { Database } from '../db/client.js'
 import {
+  appSettings,
   backups,
   backupVerifications,
   deployments,
@@ -30,10 +34,12 @@ import type { HostDriver } from '../docker/host-driver.js'
 import type { StatsSampler } from '../docker/stats.js'
 import { describeIncident } from '../notifications/containers.js'
 import { RESOURCE_KIND, RESOURCE_LIMITS } from '../notifications/resources.js'
+import { auditAction, parseInput } from './helpers.js'
 import { appearanceOf } from './projects.js'
 
 /** Mesures renvoyées par conteneur pour les mini-graphiques (2 minutes). */
 const USAGE_HISTORY = 24
+const HOME_STATS_KEY = 'home_stats'
 
 /** Page d'accueil : tous les projets, leurs environnements et leurs conteneurs en une requête. */
 export const overviewRoutes: FastifyPluginAsync<{
@@ -264,6 +270,29 @@ export const overviewRoutes: FastifyPluginAsync<{
         : null,
     }
   })
+
+  app.get('/overview/stats', viewer, async (): Promise<HomeStats> => {
+    const [row] = await db
+      .select({ value: appSettings.value })
+      .from(appSettings)
+      .where(eq(appSettings.key, HOME_STATS_KEY))
+    return homeStatsSchema.catch(DEFAULT_HOME_STATS).parse(row?.value)
+  })
+
+  app.put(
+    '/overview/stats',
+    { preHandler: app.requireRole('vercio-admin') },
+    async (request, reply) => {
+      const value = parseInput(homeStatsSchema, request.body, reply)
+      if (!value) return
+      await db
+        .insert(appSettings)
+        .values({ key: HOME_STATS_KEY, value })
+        .onConflictDoUpdate({ target: appSettings.key, set: { value, updatedAt: new Date() } })
+      await auditAction(db, request, 'settings.home_stats.update', 'home_stats', { stats: value })
+      return value
+    },
+  )
 
   /** Consommation des conteneurs en marche de tous les environnements Vercio. */
   app.get('/overview/usage', viewer, async (_request, reply): Promise<ContainerUsage[]> => {

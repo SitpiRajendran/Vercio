@@ -9,9 +9,6 @@
 :root {
   color-scheme: light;
   --lagoon: #19c5f0;
-  --lagoon-deep: #0db4e4;
-  --lagoon-pale: #54d7f7;
-  --lagoon-light: #8be6fb;
   --ink: #07151b;
   --logo-ink: var(--ink);
   --brand: #006e8c;
@@ -121,9 +118,10 @@
   --animate-fill: fill 1.8s var(--ease-glide) infinite;
   --animate-arrive: arrive 1.2s var(--ease-glide) infinite alternate;
   --color-lagoon: var(--lagoon);
-  --color-lagoon-deep: var(--lagoon-deep);
-  --color-lagoon-pale: var(--lagoon-pale);
-  --color-lagoon-light: var(--lagoon-light);
+  --color-hero: var(--hero);
+  --color-hero-deep: oklch(from var(--hero) calc(l - 0.055) c h);
+  --color-hero-pale: oklch(from var(--hero) calc(l + 0.055) calc(c * 0.72) h);
+  --color-hero-light: oklch(from var(--hero) calc(l + 0.1) calc(c * 0.55) h);
   --color-ink: var(--ink);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -192,6 +190,25 @@
   ::selection {
     background: var(--lagoon);
     color: var(--ink);
+  }
+}
+
+.hero {
+  --hero: var(--lagoon);
+  &[data-tone='ok'] {
+    --hero: #1ad1c5;
+  }
+  &[data-tone='partial'] {
+    --hero: #ffcb45;
+  }
+  &[data-tone='broken'] {
+    --hero: #ff9d4d;
+  }
+  &[data-tone='down'] {
+    --hero: #ff6b5a;
+  }
+  &[data-tone='stopped'] {
+    --hero: #b4c6ce;
   }
 }
 

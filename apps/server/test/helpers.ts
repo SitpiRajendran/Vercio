@@ -142,8 +142,11 @@ export class FakeHost implements HostDriver {
   /** Images en service des conteneurs déployés (vérification des mises à jour). */
   running: RunningImage[] = []
 
-  async runningImages() {
-    return structuredClone(this.running)
+  async runningImages(label = 'vercio.managed=true') {
+    const [key, value] = label.split('=')
+    return structuredClone(
+      this.running.filter((row) => key === 'vercio.managed' || row.labels[key!] === value),
+    )
   }
 
   async cleanupPreview() {

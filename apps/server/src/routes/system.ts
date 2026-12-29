@@ -15,7 +15,9 @@ import type { HostDriver } from '../docker/host-driver.js'
 import type { DiskWatcher } from '../notifications/disk.js'
 import { DockerEngineError, type DockerEngineUpdater } from '../updates/docker-engine.js'
 import type { ImageUpdateChecker } from '../updates/images.js'
-import { UpdateError, type UpdateService } from '../updates/service.js'
+import type { DatabaseUpdateService } from '../updates/database.js'
+import { UpdateError } from '../updates/installation.js'
+import type { UpdateService } from '../updates/service.js'
 import { VERCIO_VERSION } from '../version.js'
 import { auditAction, parseInput } from './helpers.js'
 
@@ -26,6 +28,7 @@ export const systemRoutes: FastifyPluginAsync<{
   host: HostDriver
   disk: DiskWatcher
   updates: UpdateService
+  databaseUpdates: DatabaseUpdateService
   images: ImageUpdateChecker
   dockerEngine: DockerEngineUpdater
   /** Réglages montrés dans les infos techniques (jamais de secret). */
@@ -37,7 +40,7 @@ export const systemRoutes: FastifyPluginAsync<{
     sso: () => boolean
     updateCheck: boolean
   }
-}> = async (app, { db, host, disk, updates, images, dockerEngine, settings }) => {
+}> = async (app, { db, host, disk, updates, databaseUpdates, images, dockerEngine, settings }) => {
   app.get('/health', async (_request, reply): Promise<Health> => {
     const [database, docker] = await Promise.all([
       db.execute(sql`select 1`).then(
@@ -63,6 +66,14 @@ export const systemRoutes: FastifyPluginAsync<{
 
   const viewer = { preHandler: app.requireRole('vercio-viewer') }
   const adminOnly = { preHandler: app.requireRole('vercio-admin') }
+
+  /** Vercio, sa base et Docker redémarrent les uns avec les autres : une mise à jour à la fois. */
+  async function ensureNoUpdate() {
+    const running = await Promise.all(
+      [updates, databaseUpdates, dockerEngine].map((service) => service.isRunning()),
+    )
+    if (running.includes(true)) throw new UpdateError('Une mise à jour est déjà en cours')
+  }
 
   app.get('/system/update', viewer, async () => updates.status())
 
@@ -109,6 +120,7 @@ export const systemRoutes: FastifyPluginAsync<{
     (action: 'upgrade' | 'rollback' | 'live-restore') =>
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
+        await ensureNoUpdate()
         const user = request.user!
         const status =
           action === 'upgrade'
@@ -118,7 +130,7 @@ export const systemRoutes: FastifyPluginAsync<{
               : await dockerEngine.enableLiveRestore(user, request.ip)
         return reply.code(action === 'live-restore' ? 200 : 202).send(status)
       } catch (error) {
-        if (error instanceof DockerEngineError) {
+        if (error instanceof DockerEngineError || error instanceof UpdateError) {
           return reply.code(400).send({ error: error.message })
         }
         throw error
@@ -137,12 +149,26 @@ export const systemRoutes: FastifyPluginAsync<{
     const input = parseInput(updateStartSchema, request.body, reply)
     if (!input) return
     try {
+      await ensureNoUpdate()
       await updates.update(input.version, request.user!, request.ip)
     } catch (error) {
       if (error instanceof UpdateError) return reply.code(400).send({ error: error.message })
       throw error
     }
     return reply.code(202).send(await updates.status())
+  })
+
+  app.get('/system/database-update', adminOnly, async () => databaseUpdates.status())
+
+  app.post('/system/database-update', adminOnly, async (request, reply) => {
+    try {
+      await ensureNoUpdate()
+      await databaseUpdates.update(request.user!, request.ip)
+    } catch (error) {
+      if (error instanceof UpdateError) return reply.code(400).send({ error: error.message })
+      throw error
+    }
+    return reply.code(202).send(await databaseUpdates.status())
   })
 
   /** Infos techniques (« pour les nerds ») : versions, base de Vercio, Docker, conteneur. */

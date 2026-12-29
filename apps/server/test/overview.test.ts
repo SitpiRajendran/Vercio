@@ -252,4 +252,22 @@ describe.skipIf(!TEST_DATABASE_URL)('Vue d’ensemble', () => {
       (await call('GET', '/events/activity?project=autre', undefined, 'viewer')).json(),
     ).toEqual([])
   })
+
+  it('garde le choix des statistiques de l’accueil, réservé aux administrateurs', async () => {
+    const read = async () => (await call('GET', '/overview/stats', undefined, 'viewer')).json()
+    expect(await read()).toEqual(['security', 'updates', 'backups', 'disk'])
+
+    const chosen = ['memory', null, 'incidents', 'security']
+    expect((await call('PUT', '/overview/stats', chosen, 'viewer')).statusCode).toBe(403)
+    expect((await call('PUT', '/overview/stats', chosen)).statusCode).toBe(200)
+    expect(await read()).toEqual(chosen)
+
+    const twice = await call('PUT', '/overview/stats', ['disk', 'disk', null, null])
+    expect(twice.statusCode).toBe(400)
+    expect(twice.json().error).toContain('qu’un emplacement')
+    expect((await call('PUT', '/overview/stats', ['inconnue', null, null, null])).statusCode).toBe(
+      400,
+    )
+    expect(await read()).toEqual(chosen)
+  })
 })
